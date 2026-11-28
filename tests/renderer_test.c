@@ -33,6 +33,13 @@ int main(void) {
     memcpy(file+64,separate_map,sizeof separate_map);assert(psf2_open(&separate,file,64+sizeof separate_map)==FONT_OK);
     assert(!font_get(&separate,0xe9).present && font_get(&separate,'e').present && font_get(&separate,0x301).present);
     renderer_fill(&surface,0,0,width,height,style.background);renderer_cluster(&surface,&separate,&style,2,3,"e\xcc\x81",3);memcpy(copy,memory+1,bytes);
+    /* Exact oracle: two 2x2 foreground squares, one for each glyph. A missing
+     * character box or an accent without its base must fail this check. */
+    const unsigned char foreground[]={0xf5,0xeb,0xdc,0},background[]={0x20,0x18,0x10,0};
+    for(size_t y=0;y<11;++y)for(size_t x=0;x<20;++x){
+        bool set=(y<2 && x<2) || (y>=6 && y<8 && x>=2 && x<4);
+        assert(!memcmp(copy+(3+y)*pitch+(2+x)*4,set ? foreground:background,4));
+    }
     renderer_fill(&surface,0,0,width,height,style.background);renderer_cluster(&surface,&separate,&style,2,3,"e",1);assert(memcmp(copy,memory+1,bytes));
     memcpy(file+32,original,32);memcpy(file+64,map,sizeof map);assert(psf2_open(&font,file,length)==FONT_OK);
     renderer_cluster(&surface,&font,&style,width-1,height-1,"e",1);renderer_cluster(&surface,&font,&style,SIZE_MAX,0,"e",1);
