@@ -1,6 +1,6 @@
 # Historico de versoes
 
-## Em desenvolvimento — auditoria de fundamentos
+## 0.4 - 2026-11-28
 
 - Terminal mostra o cwd no prompt, orienta o uso de / nos caminhos e identifica diretorios vazios; prompts longos preservam espaco para editar no framebuffer.
 - Syscalls open/close/seek/stat/mkdir/unlink/readdir e read/write em arquivos; chdir/getcwd/sync, ponteiros validados, modos de acesso e descritores por PID liberados em exit/kill/excecao.

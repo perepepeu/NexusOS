@@ -1,6 +1,6 @@
 # VFS — Virtual File System
 
-Implementacao posterior a v0.3, sem nova versao publicada.
+Incluido na versao v0.4.
 
 - [x] Interface generica de sistemas de arquivos (`vfs_volume`, `vfs_ops`).
 - [x] Estruturas de arquivos, diretorios e volumes (`vfs_node`, `vfs_file`).

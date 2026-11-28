@@ -1,6 +1,6 @@
 # Armazenamento: dispositivos de bloco e ATA PIO
 
-Implementacao posterior a v0.3, ainda sem nova versao publicada.
+Incluido na versao v0.4.
 
 - [x] Camada generica de dispositivos de bloco (`block.h`, `block.c`).
 - [x] Descoberta PCI de controladores de armazenamento e selecao de IDE.

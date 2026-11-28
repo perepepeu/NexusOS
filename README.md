@@ -1,11 +1,11 @@
 # NexusOS
 
-Versao atual: **0.3**. A versao fica registrada em `VERSION` e na tag Git
-`v0.3`. Veja as entregas em [CHANGELOG.md](CHANGELOG.md).
+Versao atual: **0.4**. A versao fica registrada em `VERSION` e na tag Git
+`v0.4`. Veja as entregas em [CHANGELOG.md](CHANGELOG.md).
 
-Download: [Release v0.3](https://github.com/perepepeu/NexusOS/releases/tag/v0.3).
+Download: [Release v0.4](https://github.com/perepepeu/NexusOS/releases/tag/v0.4).
 
-Em desenvolvimento apos v0.3: [driver de armazenamento ATA PIO](docs/storage.md).
+A v0.4 inclui o [driver de armazenamento ATA PIO](docs/storage.md).
 Use `disks` no terminal para listar os dispositivos e `make check-storage` no
 WSL para testar leitura/escrita em discos virtuais descartaveis.
 

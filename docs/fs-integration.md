@@ -1,6 +1,6 @@
 # Arquivos, processos e programas no disco
 
-Implementacao posterior a v0.3; nao cria uma nova release. As chamadas e suas
+Incluido na versao v0.4. As chamadas e suas
 estruturas publicas estao em [syscalls.md](syscalls.md). O armazenamento usa
 o [driver ATA PIO](storage.md), [VFS](vfs.md) e [FAT32 gravavel](fat32-write.md).
 
