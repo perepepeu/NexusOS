@@ -23,4 +23,6 @@ bool keyboard_set_layout(enum keyboard_layout);
 enum keyboard_layout keyboard_get_layout(void);
 const char *keyboard_layout_name(enum keyboard_layout);
 void keyboard_cancel_composition(void);
+bool keyboard_read_byte(uint8_t *);
+void keyboard_wait_byte(uint8_t *);
 #endif

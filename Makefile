@@ -11,6 +11,7 @@ KERNEL_OBJECTS += build/kernel/memtest.o
 KERNEL_OBJECTS += build/kernel/process_core.o build/kernel/process.o build/kernel/process_switch.o
 KERNEL_OBJECTS += build/kernel/runtime.o
 KERNEL_OBJECTS += build/kernel/keyboard_scan.o build/kernel/keyboard_layout.o
+KERNEL_OBJECTS += build/kernel/utf8.o build/kernel/keyboard_text.o
 KERNEL_OBJECTS += build/kernel/resource_core.o build/kernel/process_resources.o
 KERNEL_OBJECTS += build/kernel/address_space_core.o build/kernel/address_space.o
 KERNEL_OBJECTS += build/kernel/user_mode.o
@@ -166,8 +167,18 @@ check-keyboard: iso check-keyboard-unit
 .PHONY: check-keyboard-unit
 check-keyboard-unit:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/keyboard_test.c kernel/keyboard_scan.c kernel/keyboard_layout.c -o build/tests/keyboard
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/keyboard_test.c kernel/keyboard_scan.c kernel/keyboard_layout.c kernel/keyboard_text.c kernel/utf8.c -o build/tests/keyboard
 	build/tests/keyboard
+
+.PHONY: check-utf8-unit
+check-utf8-unit:
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/utf8_test.c kernel/utf8.c -o build/tests/utf8
+	build/tests/utf8
+
+.PHONY: check-keyboard-layouts
+check-keyboard-layouts: iso check-keyboard-unit check-utf8-unit check-console-unit
+	python3 scripts/check-keyboard-layouts.py
 
 .PHONY: check-terminal
 check-terminal: iso
@@ -359,7 +370,7 @@ check-storage: iso check-block-unit check-ata-unit
 .PHONY: check-console-unit
 check-console-unit:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Itests/host -Ikernel/include tests/console_test.c kernel/console.c -o build/tests/console
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Itests/host -Ikernel/include tests/console_test.c kernel/console.c kernel/utf8.c -o build/tests/console
 	build/tests/console
 
 .PHONY: check-basics check-soak
@@ -373,7 +384,7 @@ check-diagnostics: iso check-monitor-unit
 	python3 scripts/check-kernel.py --diagnostics
 
 .PHONY: check-release
-check-release: iso build/user/fsio.elf build/user/hold.elf build/user/fsfault.elf check-acpi check-memory-unit check-pmm-unit check-vmm-unit check-heap-unit check-processes-unit check-resources-unit check-scheduler-unit check-address-space-unit check-elf-unit check-monitor-unit check-runtime-unit check-console-unit check-block-unit check-ata-unit check-vfs-unit check-ramfs-unit check-bootfs-unit check-fat32-unit check-fat32-write-unit
+check-release: iso build/user/fsio.elf build/user/hold.elf build/user/fsfault.elf check-keyboard-unit check-utf8-unit check-acpi check-memory-unit check-pmm-unit check-vmm-unit check-heap-unit check-processes-unit check-resources-unit check-scheduler-unit check-address-space-unit check-elf-unit check-monitor-unit check-runtime-unit check-console-unit check-block-unit check-ata-unit check-vfs-unit check-ramfs-unit check-bootfs-unit check-fat32-unit check-fat32-write-unit
 	python3 scripts/check-release.py
 
 # Compatibilidade com os comandos da etapa anterior: agora incluem o kernel.

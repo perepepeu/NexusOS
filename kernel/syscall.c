@@ -29,14 +29,10 @@ int64_t sys_read(struct address_space *space, uint64_t fd, uint64_t buffer, uint
     if (!bytes) return 0;
     if (!address_user_check(space, buffer, bytes, true)) return -USER_EFAULT;
     if (!keyboard_ready()) return -USER_ENODEV;
-    char bounce[256]; size_t used = 0; struct key_event event;
+    char bounce[256]; size_t used = 1;
     /* Dorme ate haver um caractere; nao aguarda preencher todo o pedido. */
-    while (!used) {
-        keyboard_wait(&event);
-        if (event.pressed && event.character) bounce[used++] = event.character;
-    }
-    while (used < bytes && used < sizeof bounce && keyboard_read(&event))
-        if (event.pressed && event.character) bounce[used++] = event.character;
+    keyboard_wait_byte((uint8_t *)bounce);
+    while (used < bytes && used < sizeof bounce && keyboard_read_byte((uint8_t *)bounce+used)) ++used;
     /* No modelo atual ha uma thread por PID e nenhuma syscall altera mapas;
      * o espaco continua vivo durante o bloqueio. Revalidar antes do copyout. */
     if (!address_user_copy(space, buffer, bounce, used, true)) return -USER_EFAULT;

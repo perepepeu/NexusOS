@@ -19,6 +19,7 @@
 #include <vfs.h>
 #include <bootfs.h>
 #include <fat32.h>
+#include <utf8.h>
 
 volatile uint64_t boot_bss_probe[8];
 volatile uint64_t boot_data_probe = 0x4e455855534f5321ull;
@@ -92,14 +93,14 @@ __attribute__((noreturn)) static void keyboard_loop(bool trace) {
         keyboard_wait(&event);
         if (trace) log_info("key", "code=%x down=%u mods=%x char=%u", (unsigned int)event.keycode,
             (unsigned int)event.pressed, (unsigned int)event.modifiers,
-            (unsigned int)(uint8_t)event.character);
+            (unsigned int)event.character);
         unsigned int lost = keyboard_dropped();
         if (lost != previous_dropped) {
             log_warn("keyboard", "Descartes acumulados: %u", lost);
             previous_dropped = lost;
         }
         if (!event.pressed || (event.modifiers & (KEY_CTRL | KEY_ALT))) continue;
-        char c = event.character;
+        uint32_t c = event.character;
         if (c == '\n') {
             line[length] = 0;
             echo("\n");
@@ -108,7 +109,7 @@ __attribute__((noreturn)) static void keyboard_loop(bool trace) {
             echo("teclado> ");
         } else if (c == '\b') {
             if (length) {
-                --length;
+                length=(unsigned int)utf8_prev(line,length);
                 console_write("\b");
                 serial_write("\b \b");
             }
@@ -116,10 +117,13 @@ __attribute__((noreturn)) static void keyboard_loop(bool trace) {
             for (unsigned int i = 0; i < 4 && length < sizeof line - 1; ++i) {
                 line[length++] = ' '; echo(" ");
             }
-        } else if (c >= 32 && c <= 126 && length < sizeof line - 1) {
-            line[length++] = c;
-            char text[2] = {c, 0};
-            echo(text);
+        } else if(c>=32 && c!=127) {
+            char text[9]; size_t bytes=utf8_encode(c,text);
+            if(event.extra) bytes+=utf8_encode(event.extra,text+bytes);
+            if(length+bytes<sizeof line) {
+                for(size_t i=0;i<bytes;++i) line[length++]=text[i];
+                text[bytes]=0; echo(text);
+            }
         }
     }
 }

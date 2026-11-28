@@ -11,6 +11,7 @@ static struct key_event queue[QUEUE_SIZE];
 static volatile unsigned int head, tail, dropped;
 static struct keyboard_scan scan;
 static struct keyboard_layout_state layout;
+static struct keyboard_text text;
 
 static bool wait_input(void) {
     for (unsigned int i = 0; i < WAIT_LIMIT; ++i) {
@@ -67,6 +68,7 @@ bool keyboard_init(void) {
     head = tail = dropped = 0;
     scan=(struct keyboard_scan){0};
     layout=(struct keyboard_layout_state){.layout=KEYBOARD_US};
+    text=(struct keyboard_text){0};
     uint8_t config = 0;
     bool ok = command(0xad) && command(0xa7);
     for (unsigned int i = 0; i < 64 && (inb(0x64) & 1); ++i) (void)inb(0x60);
@@ -134,7 +136,24 @@ void keyboard_wait(struct key_event *event) {
 unsigned int keyboard_dropped(void) { return dropped; }
 bool keyboard_set_layout(enum keyboard_layout selected) {
     if(selected!=KEYBOARD_US && selected!=KEYBOARD_ABNT2) return false;
-    uint64_t flags=irq_save(); layout=(struct keyboard_layout_state){.layout=selected}; irq_restore(flags); return true;
+    uint64_t flags=irq_save(); layout=(struct keyboard_layout_state){.layout=selected}; text=(struct keyboard_text){0}; irq_restore(flags); return true;
 }
 enum keyboard_layout keyboard_get_layout(void) { uint64_t flags=irq_save(); enum keyboard_layout selected=layout.layout; irq_restore(flags); return selected; }
-void keyboard_cancel_composition(void) { uint64_t flags=irq_save(); layout.dead=0; irq_restore(flags); }
+void keyboard_cancel_composition(void) { uint64_t flags=irq_save(); layout.dead=0; text=(struct keyboard_text){0}; irq_restore(flags); }
+bool keyboard_read_byte(uint8_t *out) {
+    if(!out) return false;
+    uint64_t flags=irq_save(); bool available=keyboard_text_take(&text,out);
+    struct key_event e;
+    while(!available && keyboard_read(&e))
+        if(keyboard_text_event(&text,&e)) available=keyboard_text_take(&text,out);
+    irq_restore(flags); return available;
+}
+void keyboard_wait_byte(uint8_t *out) {
+    KASSERT(out);
+    for(;;) {
+        process_yield(); uint64_t flags=irq_save(); KASSERT(flags&(1u<<9));
+        if(keyboard_read_byte(out)) { irq_restore(flags); return; }
+        if(process_keyboard_block()) { irq_restore(flags); continue; }
+        __asm__ volatile("sti; hlt":::"memory");
+    }
+}

@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
 int main(void) {
     const size_t width=97,height=91,pitch=width*4+28,bytes=pitch*height;
     unsigned char *memory=malloc(bytes+64); assert(memory);
@@ -16,6 +17,19 @@ int main(void) {
     struct console_info info;
     assert(console_info(&info) && info.width==width && info.height==height && info.pitch==pitch && info.bpp==32 && info.rs==16);
     assert(!console_info(0));
+    unsigned char *snapshot=malloc(bytes); assert(snapshot);
+    console_write_n("\xc3",1); /* Prefix held across writes. */
+    for(size_t y=0;y<height;++y) for(size_t x=0;x<width;++x)
+        assert(*(uint32_t *)(memory+32+y*pitch+x*4)==0x101820);
+    console_write_n("\xa7",1); memcpy(snapshot,memory+32,bytes);
+    console_clear(); console_write("\xc3\xa7"); assert(!memcmp(snapshot,memory+32,bytes));
+    console_clear(); console_write("c"); assert(memcmp(snapshot,memory+32,bytes));
+    console_clear(); console_input("","\xc3\xa7" "a",2);
+    assert(*(uint32_t *)(memory+32+39*pitch+36*4)==0xdcebf5); /* One cell, not two UTF-8 bytes. */
+    assert(*(uint32_t *)(memory+32+39*pitch+48*4)==0x101820);
+    console_clear(); console_write_n("\xc3X",2); /* Malformed prefix does not swallow ASCII. */
+    assert(*(uint32_t *)(memory+32+24*pitch+36*4)!=0x101820);
+    free(snapshot);
     for(unsigned int i=0;i<200;++i) { console_write("NexusOS: rolagem e limites\n"); console_input("nexus> ","abcdefghijklmnopqrstuv",UINT32_MAX); }
     console_input("nexus:/tmp/diretorio/profundo/mais/um/nivel> ","editar",3);
     console_write_n("A\0B\r\b\n",6); console_clear();

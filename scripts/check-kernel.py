@@ -500,7 +500,7 @@ def boot(mode, scenario, image, firmware, ram_mib=256):
                 or len(re.findall(rb"(?:^|\n)[1-8] ", text)) != 8):
             raise RuntimeError(f"Edicao, cancelamento, historico ou uptime incorretos; consulte {log}")
     if scenario == "terminal-limits":
-        required += [b"Limite de 127 caracteres por linha.", b"\r\n" + b"x" * 122 + b"\r\n",
+        required += [b"Limite de 127 bytes por linha (UTF-8).", b"\r\n" + b"x" * 122 + b"\r\n",
                      b"\r\nespacos \r\n"]
         if b"\r\n" + b"x" * 122 + b"z" in text:
             raise RuntimeError(f"Limite de entrada ultrapassado; consulte {log}")

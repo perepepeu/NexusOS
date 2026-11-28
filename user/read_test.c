@@ -1,6 +1,9 @@
 #include <syscall.h>
 #define CHECK(expression, status) do { if (!(expression)) sys_exit(status); } while (0)
 __attribute__((noreturn)) static void interactive(void) {
+    /* Exercise split UTF-8 writes from Ring 3, including 3/4-byte scalars. */
+    static const char sample[]="UTF-8: a\xc3\xa7\xc3\xa3o \xe2\x82\xac \xf0\x9f\x98\x80\n";
+    for(size_t i=0;i<sizeof sample-1;++i) CHECK(sys_write(1,sample+i,1)==1,192);
     static const char prompt[] = "Syscalls Ring 3: digite uma linha (ate 64 bytes).\n";
     (void)sys_write(1, prompt, sizeof prompt - 1);
     char line[64]; size_t used = 0;

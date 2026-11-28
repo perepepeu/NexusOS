@@ -7,6 +7,7 @@ import subprocess
 import sys
 
 suites = [
+    ("keyboard-layouts", ["scripts/check-keyboard-layouts.py"]),
     ("fs-integration", ["scripts/check-fs-integration.py"]),
     ("fs-syscalls", ["scripts/check-fs-syscalls.py"]),
     ("fat32-write", ["scripts/check-fat32-write.py"]),

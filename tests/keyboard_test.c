@@ -37,6 +37,15 @@ int main(void) {
     key(0x138); assert(tap(0x10)=='/' && tap(0x11)=='?' && tap(0x03)==0xb2 && tap(0x1b)==0xaa);
     key(0x2a); assert(tap(0x03)==0xbd); key(0xaa); key(0x1b8);
     assert(!(scan.right_alt || scan.left_alt));
+    struct keyboard_text stream={0}; uint8_t byte;
+    e=(struct key_event){.pressed=true,.character=0xe7,.extra=0x1f600};
+    assert(keyboard_text_event(&stream,&e) && !keyboard_text_event(&stream,&e));
+    const uint8_t expected[]={0xc3,0xa7,0xf0,0x9f,0x98,0x80};
+    for(unsigned int i=0;i<sizeof expected;++i) assert(keyboard_text_take(&stream,&byte) && byte==expected[i]);
+    assert(!keyboard_text_take(&stream,&byte));
+    e.modifiers=KEY_CTRL; assert(!keyboard_text_event(&stream,&e));
+    e.modifiers=KEY_ALT; assert(!keyboard_text_event(&stream,&e));
+    e.modifiers=KEY_ALTGR; assert(keyboard_text_event(&stream,&e));
     /* All bytes/states stay bounded; release and extended sequences emit no text. */
     for(unsigned int i=0;i<65536;++i) if(keyboard_scan_decode(&scan,(uint8_t)(i*73),&e)) {
         keyboard_layout_apply(&layout,&e); assert(e.character<=0x10ffff && e.extra<=0x10ffff);

@@ -20,6 +20,7 @@
 #include <ata.h>
 #include <vfs.h>
 #include <fat32.h>
+#include <utf8.h>
 
 enum { LINE_SIZE = 128, HISTORY_SIZE = 8 };
 static char prompt[VFS_PATH_MAX + 9];
@@ -142,7 +143,7 @@ static void redraw(const char *line, unsigned int cursor) {
     uint64_t flags = irq_save();
     console_input(prompt, line, cursor);
     serial_write("\r\x1b[2K"); serial_write(prompt); serial_write(line);
-    serial_write("\r\x1b["); number(length(prompt) + cursor, false); serial_write("C");
+    serial_write("\r\x1b["); number(utf8_columns(prompt,length(prompt))+utf8_columns(line,cursor), false); serial_write("C");
     irq_restore(flags);
 }
 
@@ -256,6 +257,16 @@ static void command(char *line, const char *bootloader, const char *boot_version
     if (*args) *args++ = 0;
     while (*args == ' ' || *args == '\t') ++args;
     if (equal(name, "echo")) { put(args); put("\n"); return; }
+    if(equal(name,"keymap")) {
+        if(!*args) {
+            put("Layout atual: "); put(keyboard_layout_name(keyboard_get_layout()));
+            put("\nDisponiveis: us, abnt2. Use keymap us ou keymap abnt2.\n"); return;
+        }
+        if(equal(args,"us")) keyboard_set_layout(KEYBOARD_US);
+        else if(equal(args,"abnt2")) keyboard_set_layout(KEYBOARD_ABNT2);
+        else { put("Uso: keymap us|abnt2\n"); return; }
+        put("Layout selecionado: "); put(keyboard_layout_name(keyboard_get_layout())); put("\n"); return;
+    }
     if (fat32_terminal_command(name,args) || vfs_terminal_command(name,args)) return;
     if (equal(name, "run")) {
         char *end = args;
@@ -307,6 +318,7 @@ static void command(char *line, const char *bootloader, const char *boot_version
         put("Arquivos: pwd cd ls mkdir cat write append mount umount vfsinfo\n");
         put("Alterar arquivos: mv rm rmdir truncate sync\n");
         put("Ferramentas: touch cp df; run NOME ou run CAMINHO_ELF\n");
+        put("Teclado: keymap [us|abnt2] (layout e acentos UTF-8)\n");
         put("Memoria: memory meminfo memmap pmm vmm heap memtest\n");
         put("Processos: ps threads spawn spawnuser kill PID wait PID sched\n");
         put("Usuario: sysdemo (programa interativo de syscalls em Ring 3)\n");
@@ -366,7 +378,7 @@ static void command(char *line, const char *bootloader, const char *boot_version
     } else if (equal(name, "sysinfo")) {
         put("Sistema: NexusOS " NEXUS_VERSION "\nArquitetura: x86_64\nBootloader: ");
         put(bootloader); put(" "); put(boot_version);
-        put("\nTimer: PIT 100 Hz\nTeclado: PS/2 US, IRQ1\nDescartes do teclado: ");
+        put("\nTimer: PIT 100 Hz\nTeclado: PS/2 "); put(keyboard_layout_name(keyboard_get_layout())); put(", IRQ1\nDescartes do teclado: ");
         number(keyboard_dropped(), true); put("\n");
         put("Memoria utilizavel: "); number(memory_get_stats()->bytes[MEMORY_USABLE] / (1024 * 1024), true);
         put(" MiB\n");
@@ -385,6 +397,7 @@ __attribute__((noreturn)) void terminal_run(const char *bootloader, const char *
     unsigned int used = 0, cursor = 0, navigation = 0, dropped = keyboard_dropped();
     bool limit_warned = false;
     log_info("terminal", "Terminal pronto. Digite help.");
+    keyboard_cancel_composition();
     refresh_prompt();
     redraw(line, cursor);
     for (;;) {
@@ -398,8 +411,10 @@ __attribute__((noreturn)) void terminal_run(const char *bootloader, const char *
         if (!event.pressed || (event.modifiers & KEY_ALT)) continue;
         if (event.modifiers & KEY_CTRL) {
             if (event.keycode == 0x2e) {
+                keyboard_cancel_composition();
                 put("^C\n"); used = cursor = 0; line[0] = 0; navigation = history_count;
             } else if (event.keycode == 0x16) {
+                keyboard_cancel_composition();
                 used = cursor = 0; line[0] = 0; navigation = history_count;
             }
             else if (event.keycode == 0x26) clear_screen();
@@ -417,8 +432,8 @@ __attribute__((noreturn)) void terminal_run(const char *bootloader, const char *
                 copy(line, navigation == history_count ? draft : history[history_slot(navigation)]);
             }
             used = cursor = length(line); limit_warned = false;
-        } else if (event.keycode == 0x14b) { if (cursor) --cursor; }
-        else if (event.keycode == 0x14d) { if (cursor < used) ++cursor; }
+        } else if (event.keycode == 0x14b) { cursor=(unsigned int)utf8_prev(line,cursor); }
+        else if (event.keycode == 0x14d) { cursor=(unsigned int)utf8_next(line,used,cursor); }
         else if (event.keycode == 0x147) cursor = 0;
         else if (event.keycode == 0x14f) cursor = used;
         else if (event.character == '\n') {
@@ -427,21 +442,28 @@ __attribute__((noreturn)) void terminal_run(const char *bootloader, const char *
             used = cursor = 0; line[0] = 0; navigation = history_count; limit_warned = false;
         } else if (event.character == '\b' || event.keycode == 0x153) {
             if (event.character == '\b' && cursor) {
-                --cursor; for (unsigned int i = cursor; i < used; ++i) line[i] = line[i + 1]; --used;
+                unsigned int previous=(unsigned int)utf8_prev(line,cursor),bytes=cursor-previous;
+                for(unsigned int i=previous;i+bytes<=used;++i) line[i]=line[i+bytes];
+                cursor=previous; used-=bytes;
             } else if (event.keycode == 0x153 && cursor < used) {
-                for (unsigned int i = cursor; i < used; ++i) line[i] = line[i + 1];
-                --used;
+                unsigned int bytes=(unsigned int)utf8_next(line,used,cursor)-cursor;
+                for(unsigned int i=cursor;i+bytes<=used;++i) line[i]=line[i+bytes];
+                used-=bytes;
             }
             navigation = history_count; limit_warned = false;
-        } else if (event.character == '\t' || (event.character >= 32 && event.character <= 126)) {
-            unsigned int count = event.character == '\t' ? 4 : 1;
-            for (unsigned int j = 0; j < count; ++j) {
-                if (used + 1 >= LINE_SIZE) {
-                    if (!limit_warned) { put("\nLimite de 127 caracteres por linha.\n"); limit_warned = true; }
-                    break;
-                }
-                for (unsigned int i = used + 1; i > cursor; --i) line[i] = line[i - 1];
-                line[cursor++] = event.character == '\t' ? ' ' : event.character; ++used;
+        } else if (event.character == '\t' || (event.character >= 32 && event.character != 127)) {
+            char text[8]; unsigned int bytes=0;
+            if(event.character=='\t') { for(unsigned int i=0;i<4;++i) text[bytes++]=' '; }
+            else {
+                bytes=(unsigned int)utf8_encode(event.character,text);
+                if(event.extra) bytes+=(unsigned int)utf8_encode(event.extra,text+bytes);
+            }
+            if(used+bytes>=LINE_SIZE) {
+                    if (!limit_warned) { put("\nLimite de 127 bytes por linha (UTF-8).\n"); limit_warned = true; }
+            } else {
+                for(unsigned int i=used+1;i>cursor;--i) line[i+bytes-1]=line[i-1];
+                for(unsigned int i=0;i<bytes;++i) line[cursor+i]=text[i];
+                cursor+=bytes; used+=bytes;
             }
             navigation = history_count;
         }
