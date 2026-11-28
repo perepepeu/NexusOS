@@ -6,7 +6,7 @@ power=importlib.util.module_from_spec(spec);spec.loader.exec_module(power)
 class TerminalVM:
     # Replayed scrollback contains plain prompts. Only the live editor emits
     # this erase-line + empty prompt + caret sequence.
-    prompt=re.compile(rb"\r\n\r\x1b\[2Knexus:[^\r\n]*> \r\x1b\[[0-9]+C")
+    prompt=re.compile(rb"\r\x1b\[2Knexus:[^\r\n]*> \r\x1b\[[0-9]+C")
     def __init__(self,mode,label,disk=None,layout="us",iso="build/nexusos.iso"):
         self.mode=mode;self.label=label;self.layout=layout;self.directory=tempfile.TemporaryDirectory(prefix="nexus-modern-")
         root=Path(self.directory.name);sock=root/"qmp.sock";self.log=Path(f"build/{label}-{mode}.log");self.output=self.log.open("wb")

@@ -448,6 +448,7 @@ check-diagnostics: iso check-monitor-unit check-table-unit
 
 .PHONY: check-release
 check-release: check-shell-unit check-settings-unit check-grapheme-unit check-renderer-unit check-completion-unit
+check-release: check-terminal-prompt-unit
 check-release: check-table-unit check-terminal-view-unit
 check-release: iso build/user/fsio.elf build/user/hold.elf build/user/fsfault.elf check-keyboard-unit check-utf8-unit check-acpi check-memory-unit check-pmm-unit check-vmm-unit check-heap-unit check-processes-unit check-resources-unit check-scheduler-unit check-address-space-unit check-elf-unit check-monitor-unit check-runtime-unit check-console-unit check-block-unit check-ata-unit check-vfs-unit check-ramfs-unit check-bootfs-unit check-fat32-unit check-fat32-write-unit
 	python3 scripts/check-release.py
@@ -473,3 +474,7 @@ check-terminal-modern: iso check-shell-unit check-completion-unit check-grapheme
 	python3 scripts/check-terminal-modern.py
 check-terminal-settings: iso check-settings-unit check-renderer-unit
 	python3 scripts/check-terminal-settings.py
+
+.PHONY: check-terminal-prompt-unit
+check-terminal-prompt-unit:
+	python3 tests/terminal_prompt_test.py
