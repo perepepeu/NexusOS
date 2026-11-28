@@ -1,3 +1,4 @@
+#include <ui.h>
 #include <stddef.h>
 #include <acpi_s5.h>
 #include <interrupts.h>
@@ -118,43 +119,43 @@ static void flush_serial(void) {
 }
 
 static bool reboot_unlocked(void) {
-    log_info("power", "Reinicializacao solicitada."); flush_serial();
+    log_info("power", msg(M_POWER_REBOOT)); flush_serial();
     if (reset_port) {
-        log_info("power", "Reset ACPI via I/O."); flush_serial();
+        log_info("power", msg(M_POWER_RESET)); flush_serial();
         outb(reset_port, reset_value);
         timer_wait(10);
     }
-    log_warn("power", "Reset alternativo via controlador PS/2."); flush_serial();
+    log_warn("power", msg(M_POWER_RESET_FALLBACK)); flush_serial();
     for (unsigned int i = 0; i < 1000000; ++i) {
         if (!(inb(0x64) & 2)) { outb(0x64, 0xfe); timer_wait(10); break; }
     }
-    log_error("power", "Firmware nao executou a reinicializacao.");
+    log_error("power", msg(M_POWER_REBOOT_FAILED));
     return false;
 }
 
 static bool shutdown_unlocked(void) {
-    if (!sleep_supported) { log_error("power", "Desligamento ACPI S5 indisponivel."); return false; }
+    if (!sleep_supported) { log_error("power", msg(M_POWER_S5_UNAVAILABLE)); return false; }
     if (!(inw(pm1a) & 1)) {
         if (!smi_port || !acpi_enable) return false;
         outb(smi_port, acpi_enable);
         unsigned int i;
         for (i = 0; i < 100 && !(inw(pm1a) & 1); ++i) timer_wait(1);
-        if (i == 100) { log_error("power", "Timeout ao habilitar ACPI."); return false; }
+        if (i == 100) { log_error("power", msg(M_POWER_TIMEOUT)); return false; }
     }
-    log_info("power", "Desligamento solicitado: ACPI S5."); flush_serial();
+    log_info("power", msg(M_POWER_SHUTDOWN)); flush_serial();
     outw(pm1a, (inw(pm1a) & ~0x3c00u) | ((uint16_t)sleep_a << 10) | (1u << 13));
     if (pm1b) outw(pm1b, (inw(pm1b) & ~0x3c00u) | ((uint16_t)sleep_b << 10) | (1u << 13));
     timer_wait(10);
-    log_error("power", "Firmware nao concluiu o desligamento.");
+    log_error("power", msg(M_POWER_SHUTDOWN_FAILED));
     return false;
 }
 bool power_reboot(void) {
     process_preempt_disable();
-    enum vfs_error sync=vfs_sync_all(); if(sync && sync!=VFS_CONTEXT) log_warn("power","Sync antes do reboot: %s",vfs_error_name(sync));
+    enum vfs_error sync=vfs_sync_all(); if(sync && sync!=VFS_CONTEXT) log_warn("power",msg(M_POWER_SYNC_REBOOT),ui_vfs_error(sync));
     bool result = reboot_unlocked(); process_preempt_enable(); return result;
 }
 bool power_shutdown(void) {
     process_preempt_disable();
-    enum vfs_error sync=vfs_sync_all(); if(sync && sync!=VFS_CONTEXT) log_warn("power","Sync antes do shutdown: %s",vfs_error_name(sync));
+    enum vfs_error sync=vfs_sync_all(); if(sync && sync!=VFS_CONTEXT) log_warn("power",msg(M_POWER_SYNC_SHUTDOWN),ui_vfs_error(sync));
     bool result = shutdown_unlocked(); process_preempt_enable(); return result;
 }

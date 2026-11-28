@@ -14,9 +14,11 @@ bool keyboard_scan_decode(struct keyboard_scan *s,uint8_t byte,struct key_event 
     if(code==0x1d) { if(ext) s->right_ctrl=pressed; else s->left_ctrl=pressed; }
     if(code==0x38) { if(ext) s->right_alt=pressed; else s->left_alt=pressed; }
     if(code==0x3a && !ext) { if(pressed && !s->caps_held) s->caps=!s->caps; s->caps_held=pressed; }
+    if(code==0x45 && !ext) { if(pressed && !s->num_held)s->num=!s->num;s->num_held=pressed; }
+    if(code==0x46 && !ext) { if(pressed && !s->scroll_held)s->scroll=!s->scroll;s->scroll_held=pressed; }
     *out=(struct key_event){.keycode=code|(ext ? 0x100:0),.pressed=pressed,
         .modifiers=((s->left_shift || s->right_shift) ? KEY_SHIFT:0)|
         ((s->left_ctrl || s->right_ctrl) ? KEY_CTRL:0)|(s->left_alt ? KEY_ALT:0)|
-        (s->right_alt ? KEY_ALTGR:0)|(s->caps ? KEY_CAPS:0)};
+        (s->right_alt ? KEY_ALTGR:0)|(s->caps ? KEY_CAPS:0)|(s->num ? KEY_NUM:0)|(s->scroll ? KEY_SCROLL:0)};
     return true;
 }

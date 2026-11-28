@@ -20,7 +20,7 @@ void ui_usage(const struct shell_command *command) { ui_write(msg(M_HELP_SYNTAX)
 void ui_help(const struct shell_command *command) {
     if(command) {
         ui_write(command->name);ui_write(" - ");ui_write(msg(command->description));ui_write("\n");ui_usage(command);
-        ui_write(msg(M_HELP_OPTIONS));ui_write(msg(M_HELP_EXAMPLE));ui_write(msg(command->example));ui_write("\n");
+        ui_write(msg(M_HELP_OPTIONS));ui_write(msg(command->options));ui_write(msg(M_HELP_EXAMPLE));ui_write(msg(command->example));ui_write("\n");
         return;
     }
     ui_write(msg(M_HELP_TITLE));
@@ -90,6 +90,7 @@ void ui_command(const struct shell_words *w) {
     }
     if(shell_equal(name,"config")) {
         if(!*arg || shell_equal(arg,"show")) {
+            if(w->argc>2){ui_usage(shell_find(name));return;}
             ui_write(msg(M_LAYOUT_CURRENT));ui_write(keyboard_layout_name(keyboard_get_layout()));ui_write("\n");ui_write(msg(M_LOCALE_CURRENT));ui_write(i18n_name());ui_write("\n");
             ui_write(msg(M_SETTING_PERSISTENT));ui_write(msg(settings_bound() ? M_YES:M_NO));ui_write("\n");ui_write(msg(M_SETTING_DIRTY));ui_write(msg(settings_dirty() ? M_YES:M_NO));ui_write("\n");
             ui_write(msg(M_SETTING_GENERATION));ui_number(settings_current()->generation);ui_write("\n");font_info();return;
@@ -101,4 +102,14 @@ void ui_command(const struct shell_words *w) {
         if(result){ui_error(ui_vfs_error(result));ui_usage(shell_find(name));return;}
         struct text_style s=console_style();serial_color(&s);ui_success(msg(shell_equal(arg,"load") ? M_SETTINGS_LOADED:M_SETTINGS_SAVED));
     }
+}
+
+const char *ui_elf_error(enum elf64_result value) {
+    static const enum message_id ids[]={M_ERROR_ELF_0,M_ERROR_ELF_1,M_ERROR_ELF_2,M_ERROR_ELF_3,M_ERROR_ELF_4,M_ERROR_ELF_5,M_ERROR_ELF_6,M_ERROR_ELF_7,M_ERROR_ELF_8,M_ERROR_ELF_9,M_ERROR_ELF_10,M_ERROR_ELF_11,M_ERROR_ELF_12};
+    return msg((unsigned int)value<sizeof ids/sizeof *ids ? ids[value]:M_ERROR_UNKNOWN);
+}
+
+const char *ui_fat_error(enum fat32_error value) {
+    static const enum message_id ids[]={M_ERROR_FAT_0,M_ERROR_FAT_1,M_ERROR_FAT_2,M_ERROR_FAT_3,M_ERROR_FAT_4,M_ERROR_FAT_5,M_ERROR_FAT_6,M_ERROR_FAT_7,M_ERROR_FAT_8,M_ERROR_FAT_9,M_ERROR_FAT_10,M_ERROR_FAT_11};
+    return msg((unsigned int)value<sizeof ids/sizeof *ids ? ids[value]:M_ERROR_UNKNOWN);
 }

@@ -63,7 +63,7 @@ static enum vfs_error root_for_path(const char *path,char root[VFS_PATH_MAX],con
     for(size_t i=0;i<count && i<VFS_MOUNTS;++i)if(!strcmp(parent,mounts[i].path) && !strcmp(mounts[i].type,"fat32")) {
         if(writable && mounts[i].read_only)return VFS_READ_ONLY;
         for(size_t j=0;j<block_count();++j)if(!strcmp(block_get(j)->name,mounts[i].device)) {
-            if(!fat32_runtime_range(block_get(j),writable,start,length))return VFS_INVALID;
+            if(!fat32_runtime_range(mounts[i].volume,writable,start,length))return VFS_INVALID;
             strcpy(root,parent);*disk=block_get(j);return VFS_OK;
         }
     }
@@ -73,7 +73,7 @@ static enum vfs_error mount_bound(char root[VFS_PATH_MAX],bool *temporary) {
     struct vfs_mount_info mounts[VFS_MOUNTS];size_t n=vfs_mount_snapshot(mounts,VFS_MOUNTS);
     for(size_t i=0;i<n && i<VFS_MOUNTS;++i)if(!strcmp(mounts[i].device,device->name)) {
         uint64_t start,length;
-        if(!mounts[i].read_only && fat32_runtime_range(device,true,&start,&length) && start==volume_start && length==volume_length){strcpy(root,mounts[i].path);*temporary=false;return VFS_OK;}
+        if(!mounts[i].read_only && fat32_runtime_range(mounts[i].volume,true,&start,&length) && start==volume_start && length==volume_length){strcpy(root,mounts[i].path);*temporary=false;return VFS_OK;}
     }
     enum vfs_error e=vfs_mkdir("/cfg");if(e && e!=VFS_EXISTS)return e;
     struct fat32 *f;enum fat32_error detail;e=fat32_mount_runtime(device,"/cfg",volume_start,volume_length,true,&f,&detail);
@@ -91,6 +91,10 @@ enum vfs_error settings_save(const char *path) {
     uint64_t generation=valid[newest] ? previous[newest].generation:0;
     if(generation==UINT64_MAX){e=VFS_NO_SPACE;goto cleanup;}
     unsigned int slot=valid[newest] ? newest^1:0;
+    /* A record may have decoded correctly while its font was damaged. Keep
+     * the record actually restored at boot until the replacement is durable. */
+    if(bound && target==device && start==volume_start && length==volume_length)
+        for(unsigned int i=0;i<2;++i)if(valid[i] && previous[i].generation==current.generation)slot=i^1;
     struct terminal_settings next=current;next.generation=generation+1;next.style=console_style();next.layout=keyboard_get_layout();next.locale=i18n_locale();
     size_t font_bytes;const void *font_data=font_file_data(&font_bytes);char file[VFS_PATH_MAX];
     if(font_bytes) {

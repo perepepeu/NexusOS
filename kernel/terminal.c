@@ -1,3 +1,4 @@
+#include <i18n.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <console.h>
@@ -26,6 +27,8 @@
 #include <grapheme.h>
 #include <ui.h>
 #include <settings.h>
+#include <completion.h>
+#include <runtime.h>
 
 enum { LINE_SIZE = 128, HISTORY_SIZE = 8 };
 static char prompt[VFS_PATH_MAX + 9];
@@ -56,66 +59,66 @@ static void memory_bytes(const char *label, uint64_t bytes) {
 
 static void memory_summary(void) {
     const struct memory_stats *stats = memory_get_stats();
-    if (!stats->valid) { put("Mapa de memoria indisponivel.\n"); return; }
-    put("Memoria fisica - mapa Limine\nRegioes: "); number(stats->region_count, true); put("\n");
-    memory_bytes("RAM total identificada: ", stats->ram_bytes);
-    memory_bytes("Utilizavel no boot: ", stats->bytes[MEMORY_USABLE]);
-    put("Paginas utilizaveis de 4 KiB: "); number(stats->usable_pages, true); put("\n");
-    memory_bytes("Bootloader (reclamavel depois): ", stats->bytes[MEMORY_BOOTLOADER]);
-    memory_bytes("ACPI (reclamavel depois): ", stats->bytes[MEMORY_ACPI]);
-    memory_bytes("Kernel e modulos: ", stats->bytes[MEMORY_KERNEL]);
-    memory_bytes("ACPI NVS: ", stats->bytes[MEMORY_NVS]);
-    memory_bytes("Reservada/MMIO: ", stats->bytes[MEMORY_RESERVED]);
-    memory_bytes("Framebuffer: ", stats->bytes[MEMORY_FRAMEBUFFER]);
-    memory_bytes("Memoria defeituosa: ", stats->bytes[MEMORY_BAD]);
-    memory_bytes("Tipo desconhecido (reservado): ", stats->bytes[MEMORY_UNKNOWN]);
-    put("Maior bloco paginado: "); hex(stats->largest_base); put(" tamanho=");
+    if (!stats->valid) { put(msg(M_TEXT_MEMORY_MAP_UNAVAILABLE_729EAF)); return; }
+    put(msg(M_TEXT_PHYSICAL_MEMORY_LIMINE_MAP_REGIONS_F5E1A8)); number(stats->region_count, true); put("\n");
+    memory_bytes(msg(M_TEXT_TOTAL_IDENTIFIED_RAM_62CF13), stats->ram_bytes);
+    memory_bytes(msg(M_TEXT_USABLE_AT_BOOT_0E259B), stats->bytes[MEMORY_USABLE]);
+    put(msg(M_TEXT_USABLE_4_KIB_PAGES_F1BB5E)); number(stats->usable_pages, true); put("\n");
+    memory_bytes(msg(M_TEXT_BOOTLOADER_RECLAIMABLE_LATER_2F3822), stats->bytes[MEMORY_BOOTLOADER]);
+    memory_bytes(msg(M_TEXT_ACPI_RECLAIMABLE_LATER_6EF3BE), stats->bytes[MEMORY_ACPI]);
+    memory_bytes(msg(M_TEXT_KERNEL_AND_MODULES_DF89C0), stats->bytes[MEMORY_KERNEL]);
+    memory_bytes(msg(M_TEXT_ACPI_NVS_DDC6AB), stats->bytes[MEMORY_NVS]);
+    memory_bytes(msg(M_TEXT_RESERVED_MMIO_387CDC), stats->bytes[MEMORY_RESERVED]);
+    memory_bytes(msg(M_TEXT_FRAMEBUFFER_91A1B7), stats->bytes[MEMORY_FRAMEBUFFER]);
+    memory_bytes(msg(M_TEXT_BAD_MEMORY_DE52CC), stats->bytes[MEMORY_BAD]);
+    memory_bytes(msg(M_TEXT_UNKNOWN_TYPE_RESERVED_7B1824), stats->bytes[MEMORY_UNKNOWN]);
+    put(msg(M_TEXT_LARGEST_PAGED_BLOCK_1EDB0D)); hex(stats->largest_base); put(msg(M_TEXT_SIZE_91D859));
     number(stats->largest_bytes, true); put(" bytes\n");
     struct pmm_stats allocator;
     pmm_get_stats(&allocator);
-    memory_bytes("Livre no alocador: ", allocator.free_pages * MEMORY_PAGE_SIZE);
-    put("Bootloader e ACPI ainda nao foram reclamados.\n");
+    memory_bytes(msg(M_TEXT_FREE_IN_ALLOCATOR_A6D9BE), allocator.free_pages * MEMORY_PAGE_SIZE);
+    put(msg(M_TEXT_BOOTLOADER_AND_ACPI_MEMORY_HAVE_NOT_BEEN_82E30B));
 }
 
 static void page_summary(void) {
     struct pmm_stats s;
     pmm_get_stats(&s);
-    if (!s.ready) { put("Alocador de paginas indisponivel.\n"); return; }
-    put("Alocador fisico de paginas de 4 KiB\nPaginas totais: "); number(s.total_pages, true);
-    put("\nPaginas livres: "); number(s.free_pages, true);
-    put("\nPaginas alocadas: "); number(s.allocated_pages, true);
-    put("\nPaginas de metadados: "); number(s.metadata_pages, true);
-    put("\nBitmap fisico: "); hex(s.metadata_address);
-    put("\nBytes do bitmap: "); number(s.bitmap_bytes, true);
-    put("\nFaixas utilizaveis: "); number(s.range_count, true); put("\n");
+    if (!s.ready) { put(msg(M_TEXT_PAGE_ALLOCATOR_UNAVAILABLE_A838FC)); return; }
+    put(msg(M_TEXT_PHYSICAL_ALLOCATOR_FOR_4_KIB_PAGES_TOTAL_5A4A24)); number(s.total_pages, true);
+    put(msg(M_TEXT_FREE_PAGES_ED67F3)); number(s.free_pages, true);
+    put(msg(M_TEXT_ALLOCATED_PAGES_C7F704)); number(s.allocated_pages, true);
+    put(msg(M_TEXT_METADATA_PAGES_7956B2)); number(s.metadata_pages, true);
+    put(msg(M_TEXT_PHYSICAL_BITMAP_12557F)); hex(s.metadata_address);
+    put(msg(M_TEXT_BITMAP_BYTES_AF57A7)); number(s.bitmap_bytes, true);
+    put(msg(M_TEXT_USABLE_RANGES_C3AFEA)); number(s.range_count, true); put("\n");
 }
 
 static void virtual_summary(void) {
     struct vmm_stats s;
     vmm_get_stats(&s);
-    if (!s.ready) { put("Memoria virtual indisponivel.\n"); return; }
-    put("Memoria virtual do kernel - 4 niveis\nCR3 fisico: "); hex(s.root_address);
-    put("\nJanela propria: "); hex(s.window_base);
-    put("\nTamanho da janela: "); number(s.window_size, true); put(" bytes\nPaginas mapeadas: ");
-    number(s.mapped_pages, true); put("\nTabelas proprias: "); number(s.table_pages, true);
-    put(" paginas\nPaginas: 4 KiB, supervisor, NX e WP ativos.\n");
+    if (!s.ready) { put(msg(M_TEXT_VIRTUAL_MEMORY_UNAVAILABLE_CC6511)); return; }
+    put(msg(M_TEXT_KERNEL_VIRTUAL_MEMORY_4_LEVELS_PHYSICAL__3738B4)); hex(s.root_address);
+    put(msg(M_TEXT_PRIVATE_WINDOW_86804C)); hex(s.window_base);
+    put(msg(M_TEXT_WINDOW_SIZE_B68976)); number(s.window_size, true); put(msg(M_TEXT_BYTES_MAPPED_PAGES_8019A4));
+    number(s.mapped_pages, true); put(msg(M_TEXT_PRIVATE_TABLES_6A2F52)); number(s.table_pages, true);
+    put(msg(M_TEXT_PAGES_PAGES_4_KIB_SUPERVISOR_NX_AND_WP_E_E5AADD));
 }
 
 static void heap_summary(void) {
     heap_check();
     struct heap_stats s; heap_get_stats(&s);
-    put("Integridade do heap: OK.\n");
-    put("Heap do kernel - alinhamento 16 bytes\nAlocacoes ativas: "); number(s.allocations, true);
-    put("\nArenas ativas: "); number(s.arenas, true);
-    memory_bytes("\nBytes solicitados: ", s.requested_bytes);
-    memory_bytes("Bytes mapeados: ", s.mapped_bytes);
-    put("Limite virtual: 64 MiB; paginas RW/NX sob demanda.\n");
+    put(msg(M_TEXT_HEAP_INTEGRITY_OK_614F11));
+    put(msg(M_TEXT_KERNEL_HEAP_16_BYTE_ALIGNMENT_ACTIVE_ALL_B62C76)); number(s.allocations, true);
+    put(msg(M_TEXT_ACTIVE_ARENAS_1AD85F)); number(s.arenas, true);
+    memory_bytes(msg(M_TEXT_REQUESTED_BYTES_016F44), s.requested_bytes);
+    memory_bytes(msg(M_TEXT_MAPPED_BYTES_8E9EEF), s.mapped_bytes);
+    put(msg(M_TEXT_VIRTUAL_LIMIT_64_MIB_RW_NX_PAGES_ALLOCAT_2E99E8));
 }
 
 static void memory_map(void) {
     const struct memory_stats *stats = memory_get_stats();
-    if (!stats->valid) { put("Mapa de memoria indisponivel.\n"); return; }
-    const struct table_column columns[]={{"REG",3,true},{"BASE",18,true},{"TAMANHO",20,true},{"COD",4,true},{"TIPO",22,false}};
+    if (!stats->valid) { put(msg(M_TEXT_MEMORY_MAP_UNAVAILABLE_729EAF)); return; }
+    const struct table_column columns[]={{msg(M_TEXT_REG_F01F06),3,true},{"BASE",18,true},{msg(M_TEXT_SIZE_962906),20,true},{msg(M_TEXT_CODE_CA8C63),4,true},{msg(M_TEXT_TYPE_CD4C8E),22,false}};
     struct text_table table; table_init(&table,columns,5);
     for(unsigned int i=0;i<stats->region_count;++i) { char type[21]; text_u64(type,memory_get_region(i)->type); table_measure(&table,3,type); }
     table_header(&table);
@@ -165,6 +168,42 @@ static void refresh_prompt(void) {
     (void)terminal_prompt_format(path,columns,prompt,sizeof prompt);
 }
 
+static void autocomplete(char *line,unsigned int *used,unsigned int *cursor) {
+    static struct completion c;
+    if(!completion_begin(&c,line,*cursor))return;
+    if(!c.argument){for(size_t i=0;i<shell_count();++i)completion_add(&c,shell_get(i)->name);}
+    else {
+        char previous[LINE_SIZE];memcpy(previous,line,c.start);previous[c.start]=0;
+        struct shell_words words;
+        if(shell_parse(previous,&words)!=SHELL_PARSE_OK || !words.argc)return;
+        const struct shell_command *command=shell_find(words.argv[0]);
+        if(!command || (!command->paths && !shell_equal(command->name,"run")))return;
+        if(shell_equal(command->name,"run") && c.argument==1)
+            for(size_t i=0;i<programs_count();++i)completion_add(&c,programs_get(i)->name);
+        char directory[LINE_SIZE],candidate[LINE_SIZE];size_t slash=0;
+        for(size_t i=0;c.prefix[i];++i)if(c.prefix[i]=='/')slash=i+1;
+        if(slash){memcpy(directory,c.prefix,slash);directory[slash]=0;}else strcpy(directory,".");
+        int fd;
+        if(vfs_open(directory,VFS_READ|VFS_OPEN_DIR,&fd)==VFS_OK){
+            struct vfs_dirent entry;bool end=false;
+            while(vfs_readdir(fd,&entry,&end)==VFS_OK && !end){
+                size_t n=strlen(entry.name);bool dir=entry.type==VFS_DIRECTORY;
+                if(slash+n+dir>=sizeof candidate)continue;
+                memcpy(candidate,c.prefix,slash);memcpy(candidate+slash,entry.name,n);n+=slash;
+                if(dir)candidate[n++]='/';
+                candidate[n]=0;completion_add(&c,candidate);
+            }
+            vfs_close(fd);
+        }
+    }
+    size_t position=*cursor;
+    if(completion_apply(&c,line,LINE_SIZE,&position)){*cursor=(unsigned int)position;*used=(unsigned int)strlen(line);}
+    if(c.matches>1){console_commit_input(prompt,line);put("\n");
+        for(size_t i=0;i<c.listed;++i){put(c.names[i]);put("\n");}
+        if(c.matches>c.listed)put("...\n");
+    }
+}
+
 static void clear_screen(void) {
     uint64_t flags = irq_save();
     console_clear();
@@ -192,15 +231,15 @@ static bool pid_argument(const char *text, uint64_t *pid) {
 static void process_summary(void) {
     struct process_info list[PROCESS_MAX];
     size_t count = process_snapshot(list, PROCESS_MAX);
-    const struct table_column columns[]={{"PID",3,true},{"PPID",4,true},{"ESTADO",10,false},{"THREADS",7,true},
-        {"TICKS",5,true},{"SAIDA",5,true},{"MODO",4,false},{"NOME",24,false}};
+    const struct table_column columns[]={{"PID",3,true},{"PPID",4,true},{msg(M_TEXT_STATE_F16FE7),10,false},{"THREADS",7,true},
+        {"TICKS",5,true},{msg(M_TEXT_EXIT_6061CF),5,true},{msg(M_TEXT_MODE_AB06B3),4,false},{msg(M_TEXT_NAME_A7FF72),24,false}};
     struct text_table table; table_init(&table,columns,8);
     for(size_t i=0;i<count;++i) {
         char n[21]; text_u64(n,list[i].pid); table_measure(&table,0,n); text_u64(n,list[i].parent); table_measure(&table,1,n);
         text_u64(n,list[i].threads); table_measure(&table,3,n); text_u64(n,list[i].cpu_ticks); table_measure(&table,4,n);
         text_i64(n,list[i].exit_status); table_measure(&table,5,n);
     }
-    table_fit(&table,console_columns(),7); put("Processos preemptivos\n"); table_header(&table);
+    table_fit(&table,console_columns(),7); put(msg(M_TEXT_PREEMPTIVE_PROCESSES_EE556C)); table_header(&table);
     for (size_t i = 0; i < count; ++i) {
         char pid[21],parent[21],threads[21],ticks[21],status[21];
         text_u64(pid,list[i].pid); text_u64(parent,list[i].parent); text_u64(threads,list[i].threads);
@@ -218,8 +257,8 @@ static void top_summary(void) {
     flags = irq_save(); uint64_t elapsed = timer_ticks() - start;
     size_t n_after = process_snapshot(after, PROCESS_MAX); irq_restore(flags);
     size_t count = monitor_build(before, n_before, after, n_after, elapsed, rows, PROCESS_MAX);
-    put("Top: janela="); number(elapsed, true); put(" ticks; CPU por PID (inclui kernel e Idle)\n");
-    const struct table_column columns[]={{"PID",3,true},{"ESTADO",10,false},{"CPU%",6,true},{"TICKS",5,true},{"MODO",4,false},{"NOME",24,false}};
+    put(msg(M_TEXT_TOP_WINDOW_522617)); number(elapsed, true); put(msg(M_TEXT_TICKS_CPU_PER_PID_INCLUDES_KERNEL_AND_ID_037FE3));
+    const struct table_column columns[]={{"PID",3,true},{msg(M_TEXT_STATE_F16FE7),10,false},{"CPU%",6,true},{"TICKS",5,true},{msg(M_TEXT_MODE_AB06B3),4,false},{msg(M_TEXT_NAME_A7FF72),24,false}};
     struct text_table table; table_init(&table,columns,6);
     for(size_t i=0;i<count;++i) { char n[21]; text_u64(n,rows[i].process.pid); table_measure(&table,0,n); text_u64(n,rows[i].ticks); table_measure(&table,3,n); }
     table_fit(&table,console_columns(),5); table_header(&table);
@@ -228,18 +267,18 @@ static void top_summary(void) {
         text_u64(cpu,rows[i].permille/10); size_t n=length(cpu); cpu[n++]='.'; cpu[n++]=(char)('0'+rows[i].permille%10); cpu[n++]='%'; cpu[n]=0;
         const char *cells[]={pid,process_state_name(rows[i].process.state),cpu,ticks,rows[i].process.user_mode ? "R3":"R0",rows[i].process.name}; table_print(&table,cells);
     }
-    put("Top: amostra concluida.\n");
+    put(msg(M_TEXT_TOP_SAMPLE_COMPLETE_272C70));
 }
 static void thread_summary(void) {
     struct thread_info list[THREAD_MAX];
     size_t count = thread_snapshot(list, THREAD_MAX);
-    const struct table_column columns[]={{"TID",3,true},{"PID",3,true},{"ESTADO",10,false},{"TICKS",5,true},{"SAIDA",5,true},{"NOME",24,false}};
+    const struct table_column columns[]={{"TID",3,true},{"PID",3,true},{msg(M_TEXT_STATE_F16FE7),10,false},{"TICKS",5,true},{msg(M_TEXT_EXIT_6061CF),5,true},{msg(M_TEXT_NAME_A7FF72),24,false}};
     struct text_table table; table_init(&table,columns,6);
     for(size_t i=0;i<count;++i) {
         char n[21]; text_u64(n,list[i].tid); table_measure(&table,0,n); text_u64(n,list[i].pid); table_measure(&table,1,n);
         text_u64(n,list[i].cpu_ticks); table_measure(&table,3,n); text_i64(n,list[i].exit_status); table_measure(&table,4,n);
     }
-    table_fit(&table,console_columns(),5); put("Threads do kernel\n"); table_header(&table);
+    table_fit(&table,console_columns(),5); put(msg(M_TEXT_KERNEL_THREADS_189AC7)); table_header(&table);
     for (size_t i = 0; i < count; ++i) {
         char tid[21],pid[21],ticks[21],status[21]; text_u64(tid,list[i].tid); text_u64(pid,list[i].pid);
         text_u64(ticks,list[i].cpu_ticks); text_i64(status,list[i].exit_status);
@@ -252,12 +291,12 @@ static void demo_process(void *argument) {
 }
 static void scheduler_summary(void) {
     struct scheduler_info s; scheduler_snapshot(&s);
-    put("Escalonador: Round Robin preemptivo\nPIT: 100 Hz\nQuantum: "); number(s.quantum_ticks, true);
+    put(msg(M_TEXT_SCHEDULER_PREEMPTIVE_ROUND_ROBIN_PIT_100_AAD48D)); number(s.quantum_ticks, true);
     put(" ticks ("); number(s.quantum_ticks * 1000 / SCHEDULER_PIT_HZ, true);
-    put(" ms)\nFila FIFO de prontas: "); number(s.ready, true);
-    put("\nTrocas de contexto: "); number(s.switches, true);
-    put("\nPreempcoes: "); number(s.preemptions, true);
-    put("\nTicks adiados em regioes criticas: "); number(s.deferred_ticks, true); put("\n");
+    put(msg(M_TEXT_MS_FIFO_READY_QUEUE_B42867)); number(s.ready, true);
+    put(msg(M_TEXT_CONTEXT_SWITCHES_38E02A)); number(s.switches, true);
+    put(msg(M_TEXT_PREEMPTIONS_618C4C)); number(s.preemptions, true);
+    put(msg(M_TEXT_DEFERRED_TICKS_IN_CRITICAL_SECTIONS_EF922D)); number(s.deferred_ticks, true); put("\n");
 }
 
 static void save_history(const char *line) {
@@ -266,15 +305,15 @@ static void save_history(const char *line) {
     if (history_count < HISTORY_SIZE) ++history_count;
 }
 static void program_summary(void) {
-    put("Programas ELF64 (modulos Limine)\n");
-    const struct table_column columns[]={{"NOME",12,false},{"BYTES",8,true},{"ENTRY",18,true},{"SEG",3,true},{"ESTADO",24,false}};
+    put(msg(M_TEXT_ELF64_PROGRAMS_LIMINE_MODULES_17FC57));
+    const struct table_column columns[]={{msg(M_TEXT_NAME_A7FF72),12,false},{"BYTES",8,true},{"ENTRY",18,true},{"SEG",3,true},{msg(M_TEXT_STATE_F16FE7),24,false}};
     struct text_table table; table_init(&table,columns,5);
     for(size_t i=0;i<programs_count();++i) table_measure(&table,0,programs_get(i)->name);
     table_fit(&table,console_columns(),4); table_header(&table);
     for (size_t i = 0; i < programs_count(); ++i) {
         const struct boot_program *p = programs_get(i);
         char bytes[21],entry[19],segments[21]; text_u64(bytes,p->bytes); text_hex(entry,p->entry); text_u64(segments,p->segments);
-        const char *cells[]={p->name,bytes,entry,segments,elf64_error(p->validation)}; table_print(&table,cells);
+        const char *cells[]={p->name,bytes,entry,segments,ui_elf_error(p->validation)}; table_print(&table,cells);
     }
 }
 
@@ -285,7 +324,7 @@ static void command(char *line, const char *bootloader, const char *boot_version
     if(shell_parse(line,&words)!=SHELL_PARSE_OK){ui_error(msg(M_PARSE_ERROR));return;}
     if(!words.argc)return;
     const struct shell_command *entry=shell_find(words.argv[0]);
-    if(!entry){put(msg(M_STATUS_ERROR));put(msg(M_UNKNOWN_COMMAND));put(words.argv[0]);put(". Digite help.\n");return;}
+    if(!entry){put(msg(M_STATUS_ERROR));put(msg(M_UNKNOWN_COMMAND));put(words.argv[0]);put(msg(M_TEXT_TYPE_HELP_7ACB94));return;}
     words.argv[0]=(char *)entry->name;const char *name=entry->name;
     bool help=shell_help_requested(&words);
     if(help || equal(name,"help")) {
@@ -296,8 +335,8 @@ static void command(char *line, const char *bootloader, const char *boot_version
     }
     if(words.argc-1<entry->min || words.argc-1>entry->max) {
         put(msg(M_STATUS_ERROR));
-        if(entry->max==0){put("Uso: ");put(name);put(" (sem argumentos).\n");}
-        else if(equal(name,"run"))put("Uso: run NOME (um programa).\n");
+        if(entry->max==0){put(msg(M_USAGE));put(name);put(msg(M_TEXT_NO_ARGUMENTS_DC67DE));}
+        else if(equal(name,"run"))put(msg(M_TEXT_USAGE_RUN_NAME_ONE_PROGRAM_2DB81E));
         else ui_usage(entry);
         return;
     }
@@ -310,26 +349,26 @@ static void command(char *line, const char *bootloader, const char *boot_version
         const struct boot_program *program = programs_find(args);
         enum elf64_result error; enum vfs_error io=VFS_OK;
         uint64_t pid = program ? process_create_elf(program->name, program->image, program->bytes, &error):process_create_elf_file(args,&error,&io);
-        if(!program && io==VFS_NOT_FOUND) { put("Programa nao encontrado. Digite programs.\n"); return; }
+        if(!program && io==VFS_NOT_FOUND) { put(msg(M_TEXT_PROGRAM_NOT_FOUND_TYPE_PROGRAMS_6A6058)); return; }
         if (pid) {
             uint64_t flags = irq_save();
-            put("Processo ELF criado: "); number(pid, true); put(" ("); put(program ? program->name:args); put(")\n");
+            put(msg(M_TEXT_ELF_PROCESS_CREATED_FAA74E)); number(pid, true); put(" ("); put(program ? program->name:args); put(")\n");
             irq_restore(flags);
         }
-        else { put("Falha ao carregar ELF: "); put(io ? vfs_error_name(io):elf64_error(error)); put("\n"); }
+        else { put(msg(M_TEXT_FAILED_TO_LOAD_ELF_45AAFB)); put(io ? ui_vfs_error(io):ui_elf_error(error)); put("\n"); }
         return;
     }
     if (equal(name, "kill") || equal(name, "wait")) {
         uint64_t pid;
-        if (!pid_argument(args, &pid)) { put("Uso: "); put(name); put(" PID (inteiro positivo).\n"); return; }
+        if (!pid_argument(args, &pid)) { put(msg(M_USAGE)); put(name); put(msg(M_TEXT_PID_POSITIVE_INTEGER_819EA8)); return; }
         if (equal(name, "kill")) {
-            if (process_kill(pid, -9)) { put("Processo encerrado: "); number(pid, true); put("\n"); }
-            else put("Processo inexistente, encerrado ou protegido.\n");
+            if (process_kill(pid, -9)) { put(msg(M_TEXT_PROCESS_TERMINATED_2485AF)); number(pid, true); put("\n"); }
+            else put(msg(M_TEXT_PROCESS_MISSING_TERMINATED_OR_PROTECTED_4347A3));
         } else {
             int status;
             if (process_wait(pid, &status)) {
-                put("Processo coletado: "); number(pid, true); put(" status="); signed_number(status); put("\n");
-            } else put("Filho inexistente ou ja coletado.\n");
+                put(msg(M_TEXT_PROCESS_COLLECTED_C9BAB7)); number(pid, true); put(" status="); signed_number(status); put("\n");
+            } else put(msg(M_TEXT_CHILD_MISSING_OR_ALREADY_COLLECTED_12F9D9));
         }
         return;
     }
@@ -338,43 +377,43 @@ static void command(char *line, const char *bootloader, const char *boot_version
     else if (equal(name, "programs")) program_summary();
     else if (equal(name, "elfdemo")) {
         int a, b;
-        if (programs_demo(&a, &b)) { put("ELF demo: alpha="); signed_number(a); put(" beta="); signed_number(b); put("\n"); }
-        else put("Falha ao iniciar/aguardar os programas ELF.\n");
+        if (programs_demo(&a, &b)) { put(msg(M_TEXT_ELF_DEMO_ALPHA_AD0837)); signed_number(a); put(" beta="); signed_number(b); put("\n"); }
+        else put(msg(M_TEXT_FAILED_TO_START_WAIT_FOR_ELF_PROGRAMS_27DF7C));
     }
     else if (equal(name, "sched")) scheduler_summary();
     else if (equal(name, "threads")) thread_summary();
     else if (equal(name, "spawnuser")) {
         uint64_t pid = process_user_demo();
-        if (pid) { put("Processo Ring3 criado: "); number(pid, true); put(" (saida esperada: 42)\n"); }
-        else put("Falha ao criar processo de usuario.\n");
+        if (pid) { put(msg(M_TEXT_RING3_PROCESS_CREATED_FE68B7)); number(pid, true); put(msg(M_TEXT_EXPECTED_EXIT_42_FA69BC)); }
+        else put(msg(M_TEXT_FAILED_TO_CREATE_USER_PROCESS_EBEBB4));
     }
     else if (equal(name, "sysdemo")) {
         uint64_t pid = process_user_io_demo();
-        if (!pid) { put("Falha ao criar programa de syscalls.\n"); return; }
+        if (!pid) { put(msg(M_TEXT_FAILED_TO_CREATE_SYSCALL_PROGRAM_B1BDBB)); return; }
         int status;
-        if (process_wait(pid, &status)) { put("Sysdemo concluido: status="); signed_number(status); put("\n"); }
-        else put("Falha ao aguardar programa de syscalls.\n");
+        if (process_wait(pid, &status)) { put(msg(M_TEXT_SYSDEMO_COMPLETED_STATUS_B8ECA4)); signed_number(status); put("\n"); }
+        else put(msg(M_TEXT_FAILED_TO_WAIT_FOR_SYSCALL_PROGRAM_CADDEA));
     }
     else if (equal(name, "spawn")) {
         uint64_t pid = process_create("demo", demo_process, 0);
-        if (pid) { put("Processo criado: "); number(pid, true); put(" (demo, duracao 5s)\n"); }
-        else put("Falha ao criar processo: memoria ou slots insuficientes.\n");
+        if (pid) { put(msg(M_TEXT_PROCESS_CREATED_013956)); number(pid, true); put(msg(M_TEXT_DEMO_DURATION_5S_5EA1D5)); }
+        else put(msg(M_TEXT_FAILED_TO_CREATE_PROCESS_INSUFFICIENT_ME_52F721));
     }
     else if (equal(name, "disks")) storage_list();
     else if (equal(name, "memory") || equal(name, "meminfo")) memory_summary();
     else if (equal(name, "memtest")) {
-        put("Memtest: teste limitado a 64 paginas proprias e blocos temporarios do heap.\n");
-        if (memory_test_run()) put("Memtest: PMM, VMM e heap OK; sem vazamentos.\n");
-        else put("Memtest: FALHOU (memoria insuficiente, dados ou contadores invalidos).\n");
+        put(msg(M_TEXT_MEMTEST_LIMITED_TO_64_OWNED_PAGES_AND_TE_B53E84));
+        if (memory_test_run()) put(msg(M_TEXT_MEMTEST_PMM_VMM_AND_HEAP_OK_NO_LEAKS_7140A3));
+        else put(msg(M_TEXT_MEMTEST_FAILED_INSUFFICIENT_MEMORY_INVAL_472492));
     }
     else if (equal(name, "memmap")) memory_map();
     else if (equal(name, "pmm")) page_summary();
     else if (equal(name, "vmm")) virtual_summary();
     else if (equal(name, "heap")) heap_summary();
     else if (equal(name, "reboot")) {
-        if (!power_reboot()) put("Nao foi possivel reiniciar; terminal continua ativo.\n");
+        if (!power_reboot()) put(msg(M_TEXT_COULD_NOT_REBOOT_TERMINAL_REMAINS_ACTIVE_E481E5));
     } else if (equal(name, "shutdown")) {
-        if (!power_shutdown()) put("Nao foi possivel desligar; terminal continua ativo.\n");
+        if (!power_shutdown()) put(msg(M_TEXT_COULD_NOT_SHUT_DOWN_TERMINAL_REMAINS_ACT_8BF679));
     } else if (equal(name, "clear")) clear_screen();
     else if (equal(name, "version")) put("NexusOS " NEXUS_VERSION " (x86_64)\n");
     else if (equal(name, "uptime")) {
@@ -383,15 +422,17 @@ static void command(char *line, const char *bootloader, const char *boot_version
         if (ticks % 100 < 10) put("0");
         number(ticks % 100, true); put("s\n");
     } else if (equal(name, "sysinfo")) {
-        put("Sistema: NexusOS " NEXUS_VERSION "\nArquitetura: x86_64\nBootloader: ");
+        put(msg(M_SYSTEM_LABEL));put("NexusOS " NEXUS_VERSION);put(msg(M_ARCH_BOOT));
         put(bootloader); put(" "); put(boot_version);
-        put("\nTimer: PIT 100 Hz\nTeclado: PS/2 "); put(keyboard_layout_name(keyboard_get_layout())); put(", IRQ1\nDescartes do teclado: ");
+        put(msg(M_TEXT_TIMER_PIT_100_HZ_KEYBOARD_PS_2_CDF170)); put(keyboard_layout_name(keyboard_get_layout())); put(msg(M_TEXT_IRQ1_DROPPED_KEYBOARD_EVENTS_78C4BE));
         number(keyboard_dropped(), true); put("\n");
-        put("Memoria utilizavel: "); number(memory_get_stats()->bytes[MEMORY_USABLE] / (1024 * 1024), true);
+        put(msg(M_TEXT_USABLE_MEMORY_91E6FA)); number(memory_get_stats()->bytes[MEMORY_USABLE] / (1024 * 1024), true);
         put(" MiB\n");
         struct pmm_stats pages;
         pmm_get_stats(&pages);
-        put("Paginas fisicas livres: "); number(pages.free_pages, true); put("\n");
+        put(msg(M_TEXT_FREE_PHYSICAL_PAGES_B4B82C)); number(pages.free_pages, true); put("\n");
+        put(msg(M_LOCALE_CURRENT));put(i18n_name());put("\n");
+        struct console_info video;if(console_info(&video)){put(msg(M_VIDEO_LABEL));number(video.width,true);put("x");number(video.height,true);put(" pitch=");number(video.pitch,true);put(" bpp=");number(video.bpp,true);put("\n");}
     } else if (equal(name, "history")) {
         for (unsigned int i = 0; i < history_count; ++i) {
             number(i + 1, true); put(" "); put(history[history_slot(i)]); put("\n");
@@ -404,7 +445,7 @@ __attribute__((noreturn)) void terminal_run(const char *bootloader, const char *
     unsigned int used = 0, cursor = 0, navigation = 0, dropped = keyboard_dropped();
     bool limit_warned = false;
     settings_boot();
-    log_info("terminal", "Terminal pronto. Digite help.");
+    log_info("terminal", msg(M_TEXT_TERMINAL_READY_TYPE_HELP_D083C1));
     keyboard_cancel_composition();
     refresh_prompt();
     redraw(line, cursor);
@@ -413,10 +454,11 @@ __attribute__((noreturn)) void terminal_run(const char *bootloader, const char *
         keyboard_wait(&event);
         if (keyboard_dropped() != dropped) {
             dropped = keyboard_dropped();
-            put("\nAviso: eventos de teclado descartados: "); number(dropped, true); put("\n");
+            put(msg(M_TEXT_WARNING_DROPPED_KEYBOARD_EVENTS_7BEC85)); number(dropped, true); put("\n");
             redraw(line, cursor);
         }
         if (!event.pressed || (event.modifiers & KEY_ALT)) continue;
+        event.keycode=event.action;
         if((event.modifiers&KEY_SHIFT) && (event.keycode==0x149 || event.keycode==0x151)){ui_scroll(event.keycode==0x149 ? 12:-12);continue;}
         console_scrollback_end();
         if (event.modifiers & KEY_CTRL) {
@@ -463,15 +505,14 @@ __attribute__((noreturn)) void terminal_run(const char *bootloader, const char *
                 used-=bytes;
             }
             navigation = history_count; limit_warned = false;
-        } else if (event.character == '\t' || (event.character >= 32 && event.character != 127)) {
+        } else if(event.character=='\t') {
+            autocomplete(line,&used,&cursor);navigation=history_count;limit_warned=false;
+        } else if (event.character >= 32 && event.character != 127) {
             char text[8]; unsigned int bytes=0;
-            if(event.character=='\t') { for(unsigned int i=0;i<4;++i) text[bytes++]=' '; }
-            else {
-                bytes=(unsigned int)utf8_encode(event.character,text);
-                if(event.extra) bytes+=(unsigned int)utf8_encode(event.extra,text+bytes);
-            }
+            bytes=(unsigned int)utf8_encode(event.character,text);
+            if(event.extra) bytes+=(unsigned int)utf8_encode(event.extra,text+bytes);
             if(used+bytes>=LINE_SIZE) {
-                    if (!limit_warned) { put("\nLimite de 127 bytes por linha (UTF-8).\n"); limit_warned = true; }
+                    if (!limit_warned) { put(msg(M_TEXT_LIMIT_127_BYTES_PER_LINE_UTF_8_E8B20A)); limit_warned = true; }
             } else {
                 for(unsigned int i=used+1;i>cursor;--i) line[i+bytes-1]=line[i-1];
                 for(unsigned int i=0;i<bytes;++i) line[cursor+i]=text[i];

@@ -22,6 +22,7 @@ KERNEL_OBJECTS += build/kernel/settings_core.o
 KERNEL_OBJECTS += build/kernel/font_file.o
 KERNEL_OBJECTS += build/kernel/settings_runtime.o
 KERNEL_OBJECTS += build/kernel/ui.o
+KERNEL_OBJECTS += build/kernel/completion.o
 
 .PHONY: check-settings-unit
 check-settings-unit: build/include/messages.h build/include/unicode.inc
@@ -44,7 +45,7 @@ check-grapheme-unit: build/include/unicode.inc
 	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ibuild/include tests/grapheme_test.c kernel/grapheme.c kernel/utf8.c -o build/tests/grapheme
 	build/tests/grapheme
 
-build/include/messages.h build/include/messages.inc build/include/commands.inc &: locales/en-US.json locales/pt-BR.json locales/commands.tsv scripts/gen-catalog.py
+build/include/messages.h build/include/messages.inc build/include/commands.inc &: locales/en-US.json locales/pt-BR.json locales/commands.tsv locales/options.tsv scripts/gen-catalog.py
 	python3 scripts/gen-catalog.py
 build/kernel/shell.o build/kernel/i18n.o: build/include/messages.h build/include/messages.inc build/include/commands.inc
 $(KERNEL_OBJECTS): build/include/messages.h
@@ -211,9 +212,9 @@ check-keyboard: iso check-keyboard-unit
 	python3 scripts/check-kernel.py --keyboard
 
 .PHONY: check-keyboard-unit
-check-keyboard-unit:
+check-keyboard-unit: build/include/unicode.inc
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/keyboard_test.c kernel/keyboard_scan.c kernel/keyboard_layout.c kernel/keyboard_text.c kernel/utf8.c -o build/tests/keyboard
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ibuild/include tests/keyboard_test.c kernel/grapheme.c kernel/keyboard_scan.c kernel/keyboard_layout.c kernel/keyboard_text.c kernel/utf8.c -o build/tests/keyboard
 	build/tests/keyboard
 
 .PHONY: check-utf8-unit
@@ -446,6 +447,7 @@ check-diagnostics: iso check-monitor-unit check-table-unit
 	python3 scripts/check-kernel.py --diagnostics
 
 .PHONY: check-release
+check-release: check-shell-unit check-settings-unit check-grapheme-unit check-renderer-unit check-completion-unit
 check-release: check-table-unit check-terminal-view-unit
 check-release: iso build/user/fsio.elf build/user/hold.elf build/user/fsfault.elf check-keyboard-unit check-utf8-unit check-acpi check-memory-unit check-pmm-unit check-vmm-unit check-heap-unit check-processes-unit check-resources-unit check-scheduler-unit check-address-space-unit check-elf-unit check-monitor-unit check-runtime-unit check-console-unit check-block-unit check-ata-unit check-vfs-unit check-ramfs-unit check-bootfs-unit check-fat32-unit check-fat32-write-unit
 	python3 scripts/check-release.py
@@ -458,3 +460,10 @@ run-bootloader-uefi: run-uefi
 check-bootloader: check-kernel
 
 -include $(wildcard build/kernel/*.d)
+$(KERNEL_OBJECTS): build/include/messages.h
+
+.PHONY: check-completion-unit
+check-completion-unit: build/include/messages.h
+	 mkdir -p build/tests
+	 gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ibuild/include tests/completion_test.c kernel/completion.c -o build/tests/completion
+	 build/tests/completion

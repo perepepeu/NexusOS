@@ -1,6 +1,7 @@
 #include <keyboard_core.h>
 #include <assert.h>
 #include <stdio.h>
+#include "keyboard_vectors.h"
 static struct keyboard_scan scan;
 static struct keyboard_layout_state layout;
 static struct key_event key(unsigned int code) {
@@ -10,6 +11,44 @@ static struct key_event key(unsigned int code) {
 }
 static uint32_t tap(unsigned int code) { struct key_event e=key(code); assert(key(code|0x80).character==0); return e.character; }
 int main(void) {
+    unsigned int vectors=0;
+    for(size_t i=0;i<sizeof keyboard_vectors/sizeof *keyboard_vectors;++i)
+        for(unsigned int level=0;level<4;++level){
+            struct keyboard_layout_state s={.layout=keyboard_vectors[i].layout};
+            struct key_event e={.pressed=true,.keycode=keyboard_vectors[i].scan,.modifiers=(level&1 ? KEY_SHIFT:0)|(level&2 ? KEY_ALTGR:0)};
+            keyboard_layout_apply(&s,&e);uint32_t expected=keyboard_vectors[i].levels[level];
+            if(e.character!=(expected&0x80000000u ? 0:expected) || s.dead!=(expected&0x80000000u ? expected&0x7fffffffu:0)){
+                fprintf(stderr,"layout=%u scan=%x level=%u expected=%x actual=%x dead=%x\n",s.layout,e.keycode,level,expected,e.character,s.dead);assert(0);
+            }
+            e.pressed=false;keyboard_layout_apply(&s,&e);assert(!e.character && !e.extra);++vectors;
+        }
+    for(unsigned int l=0;l<2;++l)for(unsigned int num=0;num<2;++num)for(unsigned int shift=0;shift<2;++shift)
+        for(unsigned int code=0x47;code<=0x53;++code){
+            if(code==0x4a || code==0x4e)continue;
+            struct keyboard_layout_state s={.layout=l};struct key_event e={.pressed=true,.keycode=code,.modifiers=(num ? KEY_NUM:0)|(shift ? KEY_SHIFT:0)};
+            keyboard_layout_apply(&s,&e);
+            if(num!=shift){static const char pad[]="789-456+1230.";assert(e.character==(uint32_t)(code==0x53 && l ? ',':pad[code-0x47]));}
+            else assert(!e.character && e.action==(code==0x4c ? 0:code|0x100));
+        }
+    key(0x45);key(0x45);key(0xc5);assert(scan.num);tap(0x45);assert(!scan.num);
+    key(0x46);key(0x46);key(0xc6);assert(scan.scroll);tap(0x46);assert(!scan.scroll);
+    /* Every letter, with all Shift/Caps combinations, on both layouts. */
+    for(size_t i=0;i<sizeof keyboard_vectors/sizeof *keyboard_vectors;++i){
+        uint32_t lower=keyboard_vectors[i].levels[0],upper=keyboard_vectors[i].levels[1];
+        if(!((lower>='a' && lower<='z') || lower==0xe7))continue;
+        for(unsigned int caps=0;caps<2;++caps)for(unsigned int shift=0;shift<2;++shift){
+            struct keyboard_layout_state s={.layout=keyboard_vectors[i].layout};
+            struct key_event e={.pressed=true,.keycode=keyboard_vectors[i].scan,.modifiers=(caps ? KEY_CAPS:0)|(shift ? KEY_SHIFT:0)};
+            keyboard_layout_apply(&s,&e);assert(e.character==(caps!=shift ? upper:lower));
+        }
+    }
+    for(unsigned int l=0;l<2;++l){
+        struct keyboard_layout_state s={.layout=l};
+        const unsigned int codes[]={0xe,0xf,0x1c,0x11c,0x135,0x37,0x4a,0x4e,0x39};
+        const uint32_t characters[]={'\b','\t','\n','\n','/','*','-','+',' '};
+        for(size_t i=0;i<sizeof codes/sizeof *codes;++i){struct key_event e={.pressed=true,.keycode=codes[i]};keyboard_layout_apply(&s,&e);assert(e.character==characters[i]);}
+    }
+    printf("OK: %u independent layout vectors; numeric keypad, Num/Scroll Lock.\n",vectors);
     assert(tap(0x27)==';' && tap(0x1a)=='[');
     key(0x2a); key(0x36); key(0xaa); assert(tap(0x1e)=='A'); key(0xb6);
     key(0x3a); key(0x3a); key(0xba); assert(tap(0x1e)=='A');

@@ -60,7 +60,7 @@ for mode in ("bios","uefi"):
                     start=len(log.read_bytes());text(value);chord("ret")
                     wait(lambda:expected in clean(start),value)
                 command("keymap",b"Layout atual: US")
-                command("keymap invalid",b"Uso: keymap us|abnt2")
+                command("keymap invalid",b"Sintaxe: keymap [us/abnt2]")
                 command("keymap",b"Layout atual: US")
                 command("keymap abnt2",b"Layout selecionado: ABNT2");selected="abnt2"
                 phrase="ação çÇ áÁ àãâä éêíóôõúü ñ"

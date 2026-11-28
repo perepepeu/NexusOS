@@ -493,7 +493,7 @@ def boot(mode, scenario, image, firmware, ram_mib=256):
                      f"NexusOS {Path('VERSION').read_text().strip()} (x86_64)".encode(),
                      b"Arquitetura: x86_64", b"Timer: PIT 100 Hz",
                      b"\r\nola nexus\r\n", b"\r\nlimpo\r\n", b"\r\ndraft\r\n",
-                     b"Comando desconhecido: naoexiste.", b"Uso: help (sem argumentos).",
+                     b"Comando desconhecido: naoexiste.", b"Comando desconhecido: extra.",
                      b"\r\nmantido\r\n", b"^C"]
         if (text.count(b"\r\nabc\r\n") != 3 or b"\r\ncancelado\r\n" in text
                 or b"\r\nerrado\r\n" in text or not re.search(rb"Uptime: \d+\.\d{2}s", text)
@@ -501,7 +501,7 @@ def boot(mode, scenario, image, firmware, ram_mib=256):
             raise RuntimeError(f"Edicao, cancelamento, historico ou uptime incorretos; consulte {log}")
     if scenario == "terminal-limits":
         required += [b"Limite de 127 bytes por linha (UTF-8).", b"\r\n" + b"x" * 122 + b"\r\n",
-                     b"\r\nespacos \r\n"]
+                     b"\r\nespacos\r\n"]
         if b"\r\n" + b"x" * 122 + b"z" in text:
             raise RuntimeError(f"Limite de entrada ultrapassado; consulte {log}")
     if scenario == "memory":

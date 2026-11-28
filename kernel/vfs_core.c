@@ -357,7 +357,7 @@ size_t vfs_core_mount_snapshot(struct vfs *v,struct vfs_mount_info *out,size_t c
     for(unsigned int i=0;i<VFS_MOUNTS;++i) if(v->mounts[i].used) {
         if(count<capacity) {
             struct vfs_volume *volume=v->mounts[i].volume;
-            struct vfs_mount_info *m=&out[count]; *m=(struct vfs_mount_info){.read_only=volume->read_only};
+            struct vfs_mount_info *m=&out[count]; *m=(struct vfs_mount_info){.read_only=volume->read_only,.volume=volume};
             m->error=format_location(v,(struct vfs_location){i,volume->root},m->path,sizeof m->path);
             strncpy(m->type,volume->type ? volume->type:"fs",sizeof m->type-1);
             if(volume->device) strncpy(m->device,volume->device->name,sizeof m->device-1);

@@ -52,6 +52,6 @@ enum fat32_error fat32_enable_write(struct fat32 *,bool (*clock)(uint16_t *,uint
 void fat32_write_selftest(unsigned int mode);
 const char *fat32_error_name(enum fat32_error);
 bool fat32_terminal_command(unsigned int,char *const *);
-bool fat32_runtime_range(const struct block_device *,bool writable,uint64_t *,uint64_t *);
+bool fat32_runtime_range(const struct vfs_volume *,bool writable,uint64_t *,uint64_t *);
 void fat32_selftest(bool invalid,uint64_t start,uint64_t length);
 #endif

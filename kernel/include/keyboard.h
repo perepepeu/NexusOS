@@ -3,11 +3,12 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-enum key_modifier { KEY_SHIFT = 1, KEY_CTRL = 2, KEY_ALT = 4, KEY_CAPS = 8, KEY_ALTGR = 16 };
+enum key_modifier { KEY_SHIFT = 1, KEY_CTRL = 2, KEY_ALT = 4, KEY_CAPS = 8, KEY_ALTGR = 16, KEY_NUM=32, KEY_SCROLL=64 };
 enum keyboard_layout { KEYBOARD_US, KEYBOARD_ABNT2 };
 /* Keycode: scancode set 1 sem break bit, com bit 8 para prefixo E0. */
 struct key_event {
     uint16_t keycode;
+    uint16_t action; /* Logical navigation; keycode remains the physical key. */
     uint8_t modifiers;
     uint32_t character, extra; /* Unicode scalars; extra is dead-key fallback. */
     bool pressed;

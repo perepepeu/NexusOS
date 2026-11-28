@@ -85,7 +85,7 @@ def run(mode,ram,iso,test):
                     command("mount /mnt",b"Volume RAMFS montado.")
                     command("cat /mnt/kept",b"preservado\r\n")
                     command("umount /mnt",b"Volume desmontado com seguranca.")
-                    command("cd \\mnt",b"Use / nos caminhos, por exemplo: cd /mnt.")
+                    command("cd \\\\mnt",b"Use / nos caminhos, por exemplo: cd /mnt.")
                     command("cd /mnt",b"\r\n\rnexus:/mnt> ")
                     command("ls",b"(diretorio vazio)")
                     command("cd missing",b"VFS: nao encontrado.")

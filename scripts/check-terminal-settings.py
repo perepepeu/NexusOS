@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
-import argparse,importlib.util,json,struct,subprocess,tempfile
+import argparse,importlib.util,json,struct,subprocess,tempfile,re,hashlib
 spec=importlib.util.spec_from_file_location("terminal_vm",Path(__file__).with_name("terminal-vm.py"))
 vm=importlib.util.module_from_spec(spec);spec.loader.exec_module(vm)
 parser=argparse.ArgumentParser();parser.add_argument("--quick",action="store_true");args=parser.parse_args()
@@ -35,11 +35,21 @@ with tempfile.TemporaryDirectory(prefix="nexus-settings-disk-",dir="/tmp") as di
             t.command('cat "/tmp/pasta com espacos/minha nota"',"um  dois")
             t.command('write "/tmp/pasta com espacos/minha nota" "bad',"inválido")
             t.command('cat "/tmp/pasta com espacos/minha nota"',"um  dois")
+            before=hashlib.sha256(disk.read_bytes()).hexdigest()
+            t.command("mountfat ata0 /mnt","FAT32")
+            t.command("config save /mnt/NEXUS.CFG","somente leitura")
+            t.command("umount /mnt")
+            assert hashlib.sha256(disk.read_bytes()).hexdigest()==before,"read-only config attempt modified disk"
             t.command("mountfatrw ata0 /mnt","FAT32")
+            heap=t.command("heap");baseline=int(re.search(r"Alocacoes ativas: (\d+)",heap)[1])
             t.command("font load /mnt/BAD.PSF","PSF2")
+            for _ in range(3):
+                t.command("font load /mnt/TERM.PSF","OK:");t.command("font load /mnt/BAD.PSF","PSF2");t.command("font builtin","OK:")
+            heap=t.command("heap");assert int(re.search(r"Alocacoes ativas: (\d+)",heap)[1])==baseline,"font reload leaked allocations"
             t.command("font load /mnt/TERM.PSF","OK:")
             t.command("cat /mnt/COMBINE.TXT","e\u0301")
             t.command("font size 2","OK:");t.command("font spacing 1 2","OK:");t.command("color eeddcc 102030","OK:")
+            t.monitor.execute("screendump",{"filename":str(Path("build/terminal-font-"+mode+".ppm").resolve())})
             t.command("config save /mnt/NEXUS.CFG","salvas")
             t.command("keymap abnt2","ABNT2");t.command("lang en-US","Language: en-US")
             t.command("help cp","Copies a regular file")
@@ -59,4 +69,22 @@ with tempfile.TemporaryDirectory(prefix="nexus-settings-disk-",dir="/tmp") as di
             t.command("config show",("Generation: " if older[2]["language"]=="en-US" else "Geração: ")+older[2]["generation"]);t.shutdown()
         check=subprocess.run(["/usr/sbin/fsck.fat","-n",str(disk)],stdout=subprocess.PIPE,stderr=subprocess.STDOUT);assert check.returncode==0,check.stdout
         results.append({"mode":mode,"passed":True});print(f"OK: settings/{mode}: PSF2/VFS, quotes, locale/layout, colors, persistence and damaged-record fallback.",flush=True)
+    # Two FAT32 partitions on one physical device must retain distinct identities.
+    blank=root/"blank.raw"
+    with blank.open("wb") as f:f.truncate(64*1024*1024)
+    subprocess.run(["mkfs.fat","-F","32",str(blank)],check=True,stdout=subprocess.PIPE)
+    partitioned=root/"partitioned.raw";sectors=131072;starts=(2048,2048+sectors);mbr=bytearray(512);mbr[510:]=b"\x55\xaa"
+    for i,start in enumerate(starts):mbr[446+i*16+4]=0x0c;struct.pack_into("<II",mbr,446+i*16+8,start,sectors)
+    with partitioned.open("wb") as f:
+        f.truncate((starts[1]+sectors)*512);f.seek(0);f.write(mbr)
+        for start,source in zip(starts,(blank,disk)):f.seek(start*512);f.write(source.read_bytes())
+    with vm.TerminalVM("bios","settings-partitions",partitioned,layout="abnt2") as t:
+        t.command("config show","Persistence: yes");t.command("mountfatrw ata0 /mnt 2048 131072","FAT32")
+        t.command("mkdir /tmp/second","OK:");t.command(f"mountfatrw ata0 /tmp/second {starts[1]} 131072","FAT32")
+        t.command("config save /tmp/second/NEXUS.CFG","saved");t.command("color aabbcc 001122","OK:");t.shutdown()
+    first=subprocess.run(["mtype","-i",str(partitioned)+"@@"+str(starts[0]*512),"::/NEXUS.CFG"],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+    assert first.returncode!=0,"saved configuration to the wrong partition"
+    with vm.TerminalVM("bios","settings-partitions-reboot",partitioned,layout="abnt2") as t:
+        t.command("color","0xaabbcc");t.command("config show","Persistence: yes");t.shutdown()
+    results.append({"mode":"bios","partitions":2,"passed":True});print("OK: settings/MBR: two mounted partitions retain independent settings and survive reboot.",flush=True)
 Path("build/terminal-settings-results.json").write_text(json.dumps(results,indent=2)+"\n")

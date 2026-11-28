@@ -5,6 +5,10 @@ import json,re
 root=Path(__file__).resolve().parent.parent
 locales={name:json.loads((root/f"locales/{name}.json").read_text()) for name in ("en-US","pt-BR")}
 commands=[]
+options={}
+for line in (root/"locales/options.tsv").read_text().splitlines():
+    if not line or line.startswith("#"):continue
+    name,pt,en=line.split(";");assert name not in options;options[name]={"pt-BR":pt,"en-US":en}
 for line in (root/"locales/commands.tsv").read_text().splitlines():
     if not line or line.startswith("#"):continue
     name,group,low,high,paths,syntax,pt,en,example=line.split(";")
@@ -16,6 +20,8 @@ for line in (root/"locales/commands.tsv").read_text().splitlines():
             for ptword,enword in (("NOME_OU_CAMINHO","NAME_OR_PATH"),("CAMINHO","PATH"),("DIRETORIO","DIRECTORY"),("DISCO","DISK"),("SETORES","SECTORS"),("TEXTO","TEXT"),("ORIGEM","SOURCE"),("DESTINO","DESTINATION"),("ESCALA","SCALE"),("comando","command"),("texto","text")):
                 translated_syntax=translated_syntax.replace(ptword,enword)
         locales[locale][ident+"_DESC"]=description;locales[locale][ident+"_SYNTAX"]=translated_syntax;locales[locale][ident+"_EXAMPLE"]=example
+        locales[locale][ident+"_OPTIONS"]=options.get(name,{}).get(locale,"")+"\n" if name in options else ""
+assert set(options)<=set(c[0] for c in commands)
 keys=sorted(locales["en-US"])
 assert all(re.fullmatch(r"[A-Z][A-Z0-9_]*",key) for key in keys)
 for key,text in locales["pt-BR"].items():
@@ -30,6 +36,6 @@ for name,symbol in (("en-US","en"),("pt-BR","pt")):
     data+="};\n"
 (out/"messages.inc").write_text(data)
 (out/"commands.inc").write_text("static const struct shell_command commands[]={\n"+"".join(
-    '{"%s",SHELL_%s,%s,%s,%s,M_%s_DESC,M_%s_SYNTAX,M_%s_EXAMPLE},\n'%(name,group.upper(),lo,hi,paths,ident,ident,ident)
+    '{"%s",SHELL_%s,%s,%s,%s,M_%s_DESC,M_%s_SYNTAX,M_%s_EXAMPLE,M_%s_OPTIONS},\n'%(name,group.upper(),lo,hi,paths,ident,ident,ident,ident)
     for name,group,lo,hi,paths,ident in commands)+"};\n")
 print(f"OK: {len(commands)} comandos, {len(keys)} IDs, pt-BR/en-US e fallback.")

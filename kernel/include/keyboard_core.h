@@ -4,6 +4,7 @@
 struct keyboard_scan {
     bool left_shift,right_shift,left_ctrl,right_ctrl,left_alt,right_alt;
     bool caps,caps_held,extended;
+    bool num,num_held,scroll,scroll_held;
     unsigned int pause_bytes;
 };
 struct keyboard_layout_state { enum keyboard_layout layout; uint32_t dead; };

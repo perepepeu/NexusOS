@@ -1,3 +1,5 @@
+#include <i18n.h>
+#include <ui.h>
 #include <fat32.h>
 #include <process.h>
 #include <runtime.h>
@@ -6,10 +8,10 @@
 #include <io.h>
 #include <fat32_internal.h>
 static struct fat32 volumes[2];
-bool fat32_runtime_range(const struct block_device *device,bool writable,uint64_t *start,uint64_t *length) {
+bool fat32_runtime_range(const struct vfs_volume *volume,bool writable,uint64_t *start,uint64_t *length) {
     for(unsigned int i=0;i<2;++i) {
         bool mounted=false;
-        if(!vfs_volume_mounted(&volumes[i].volume,&mounted) && mounted && volumes[i].volume.device==device && (!writable || volumes[i].writable)) {
+        if(&volumes[i].volume==volume && !vfs_volume_mounted(volume,&mounted) && mounted && (!writable || volumes[i].writable)) {
             *start=volumes[i].geometry.start;*length=volumes[i].geometry.length;return true;
         }
     }
@@ -43,14 +45,14 @@ enum vfs_error fat32_mount_runtime(const struct block_device *d,const char *path
 static void info(struct fat32 *f) {
     process_preempt_disable();
     struct fat32_geometry *g=&f->geometry;
-    log_info("fat32","%s: LBA=%llu setores=%llu bytes/setor=%u cluster=%u clusters=%u raiz=%u",
+    log_info("fat32",msg(M_TEXT_S_LBA_LLU_SECTORS_LLU_BYTES_SECTOR_U_CLU_A6B2CF),
         f->volume.device->name,(unsigned long long)g->start,(unsigned long long)g->total,g->sector_size,g->cluster_size,g->clusters,g->root);
-    log_info("fat32","Reservados=%u; FATs=%u x %u setores; ativa=%u; FAT=%llu dados=%llu",
+    log_info("fat32",msg(M_TEXT_RESERVED_U_FATS_U_X_U_SECTORS_ACTIVE_U_F_054A96),
         g->reserved,g->fat_count,g->fat_size,g->active_fat,(unsigned long long)g->fat_start,(unsigned long long)g->data_start);
-    log_info("fat32","FSInfo=%s; livres=%s (%u); proximo=%s (%u); ultimo erro=%s",
-        g->fsinfo_valid ? "valido":g->fsinfo_present ? "invalido/ignorado":"ausente",
-        g->free_known ? "conhecido":"desconhecido",g->free_clusters,
-        g->next_known ? "conhecido":"desconhecido",g->next_free,fat32_error_name(f->error));
+    log_info("fat32",msg(M_TEXT_FSINFO_S_FREE_S_U_NEXT_S_U_LAST_ERROR_S_3249B9),
+        g->fsinfo_valid ? msg(M_TEXT_VALID_FB295C):g->fsinfo_present ? msg(M_TEXT_INVALID_IGNORED_DFF183):msg(M_TEXT_ABSENT_C72035),
+        g->free_known ? msg(M_TEXT_KNOWN_B062D6):msg(M_TEXT_UNKNOWN_F00AFF),g->free_clusters,
+        g->next_known ? msg(M_TEXT_KNOWN_B062D6):msg(M_TEXT_UNKNOWN_F00AFF),g->next_free,ui_fat_error(f->error));
     process_preempt_enable();
 }
 static bool number(const char *text,uint64_t *out) {
@@ -74,18 +76,18 @@ bool fat32_terminal_command(unsigned int argc,char *const *argv) {
     bool writable=!strcmp(name,"mountfatrw");
     if(strcmp(name,"mountfat") && !writable) return false;
     char *const *tokens=argv+1;unsigned int count=argc-1;
-    if(count!=2 && count!=4) { log_info("fat32","Uso: mountfat|mountfatrw DISCO DIRETORIO [LBA SETORES]"); return true; }
+    if(count!=2 && count!=4) { log_info("fat32",msg(M_TEXT_USAGE_MOUNTFAT_MOUNTFATRW_DISK_DIRECTORY_B2D71C)); return true; }
     const struct block_device *disk=0;
     for(size_t i=0;i<block_count();++i) if(!strcmp(block_get(i)->name,tokens[0])) disk=block_get(i);
-    if(!disk) { log_error("fat32","Disco nao encontrado. Digite disks."); return true; }
+    if(!disk) { log_error("fat32",msg(M_TEXT_DISK_NOT_FOUND_TYPE_DISKS_25A65C)); return true; }
     uint64_t start=0,length=disk->sectors;
     if(count==4 && (!number(tokens[2],&start) || !number(tokens[3],&length))) {
-        log_error("fat32","LBA e SETORES devem ser inteiros decimais."); return true;
+        log_error("fat32",msg(M_TEXT_LBA_AND_SECTORS_MUST_BE_DECIMAL_INTEGERS_75C9D2)); return true;
     }
     struct fat32 *f; enum fat32_error detail;
     enum vfs_error e=fat32_mount_runtime(disk,tokens[1],start,length,writable,&f,&detail);
-    if(e) log_error("fat32","Montagem recusada: %s.",detail ? fat32_error_name(detail):vfs_error_name(e));
-    else { log_info("fat32",writable ? "FAT32 montado para leitura e escrita em %s.":"FAT32 montado somente para leitura em %s.",tokens[1]); info(f); }
+    if(e) log_error("fat32",msg(M_TEXT_MOUNT_REFUSED_S_900AE6),detail ? ui_fat_error(detail):ui_vfs_error(e));
+    else { log_info("fat32",writable ? msg(M_TEXT_FAT32_MOUNTED_FOR_READING_AND_WRITING_AT_5F58B3):msg(M_TEXT_FAT32_MOUNTED_READ_ONLY_AT_S_BE7E1F),tokens[1]); info(f); }
     return true;
 }
 void fat32_selftest(bool invalid,uint64_t start,uint64_t length) {

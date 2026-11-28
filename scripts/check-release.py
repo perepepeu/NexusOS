@@ -7,6 +7,8 @@ import subprocess
 import sys
 
 suites = [
+    ("terminal-modern", ["scripts/check-terminal-modern.py"]),
+    ("terminal-settings", ["scripts/check-terminal-settings.py"]),
     ("terminal-ui", ["scripts/check-terminal-ui.py"]),
     ("keyboard-layouts", ["scripts/check-keyboard-layouts.py"]),
     ("fs-integration", ["scripts/check-fs-integration.py"]),

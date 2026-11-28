@@ -16,7 +16,8 @@ enum vfs_whence { VFS_SEEK_SET, VFS_SEEK_CUR, VFS_SEEK_END };
 struct vfs_io { enum vfs_error error; size_t count; };
 struct vfs_stat { enum vfs_type type; uint64_t size; };
 struct vfs_space { uint64_t total_bytes,free_bytes; uint32_t block_size; bool free_known,approximate; };
-struct vfs_mount_info { char path[VFS_PATH_MAX],type[12],device[16]; struct vfs_space space; enum vfs_error error; bool read_only; };
+struct vfs_volume;
+struct vfs_mount_info { char path[VFS_PATH_MAX],type[12],device[16]; struct vfs_space space; enum vfs_error error; bool read_only; const struct vfs_volume *volume; };
 struct vfs_dirent { char name[VFS_NAME_MAX+1]; enum vfs_type type; uint64_t size; };
 struct vfs_volume;
 struct vfs_node {
