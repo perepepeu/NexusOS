@@ -5,6 +5,8 @@
 #include <stdio.h>
 #include <string.h>
 #include <font.h>
+static unsigned int polls;
+static void poll_input(void) { ++polls; }
 int main(void) {
     const size_t width=97,height=91,pitch=width*4+28,bytes=pitch*height;
     unsigned char *memory=malloc(bytes+64); assert(memory);
@@ -43,7 +45,8 @@ int main(void) {
     free(snapshot);
     for(unsigned int i=0;i<200;++i) { console_write("NexusOS: rolagem e limites\n"); console_input("nexus> ","abcdefghijklmnopqrstuv",UINT32_MAX); }
     console_input("nexus:/tmp/diretorio/profundo/mais/um/nivel> ","editar",3);
-    console_scrollback(1);assert(console_scrollback_offset()==1);
+    console_set_input_poll(poll_input);polls=0;
+    console_scrollback(1);assert(console_scrollback_offset()==1 && polls>1);
     char old[512];assert(console_scrollback_copy(old,sizeof old)>0);
     console_write("new\n");assert(console_scrollback_offset()>=1);console_scrollback_end();assert(!console_scrollback_offset());
     struct text_style changed={0xffeedd,0x203040,2,1,2};assert(console_configure(font_builtin(),&changed) && console_columns()==2);

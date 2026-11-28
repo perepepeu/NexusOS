@@ -10,6 +10,8 @@ bool console_init(struct limine_framebuffer_response *response);
 struct console_info { uint64_t width, height, pitch; uint16_t bpp; uint8_t rm,rs,gm,gs,bm,bs; };
 bool console_info(struct console_info *out);
 size_t console_columns(void); /* 80 columns when only the serial console exists. */
+/* Nonblocking input drain, called with IRQs masked. Must not render or yield. */
+void console_set_input_poll(void (*)(void));
 void console_write(const char *text);
 void console_write_n(const char *text, size_t bytes);
 void console_clear(void);

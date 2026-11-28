@@ -18,6 +18,13 @@ static size_t live_bytes;
 static char pending[4];static size_t pending_bytes;
 static bool input_wanted,input_visible;
 static char input_prompt[INPUT_BYTES],input_line[INPUT_BYTES];static size_t input_cursor;
+static void (*input_poll)(void);
+static void poll_input(void) { if(input_poll)input_poll(); }
+/* IRQs remain masked to protect the console, but the small PS/2 hardware FIFO
+ * must be drained while bulk drawing/copying. The hook never renders or yields. */
+static void fill_area(size_t x,size_t y,size_t width,size_t height,uint32_t color) {
+    while(height){size_t part=height>8 ? 8:height;renderer_fill(&surface,x,y,width,part,color);poll_input();y+=part;height-=part;}
+}
 static uint32_t event_at(size_t n) { return events[(head+n)%HISTORY_EVENTS]; }
 static size_t live_top(const struct cursor *c) { return c->maximum+1>rows ? c->maximum+1-rows:0; }
 /* 1=new text cell, 2=cluster extension, 3=erase, 0=control. */
@@ -41,12 +48,12 @@ static void cluster_at(size_t row,size_t col,size_t top,const char *text,size_t 
     if(row>=top && row-top<rows)renderer_cluster(&surface,active_font,&style,MARGIN+col*cell_width,MARGIN+(row-top)*cell_height,text,bytes);
 }
 static void erase_at(size_t row,size_t col,size_t top) {
-    if(row>=top && row-top<rows)renderer_fill(&surface,MARGIN+col*cell_width,MARGIN+(row-top)*cell_height,cell_width,cell_height,style.background);
+    if(row>=top && row-top<rows)fill_area(MARGIN+col*cell_width,MARGIN+(row-top)*cell_height,cell_width,cell_height,style.background);
 }
 static void draw_input(void) {
     if(!screen || !input_wanted || scroll_offset)return;
     size_t y=MARGIN+(output.row-live_top(&output))*cell_height;
-    renderer_fill(&surface,MARGIN,y,columns*cell_width,cell_height,style.background);
+    fill_area(MARGIN,y,columns*cell_width,cell_height,style.background);
     size_t pbytes=strlen(input_prompt),lbytes=strlen(input_line),prefix=grapheme_columns(input_prompt,pbytes),skip=0;
     if(prefix>columns/2){skip=prefix-columns/2;prefix=columns/2;}
     size_t at=0;for(size_t i=0;i<skip;++i)at=grapheme_next(input_prompt,pbytes,at);
@@ -57,16 +64,17 @@ static void draw_input(void) {
     struct terminal_window view=terminal_line_window(input_line,input_cursor,columns,prefix);
     at=view.start;
     for(size_t i=0;at<view.end;++i){size_t end=grapheme_next(input_line,lbytes,at);renderer_cluster(&surface,active_font,&style,MARGIN+(prefix+i)*cell_width,y,input_line+at,end-at);at=end;}
-    renderer_fill(&surface,MARGIN+view.caret_column*cell_width,y+cell_height-2,cell_width,2,style.foreground);input_visible=true;
+    fill_area(MARGIN+view.caret_column*cell_width,y+cell_height-2,cell_width,2,style.foreground);input_visible=true;
 }
 static void repaint(void) {
     if(!screen)return;
-    struct cursor final={0};for(size_t i=0;i<count;++i)(void)position(&final,event_at(i));
+    struct cursor final={0};for(size_t i=0;i<count;++i){(void)position(&final,event_at(i));if(!(i&63))poll_input();}
     size_t maximum=live_top(&final);if(scroll_offset>maximum)scroll_offset=maximum;
     size_t top=maximum-scroll_offset;
-    renderer_fill(&surface,0,0,surface.width,surface.height,style.background);
+    fill_area(0,0,surface.width,surface.height,style.background);
     struct cursor c={0};size_t used=0,cluster_row=0,cluster_col=0;
     for(size_t i=0;i<count;++i) {
+        if(!(i&31))poll_input();
         uint32_t cp=event_at(i);unsigned int action=position(&c,cp);
         if(action!=2 && used){cluster_at(cluster_row,cluster_col,top,replay_cluster,used);used=0;}
         if(action==1){cluster_row=c.last_row;cluster_col=c.last_col;}
@@ -78,10 +86,10 @@ static void repaint(void) {
     input_visible=false;draw_input();
 }
 static void scroll_pixels(size_t distance) {
-    if(distance>=rows){renderer_fill(&surface,MARGIN,MARGIN,columns*cell_width,rows*cell_height,style.background);return;}
+    if(distance>=rows){fill_area(MARGIN,MARGIN,columns*cell_width,rows*cell_height,style.background);return;}
     size_t pixels=distance*cell_height,bottom=MARGIN+rows*cell_height;
-    for(size_t y=MARGIN;y+pixels<bottom;++y)memmove(surface.pixels+y*surface.pitch+MARGIN*4,surface.pixels+(y+pixels)*surface.pitch+MARGIN*4,columns*cell_width*4);
-    renderer_fill(&surface,MARGIN,bottom-pixels,columns*cell_width,pixels,style.background);
+    for(size_t y=MARGIN;y+pixels<bottom;++y){memmove(surface.pixels+y*surface.pitch+MARGIN*4,surface.pixels+(y+pixels)*surface.pitch+MARGIN*4,columns*cell_width*4);if(!(y&7))poll_input();}
+    fill_area(MARGIN,bottom-pixels,columns*cell_width,pixels,style.background);
 }
 static void scalar(uint32_t cp) {
     if(!cp)return;
@@ -94,7 +102,7 @@ static void scalar(uint32_t cp) {
     events[(head+count++)%HISTORY_EVENTS]=cp;
     if(evicted){repaint();return;}
     size_t old_top=live_top(&output);
-    if(input_visible){renderer_fill(&surface,MARGIN,MARGIN+(output.row-old_top)*cell_height,columns*cell_width,cell_height,style.background);input_visible=false;}
+    if(input_visible){fill_area(MARGIN,MARGIN+(output.row-old_top)*cell_height,columns*cell_width,cell_height,style.background);input_visible=false;}
     unsigned int action=position(&output,cp);size_t new_top=live_top(&output);
     if(scroll_offset){scroll_offset+=new_top-old_top;return;}
     if(new_top>old_top)scroll_pixels(new_top-old_top);
@@ -114,7 +122,7 @@ static void write_bytes(const char *text,size_t bytes) {
     if(!output.col)draw_input();
 }
 bool console_init(struct limine_framebuffer_response *response) {
-    uint64_t flags=irq_save();screen=0;active_font=font_builtin();style=(struct text_style){0xdcebf5,0x101820,1,0,0};
+    uint64_t flags=irq_save();screen=0;input_poll=0;active_font=font_builtin();style=(struct text_style){0xdcebf5,0x101820,1,0,0};
     cell_width=8;cell_height=16;columns=80;rows=25;
     head=count=scroll_offset=live_bytes=pending_bytes=0;output=(struct cursor){0};input_wanted=input_visible=false;
     if(response && response->framebuffers)for(uint64_t i=0;i<response->framebuffer_count;++i) {
@@ -135,6 +143,7 @@ void console_clear(void) {
     uint64_t flags=irq_save();head=count=scroll_offset=live_bytes=pending_bytes=0;output=(struct cursor){0};input_wanted=input_visible=false;repaint();irq_restore(flags);
 }
 size_t console_columns(void) { return screen ? columns:80; }
+void console_set_input_poll(void (*hook)(void)) { uint64_t flags=irq_save();input_poll=hook;irq_restore(flags); }
 static void copy_input(char *out,const char *text) {
     size_t n=strlen(text);if(n>=INPUT_BYTES){n=INPUT_BYTES-1;while(n && ((unsigned char)text[n]&0xc0)==0x80)--n;}memcpy(out,text,n);out[n]=0;
 }
@@ -145,7 +154,7 @@ void console_input(const char *prompt,const char *line,unsigned int cursor) {
 }
 void console_commit_input(const char *prompt,const char *line) {
     uint64_t flags=irq_save();input_wanted=false;input_visible=false;
-    if(screen){renderer_fill(&surface,MARGIN,MARGIN+(output.row-live_top(&output))*cell_height,columns*cell_width,cell_height,style.background);write_bytes(prompt,strlen(prompt));write_bytes(line,strlen(line));}
+    if(screen){fill_area(MARGIN,MARGIN+(output.row-live_top(&output))*cell_height,columns*cell_width,cell_height,style.background);write_bytes(prompt,strlen(prompt));write_bytes(line,strlen(line));}
     irq_restore(flags);
 }
 void console_write(const char *text) { console_write_n(text,strlen(text)); }
