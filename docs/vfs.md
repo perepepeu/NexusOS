@@ -29,8 +29,11 @@ usar `vfs_volume.device` para acessar a camada de blocos ja implementada.
 O prompt mostra o diretorio atual: `nexus:/> ` na raiz e `nexus:/mnt> `
 dentro de /mnt. `cd ..` volta um nivel e `pwd` exibe o caminho completo.
 Use `/` nos caminhos; `cd \mnt` mostra uma orientacao para usar `cd /mnt`.
-Quando nao ha entradas, `ls` informa `(diretorio vazio)`. Em telas estreitas,
-o inicio de um prompt longo e abreviado com `...` para manter a linha editavel.
+Quando nao ha entradas, `ls` informa `(diretorio vazio)`. Caminhos longos no
+prompt preservam o primeiro componente e o final, por exemplo
+`nexus:/tmp/.../documentos> `. Isso abrevia somente a exibicao: `pwd` continua
+mostrando o caminho completo e os comandos usam o cwd real. Veja
+[tipografia e navegacao](terminal-typography.md).
 
 ```text
 pwd

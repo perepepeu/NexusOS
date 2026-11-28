@@ -2,6 +2,9 @@
 
 ## Em desenvolvimento
 
+- Fonte Terminus 4.49.1 em 8x16 nativo, com 1356 glifos, licenca na ISO e geracao local com SHA-256 fixado.
+- Tabelas de ps/top/threads/programs/memmap/disks/df/mount com alinhamento UTF-8 e campos numericos completos.
+- Prompt preserva inicio/final de caminhos longos, sem alterar cwd; viewport de edicao tambem na serial, com validacao de navegacao e capturas BIOS/UEFI.
 - Scancodes PS/2 separados dos layouts US/ABNT2, selecao com keymap, cedilha, AltGr, Shift/Caps e composicao de teclas mortas com cancelamento/fallback.
 - Entrada e saida UTF-8, cursor/remocao/insercao por caractere, historico e caminhos multibyte, fonte com minusculas/acentos e read de bytes sem perda de sequencias.
 - Unidades ASan/UBSan para todos os escalares Unicode, mapeamentos e framebuffer, mais fluxo real em QEMU BIOS/UEFI e Ring 3.

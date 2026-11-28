@@ -22,6 +22,7 @@
 #include <fat32.h>
 #include <utf8.h>
 #include <table.h>
+#include <terminal_view.h>
 
 enum { LINE_SIZE = 128, HISTORY_SIZE = 8 };
 static char prompt[VFS_PATH_MAX + 9];
@@ -144,21 +145,21 @@ static bool equal(const char *left, const char *right) {
 }
 
 static void redraw(const char *line, unsigned int cursor) {
+    size_t columns=console_columns(); if(columns>80) columns=80;
+    struct terminal_window window=terminal_line_window(line,cursor,columns,utf8_columns(prompt,length(prompt)));
     uint64_t flags = irq_save();
     console_input(prompt, line, cursor);
-    serial_write("\r\x1b[2K"); serial_write(prompt); serial_write(line);
-    serial_write("\r\x1b["); number(utf8_columns(prompt,length(prompt))+utf8_columns(line,cursor), false); serial_write("C");
+    serial_write("\r\x1b[2K"); serial_write(prompt); serial_write_n(line+window.start,window.end-window.start);
+    serial_write("\r");
+    if(window.caret_column) { serial_write("\x1b["); number(window.caret_column, false); serial_write("C"); }
     irq_restore(flags);
 }
 
 static void refresh_prompt(void) {
     char path[VFS_PATH_MAX];
     if(vfs_getcwd(path,sizeof path)!=VFS_OK) { path[0]='?'; path[1]=0; }
-    const char prefix[]="nexus:";
-    unsigned int used=0;
-    for(unsigned int i=0;prefix[i];++i) prompt[used++]=prefix[i];
-    for(unsigned int i=0;path[i];++i) prompt[used++]=path[i];
-    prompt[used++]='>'; prompt[used++]=' '; prompt[used]=0;
+    size_t columns=console_columns(); if(columns>80) columns=80;
+    (void)terminal_prompt_format(path,columns,prompt,sizeof prompt);
 }
 
 static void clear_screen(void) {

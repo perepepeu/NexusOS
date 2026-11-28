@@ -3,6 +3,7 @@
 #include <io.h>
 #include <utf8.h>
 #include <font.h>
+#include <terminal_view.h>
 
 enum { MARGIN = 24, CELL_WIDTH = FONT_WIDTH, CELL_HEIGHT = FONT_HEIGHT };
 static struct limine_framebuffer *screen;
@@ -120,30 +121,28 @@ static void console_input_unlocked(const char *prompt, const char *line, unsigne
     size_t prompt_bytes=0,line_bytes=0;
     while(prompt[prompt_bytes]) ++prompt_bytes;
     while(line[line_bytes]) ++line_bytes;
-    uint64_t prefix=utf8_columns(prompt,prompt_bytes),length=utf8_columns(line,line_bytes);
+    uint64_t prefix=utf8_columns(prompt,prompt_bytes);
     /* Keep room to edit even when cwd is longer than the screen. */
     uint64_t maximum_prefix=columns/2, skip=0;
     if(prefix>maximum_prefix) { skip=prefix-maximum_prefix; prefix=maximum_prefix; }
     if(cursor>line_bytes) cursor=(unsigned int)line_bytes;
-    uint64_t caret_column=utf8_columns(line,cursor);
-    uint64_t available = columns - prefix - 1;
-    uint64_t offset = available && caret_column >= available ? caret_column - available + 1 : 0;
+    struct terminal_window window=terminal_line_window(line,cursor,columns,prefix);
     for (uint64_t i = 0; i < columns; ++i) cell(MARGIN + i * CELL_WIDTH, cursor_y, ' ');
     size_t at=0; for(uint64_t i=0;i<skip;++i) at=utf8_next(prompt,prompt_bytes,at);
     for(uint64_t i=0;i<prefix;++i) {
         uint32_t c=0xfffd; (void)utf8_decode(prompt+at,prompt_bytes-at,&c);
         cell(MARGIN+i*CELL_WIDTH,cursor_y,skip && i<3 ? '.':c); at=utf8_next(prompt,prompt_bytes,at);
     }
-    at=0; for(uint64_t i=0;i<offset;++i) at=utf8_next(line,line_bytes,at);
-    for(uint64_t i=0;i<available && offset+i<length;++i) {
+    at=window.start;
+    for(uint64_t i=0;at<window.end;++i) {
         uint32_t c=0xfffd; (void)utf8_decode(line+at,line_bytes-at,&c);
         cell(MARGIN+(prefix+i)*CELL_WIDTH,cursor_y,c); at=utf8_next(line,line_bytes,at);
     }
-    uint64_t caret = prefix + (available ? caret_column - offset : 0);
+    uint64_t caret = window.caret_column;
     caret_x = MARGIN + caret * CELL_WIDTH;
     caret_y = cursor_y;
     caret_character=' ';
-    if(available && cursor<line_bytes) { caret_character=0xfffd; (void)utf8_decode(line+cursor,line_bytes-cursor,&caret_character); }
+    if(columns>prefix+1 && cursor<line_bytes) { caret_character=0xfffd; (void)utf8_decode(line+cursor,line_bytes-cursor,&caret_character); }
     input_caret = true;
     for (unsigned int y = CELL_HEIGHT-2; y < CELL_HEIGHT; ++y)
         for (unsigned int x = 0; x < CELL_WIDTH; ++x)

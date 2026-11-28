@@ -299,6 +299,12 @@ e `build/boot-keyboard-echo-{bios|uefi}.log`.
 
 ## Terminal basico
 
+O framebuffer usa a fonte monoespacada Terminus 8 x 16, com maiusculas,
+minusculas e acentos. ps, top e os demais diagnosticos exibem tabelas alinhadas.
+Caminhos extensos no prompt sao abreviados apenas na exibicao; pwd preserva
+o caminho completo. Veja [tipografia e navegacao](docs/terminal-typography.md).
+Teste: `make check-terminal-ui`. A licenca da fonte acompanha a ISO.
+
 O prompt mostra o diretorio atual, como `nexus:/mnt>`. O terminal executa
 comandos internos, acessa o VFS e inicia programas ELF. A entrada usa o teclado
 PS/2; a serial espelha a saida

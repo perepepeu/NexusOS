@@ -14,6 +14,7 @@ KERNEL_OBJECTS += build/kernel/keyboard_scan.o build/kernel/keyboard_layout.o
 KERNEL_OBJECTS += build/kernel/utf8.o build/kernel/keyboard_text.o
 KERNEL_OBJECTS += build/kernel/font.o
 KERNEL_OBJECTS += build/kernel/table_format.o build/kernel/table.o
+KERNEL_OBJECTS += build/kernel/terminal_view.o
 
 build/include/terminus_font.inc: fonts/terminus/ter-u16n.bdf scripts/gen-font.py
 	python3 scripts/gen-font.py $< $@
@@ -187,7 +188,7 @@ check-keyboard-layouts: iso check-keyboard-unit check-utf8-unit check-console-un
 	python3 scripts/check-keyboard-layouts.py
 
 .PHONY: check-terminal
-check-terminal: iso
+check-terminal: iso check-console-unit check-terminal-view-unit check-table-unit
 	python3 scripts/check-kernel.py --terminal
 
 .PHONY: check-power check-acpi
@@ -303,6 +304,16 @@ check-table-unit:
 	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/table_test.c kernel/table_format.c kernel/utf8.c -o build/tests/table
 	build/tests/table
 
+.PHONY: check-terminal-view-unit
+check-terminal-view-unit:
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/terminal_view_test.c kernel/terminal_view.c kernel/utf8.c -o build/tests/terminal-view
+	build/tests/terminal-view
+
+.PHONY: check-terminal-ui
+check-terminal-ui: iso check-console-unit check-table-unit check-terminal-view-unit
+	python3 scripts/check-terminal-ui.py
+
 .PHONY: check-runtime-unit
 check-runtime-unit:
 	mkdir -p build/tests
@@ -382,7 +393,7 @@ check-storage: iso check-block-unit check-ata-unit
 .PHONY: check-console-unit
 check-console-unit: build/include/terminus_font.inc
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Itests/host -Ikernel/include -Ibuild/include tests/console_test.c kernel/console.c kernel/utf8.c kernel/font.c -o build/tests/console
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Itests/host -Ikernel/include -Ibuild/include tests/console_test.c kernel/console.c kernel/utf8.c kernel/font.c kernel/terminal_view.c -o build/tests/console
 	build/tests/console
 
 .PHONY: check-basics check-soak
@@ -392,10 +403,11 @@ check-soak: iso
 	python3 scripts/check-basics.py --soak-seconds 3600
 
 .PHONY: check-diagnostics
-check-diagnostics: iso check-monitor-unit
+check-diagnostics: iso check-monitor-unit check-table-unit
 	python3 scripts/check-kernel.py --diagnostics
 
 .PHONY: check-release
+check-release: check-table-unit check-terminal-view-unit
 check-release: iso build/user/fsio.elf build/user/hold.elf build/user/fsfault.elf check-keyboard-unit check-utf8-unit check-acpi check-memory-unit check-pmm-unit check-vmm-unit check-heap-unit check-processes-unit check-resources-unit check-scheduler-unit check-address-space-unit check-elf-unit check-monitor-unit check-runtime-unit check-console-unit check-block-unit check-ata-unit check-vfs-unit check-ramfs-unit check-bootfs-unit check-fat32-unit check-fat32-write-unit
 	python3 scripts/check-release.py
 
