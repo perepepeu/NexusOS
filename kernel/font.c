@@ -3,6 +3,15 @@
 struct font_glyph { uint32_t codepoint; uint8_t rows[FONT_HEIGHT]; };
 #include <terminus_font.inc>
 size_t font_glyph_count(void) { return sizeof font_glyphs/sizeof *font_glyphs; }
+const struct bitmap_font *font_builtin(void) {
+    static const struct bitmap_font font={.width=8,.height=16,.count=sizeof font_glyphs/sizeof *font_glyphs,.stride=1,.glyph_bytes=16,.builtin=true};
+    return &font;
+}
+bool font_builtin_present(uint32_t c) {
+    size_t low=0,high=font_glyph_count();
+    while(low<high) { size_t middle=low+(high-low)/2; if(font_glyphs[middle].codepoint<c) low=middle+1; else high=middle; }
+    return low<font_glyph_count() && font_glyphs[low].codepoint==c;
+}
 const uint8_t *font_bitmap(uint32_t codepoint) {
     size_t low=0,high=font_glyph_count();
     while(low<high) {

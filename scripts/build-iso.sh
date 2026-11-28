@@ -10,6 +10,7 @@ trap 'rm -rf -- "$staging"' EXIT
 mkdir -p "$staging/boot/limine" "$staging/boot/programs" "$staging/EFI/BOOT"
 mkdir -p "$staging/boot/licenses"
 cp fonts/terminus/OFL.txt "$staging/boot/licenses/Terminus-OFL.txt"
+cp unicode/LICENSE.txt "$staging/boot/licenses/Unicode-License.txt"
 cp "$config" "$staging/boot/limine/limine.conf"
 cp build/kernel.elf "$staging/boot/kernel.elf"
 cp build/user/alpha.elf build/user/beta.elf build/user/fault.elf build/user/busy.elf "$staging/boot/programs/"

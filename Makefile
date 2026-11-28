@@ -16,6 +16,23 @@ KERNEL_OBJECTS += build/kernel/font.o
 KERNEL_OBJECTS += build/kernel/table_format.o build/kernel/table.o
 KERNEL_OBJECTS += build/kernel/terminal_view.o
 KERNEL_OBJECTS += build/kernel/shell.o build/kernel/i18n.o
+KERNEL_OBJECTS += build/kernel/grapheme.o
+KERNEL_OBJECTS += build/kernel/psf2.o build/kernel/renderer.o
+
+.PHONY: check-renderer-unit
+check-renderer-unit: build/include/terminus_font.inc build/include/unicode.inc
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ibuild/include tests/renderer_test.c kernel/renderer.c kernel/psf2.c kernel/font.c kernel/grapheme.c kernel/utf8.c -o build/tests/renderer
+	build/tests/renderer
+
+build/include/unicode.inc: unicode/17.0.0/*.txt scripts/gen-unicode.py
+	python3 scripts/gen-unicode.py
+build/kernel/grapheme.o: build/include/unicode.inc
+.PHONY: check-grapheme-unit
+check-grapheme-unit: build/include/unicode.inc
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ibuild/include tests/grapheme_test.c kernel/grapheme.c kernel/utf8.c -o build/tests/grapheme
+	build/tests/grapheme
 
 build/include/messages.h build/include/messages.inc build/include/commands.inc &: locales/en-US.json locales/pt-BR.json locales/commands.tsv scripts/gen-catalog.py
 	python3 scripts/gen-catalog.py

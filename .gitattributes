@@ -10,3 +10,4 @@
 Makefile text eol=lf
 VERSION text eol=lf
 fonts/terminus/ter-u16n.bdf -text
+unicode/17.0.0/*.txt -text
