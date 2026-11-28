@@ -3,12 +3,13 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-enum key_modifier { KEY_SHIFT = 1, KEY_CTRL = 2, KEY_ALT = 4, KEY_CAPS = 8 };
+enum key_modifier { KEY_SHIFT = 1, KEY_CTRL = 2, KEY_ALT = 4, KEY_CAPS = 8, KEY_ALTGR = 16 };
+enum keyboard_layout { KEYBOARD_US, KEYBOARD_ABNT2 };
 /* Keycode: scancode set 1 sem break bit, com bit 8 para prefixo E0. */
 struct key_event {
     uint16_t keycode;
     uint8_t modifiers;
-    char character;
+    uint32_t character, extra; /* Unicode scalars; extra is dead-key fallback. */
     bool pressed;
 };
 
@@ -18,4 +19,8 @@ void keyboard_irq(void);
 bool keyboard_read(struct key_event *event);
 void keyboard_wait(struct key_event *event);
 unsigned int keyboard_dropped(void);
+bool keyboard_set_layout(enum keyboard_layout);
+enum keyboard_layout keyboard_get_layout(void);
+const char *keyboard_layout_name(enum keyboard_layout);
+void keyboard_cancel_composition(void);
 #endif

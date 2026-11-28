@@ -10,6 +10,7 @@ KERNEL_OBJECTS := build/kernel/entry.o build/kernel/main.o build/kernel/console.
 KERNEL_OBJECTS += build/kernel/memtest.o
 KERNEL_OBJECTS += build/kernel/process_core.o build/kernel/process.o build/kernel/process_switch.o
 KERNEL_OBJECTS += build/kernel/runtime.o
+KERNEL_OBJECTS += build/kernel/keyboard_scan.o build/kernel/keyboard_layout.o
 KERNEL_OBJECTS += build/kernel/resource_core.o build/kernel/process_resources.o
 KERNEL_OBJECTS += build/kernel/address_space_core.o build/kernel/address_space.o
 KERNEL_OBJECTS += build/kernel/user_mode.o
@@ -159,8 +160,14 @@ check-interrupts: iso
 	python3 scripts/check-kernel.py --interrupts
 
 .PHONY: check-keyboard
-check-keyboard: iso
+check-keyboard: iso check-keyboard-unit
 	python3 scripts/check-kernel.py --keyboard
+
+.PHONY: check-keyboard-unit
+check-keyboard-unit:
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/keyboard_test.c kernel/keyboard_scan.c kernel/keyboard_layout.c -o build/tests/keyboard
+	build/tests/keyboard
 
 .PHONY: check-terminal
 check-terminal: iso
