@@ -7,6 +7,7 @@ int main(void) {
     assert(shell_parse(line,&w)==SHELL_PARSE_OK && w.argc==3 && !strcmp(w.argv[1],"/tmp/minha nota") && !strcmp(w.argv[2],"ação e café"));
     char escape[]="echo a\\ b '' \"x\\\"y\""; assert(!shell_parse(escape,&w) && w.argc==4 && !strcmp(w.argv[1],"a b") && !*w.argv[2] && !strcmp(w.argv[3],"x\"y"));
     char bad[]="rm \"unfinished";assert(shell_parse(bad,&w)==SHELL_PARSE_QUOTES && !w.argc);
+    char backslash[]="echo \"a\\zb\"";assert(!shell_parse(backslash,&w) && !strcmp(w.argv[1],"a\\zb"));
     char help[]="rm --help /tmp/x"; assert(!shell_parse(help,&w) && shell_help_requested(&w));
     char literal[]="echo -- --help"; assert(!shell_parse(literal,&w) && !shell_help_requested(&w) && w.argc==2 && !strcmp(w.argv[1],"--help"));
     char quoted[]="echo '--help'"; assert(!shell_parse(quoted,&w) && !shell_help_requested(&w));

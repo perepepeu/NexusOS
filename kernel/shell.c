@@ -27,7 +27,7 @@ enum shell_parse_result shell_parse(char *line,struct shell_words *out) {
             char c=*r++;
             if(quote) {
                 if(c==quote) { quote=0; continue; }
-                if(c=='\\' && quote=='"') { if(!*r) goto escape; c=*r++; }
+                if(c=='\\' && quote=='"') { if(!*r) goto escape; if(*r=='"' || *r=='\\')c=*r++; }
                 *w++=c;
             } else {
                 if(c==' ' || c=='\t') break;

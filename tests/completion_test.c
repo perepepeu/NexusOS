@@ -22,5 +22,6 @@ int main(void) {
     strcpy(line,"cat /t");cursor=6;assert(completion_begin(&c,line,cursor));completion_add(&c,"/tmp/too-long");
     assert(!completion_apply(&c,line,8,&cursor) && !strcmp(line,"cat /t"));
     strcpy(line,"cat one\\ two");cursor=strlen(line);assert(completion_begin(&c,line,cursor) && !strcmp(c.prefix,"one two"));
+    strcpy(line,"cat \"a\\zb");cursor=strlen(line);assert(completion_begin(&c,line,cursor) && !strcmp(c.prefix,"a\\zb"));
     puts("OK: completion: caret, quotes, escapes, paths, common UTF-8 prefix, capacity and bounded listing.");
 }
