@@ -49,7 +49,7 @@ def run(mode,ram,iso,test):
                     assert b"VFS SELFTEST PASS" in text and b"sem FDs, referencias ou paginas vazadas" in text
                     assert b"PIT durante callback; preempcao adiada: OK" in text
                 def type_command(text):
-                    keys={" ":"spc","-":"minus","/":"slash",".":"dot"}
+                    keys={" ":"spc","-":"minus","/":"slash",".":"dot","\\":"backslash"}
                     for char in text+"\n":
                         key="ret" if char=="\n" else keys.get(char,char)
                         monitor.execute("input-send-event",{"events":[
@@ -58,33 +58,40 @@ def run(mode,ram,iso,test):
                         time.sleep(.03)
                 def command(text,expected):
                     previous=len(log.read_bytes()); type_command(text)
-                    if expected==b"nexus> ": expected=b"\r\n\rnexus> "
+                    if expected==b"nexus:/> ": expected=b"\r\n\rnexus:/> "
                     wait(lambda:expected in re.sub(rb"\x1b\[[0-?]*[ -/]*[@-~]",b"",log.read_bytes()[previous:]),text)
                 command("vfsinfo",b"VFS: volumes=3 processos=1 descritores=0")
                 if not test:
                     command("pwd",b"\r\n/\r\n")
                     command("cat /etc/motd",b"NexusOS: VFS e RAMFS prontos.\r\n")
-                    command("mkdir /tmp/docs",b"nexus> ")
-                    command("cd /tmp/docs",b"nexus> ")
+                    command("mkdir /tmp/docs",b"nexus:/> ")
+                    command("cd /tmp/docs",b"\r\n\rnexus:/tmp/docs> ")
                     command("pwd",b"\r\n/tmp/docs\r\n")
-                    command("write note primeira",b"nexus> ")
-                    command("append ./note segunda",b"nexus> ")
+                    command("write note primeira",b"\r\n\rnexus:/tmp/docs> ")
+                    command("append ./note segunda",b"\r\n\rnexus:/tmp/docs> ")
                     command("cat /tmp/docs/../docs/note",b"primeira\r\nsegunda\r\n")
                     command("ls .",b"\r\nnote\r\n")
                     command("cd note/..",b"VFS: nao e diretorio.")
                     command("umount /tmp",b"VFS: volume ocupado.")
-                    command("cd /",b"nexus> ")
+                    command("cd /",b"nexus:/> ")
                     command("mount /mnt",b"Volume RAMFS montado.")
-                    command("write /mnt/kept preservado",b"nexus> ")
-                    command("cd /mnt",b"nexus> ")
+                    command("write /mnt/kept preservado",b"nexus:/> ")
+                    command("cd /mnt",b"\r\n\rnexus:/mnt> ")
                     command("umount .",b"VFS: volume ocupado.")
-                    command("cd ..",b"nexus> ")
+                    command("cd ..",b"nexus:/> ")
                     command("pwd",b"\r\n/\r\n")
                     command("umount /mnt",b"Volume desmontado com seguranca.")
                     command("cat /mnt/kept",b"VFS: nao encontrado.")
                     command("mount /mnt",b"Volume RAMFS montado.")
                     command("cat /mnt/kept",b"preservado\r\n")
                     command("umount /mnt",b"Volume desmontado com seguranca.")
+                    command("cd \\mnt",b"Use / nos caminhos, por exemplo: cd /mnt.")
+                    command("cd /mnt",b"\r\n\rnexus:/mnt> ")
+                    command("ls",b"(diretorio vazio)")
+                    command("cd missing",b"VFS: nao encontrado.")
+                    command("pwd",b"\r\n/mnt\r\n")
+                    command("",b"\r\n\rnexus:/mnt> ")
+                    command("cd ..",b"nexus:/> ")
                     command("vfsinfo",b"VFS: volumes=3 processos=1 descritores=0")
                 command("echo vfs-terminal-ok",b"\r\nvfs-terminal-ok\r\n")
                 assert clean().count(READY)==1 and b"KERNEL PANIC" not in clean()

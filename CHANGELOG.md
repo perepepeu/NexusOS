@@ -2,6 +2,7 @@
 
 ## Em desenvolvimento — auditoria de fundamentos
 
+- Terminal mostra o cwd no prompt, orienta o uso de / nos caminhos e identifica diretorios vazios; prompts longos preservam espaco para editar no framebuffer.
 - Syscalls open/close/seek/stat/mkdir/unlink/readdir e read/write em arquivos; chdir/getcwd/sync, ponteiros validados, modos de acesso e descritores por PID liberados em exit/kill/excecao.
 - Carregamento de ELF64 diretamente pelo VFS e `run CAMINHO`, incluindo arquivos FAT32 fragmentados; rollback de arquivos invalidos e buffers temporarios.
 - Comandos touch/cp/df e listagem de montagens; copia entre volumes e protecao contra copiar sobre o proprio arquivo.

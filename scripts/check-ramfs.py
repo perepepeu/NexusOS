@@ -72,8 +72,8 @@ def run(case,mode,iso):
                 for name in expected: assert (name+"\r\n").encode() in clean(start)
                 cmd("write /boot/modules/alpha changed",b"VFS: somente leitura.")
                 cmd("mkdir /boot/modules/newdir",b"VFS: somente leitura.")
-                cmd("mkdir /tmp/ramfs",b"\r\n\rnexus> ")
-                cmd("write /tmp/ramfs/probe ramfs-ok",b"\r\n\rnexus> ")
+                cmd("mkdir /tmp/ramfs",b"\r\n\rnexus:/> ")
+                cmd("write /tmp/ramfs/probe ramfs-ok",b"\r\n\rnexus:/> ")
                 cmd("cat /tmp/ramfs/probe",b"\r\nramfs-ok\r\n")
                 cmd("vfsinfo",b"VFS: volumes=3 processos=1 descritores=0")
                 assert clean().count(READY)==1

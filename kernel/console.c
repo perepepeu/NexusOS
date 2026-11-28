@@ -181,13 +181,17 @@ static void console_input_unlocked(const char *prompt, const char *line, unsigne
     if (!screen) return;
     uint64_t columns = (screen->width - 2 * MARGIN) / CELL_WIDTH;
     uint64_t prefix = 0, length = 0;
-    while (prompt[prefix] && prefix + 1 < columns) ++prefix;
+    while (prompt[prefix]) ++prefix;
+    /* Keep room to edit even when cwd is longer than the screen. */
+    uint64_t maximum_prefix=columns/2, skip=0;
+    if(prefix>maximum_prefix) { skip=prefix-maximum_prefix; prefix=maximum_prefix; }
     while (line[length]) ++length;
     if (cursor > length) cursor = length;
     uint64_t available = columns - prefix - 1;
     uint64_t offset = available && cursor >= available ? cursor - available + 1 : 0;
     for (uint64_t i = 0; i < columns; ++i) cell(MARGIN + i * CELL_WIDTH, cursor_y, ' ');
-    for (uint64_t i = 0; i < prefix; ++i) cell(MARGIN + i * CELL_WIDTH, cursor_y, prompt[i]);
+    for (uint64_t i = 0; i < prefix; ++i)
+        cell(MARGIN + i * CELL_WIDTH, cursor_y, skip && i<3 ? '.':prompt[skip+i]);
     for (uint64_t i = 0; i < available && offset + i < length; ++i)
         cell(MARGIN + (prefix + i) * CELL_WIDTH, cursor_y, line[offset + i]);
     uint64_t caret = prefix + (available ? cursor - offset : 0);

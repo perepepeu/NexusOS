@@ -24,6 +24,9 @@ bool vfs_terminal_command(const char *name,const char *args) {
         char path[VFS_PATH_MAX]; e=vfs_getcwd(path,sizeof path); if(!e) { put(path); put("\n"); }
     } else if(!strcmp(name,"cd")) {
         if(!single(args)) { put("Uso: cd [CAMINHO]\n"); return true; }
+        for(const char *p=args;*p;++p) if(*p=='\\') {
+            put("Use / nos caminhos, por exemplo: cd /mnt.\n"); return true;
+        }
         e=vfs_chdir(*args ? args:"/");
     } else if(!strcmp(name,"mkdir")) {
         if(!*args || !single(args)) { put("Uso: mkdir CAMINHO\n"); return true; }
@@ -35,10 +38,12 @@ bool vfs_terminal_command(const char *name,const char *args) {
         if(!single(args)) { put("Uso: ls [CAMINHO]\n"); return true; }
         int fd; e=vfs_open(*args ? args:".",VFS_READ|VFS_OPEN_DIR,&fd);
         if(!e) {
-            struct vfs_dirent entry; bool end=false;
+            struct vfs_dirent entry; bool end=false,empty=true;
             while(!(e=vfs_readdir(fd,&entry,&end)) && !end) {
+                empty=false;
                 put(entry.name); put(entry.type==VFS_DIRECTORY ? "/\n":"\n");
             }
+            if(!e && empty) put("(diretorio vazio)\n");
             enum vfs_error closed=vfs_close(fd); if(!e) e=closed;
         }
     } else if(!strcmp(name,"cat")) {

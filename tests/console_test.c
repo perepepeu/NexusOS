@@ -17,6 +17,7 @@ int main(void) {
     assert(console_info(&info) && info.width==width && info.height==height && info.pitch==pitch && info.bpp==32 && info.rs==16);
     assert(!console_info(0));
     for(unsigned int i=0;i<200;++i) { console_write("NexusOS: rolagem e limites\n"); console_input("nexus> ","abcdefghijklmnopqrstuv",UINT32_MAX); }
+    console_input("nexus:/tmp/diretorio/profundo/mais/um/nivel> ","editar",3);
     console_write_n("A\0B\r\b\n",6); console_clear();
     for(size_t i=0;i<32;++i) assert(memory[i]==0xa5 && memory[32+bytes+i]==0xa5);
     for(size_t y=0;y<height;++y) for(size_t x=width*4;x<pitch;++x) assert(memory[32+y*pitch+x]==0xa5);

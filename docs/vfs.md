@@ -26,6 +26,12 @@ usar `vfs_volume.device` para acessar a camada de blocos ja implementada.
 
 ## Experimentar no terminal do NexusOS
 
+O prompt mostra o diretorio atual: `nexus:/> ` na raiz e `nexus:/mnt> `
+dentro de /mnt. `cd ..` volta um nivel e `pwd` exibe o caminho completo.
+Use `/` nos caminhos; `cd \mnt` mostra uma orientacao para usar `cd /mnt`.
+Quando nao ha entradas, `ls` informa `(diretorio vazio)`. Em telas estreitas,
+o inicio de um prompt longo e abreviado com `...` para manter a linha editavel.
+
 ```text
 pwd
 ls /

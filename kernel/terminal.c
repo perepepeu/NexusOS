@@ -22,7 +22,7 @@
 #include <fat32.h>
 
 enum { LINE_SIZE = 128, HISTORY_SIZE = 8 };
-static const char prompt[] = "nexus> ";
+static char prompt[VFS_PATH_MAX + 9];
 static char history[HISTORY_SIZE][LINE_SIZE];
 static unsigned int history_head, history_count;
 
@@ -142,8 +142,18 @@ static void redraw(const char *line, unsigned int cursor) {
     uint64_t flags = irq_save();
     console_input(prompt, line, cursor);
     serial_write("\r\x1b[2K"); serial_write(prompt); serial_write(line);
-    serial_write("\r\x1b["); number(sizeof prompt - 1 + cursor, false); serial_write("C");
+    serial_write("\r\x1b["); number(length(prompt) + cursor, false); serial_write("C");
     irq_restore(flags);
+}
+
+static void refresh_prompt(void) {
+    char path[VFS_PATH_MAX];
+    if(vfs_getcwd(path,sizeof path)!=VFS_OK) { path[0]='?'; path[1]=0; }
+    const char prefix[]="nexus:";
+    unsigned int used=0;
+    for(unsigned int i=0;prefix[i];++i) prompt[used++]=prefix[i];
+    for(unsigned int i=0;path[i];++i) prompt[used++]=path[i];
+    prompt[used++]='>'; prompt[used++]=' '; prompt[used]=0;
 }
 
 static void clear_screen(void) {
@@ -375,6 +385,7 @@ __attribute__((noreturn)) void terminal_run(const char *bootloader, const char *
     unsigned int used = 0, cursor = 0, navigation = 0, dropped = keyboard_dropped();
     bool limit_warned = false;
     log_info("terminal", "Terminal pronto. Digite help.");
+    refresh_prompt();
     redraw(line, cursor);
     for (;;) {
         struct key_event event;
@@ -412,6 +423,7 @@ __attribute__((noreturn)) void terminal_run(const char *bootloader, const char *
         else if (event.keycode == 0x14f) cursor = used;
         else if (event.character == '\n') {
             put("\n"); command(line, bootloader, boot_version);
+            refresh_prompt();
             used = cursor = 0; line[0] = 0; navigation = history_count; limit_warned = false;
         } else if (event.character == '\b' || event.keycode == 0x153) {
             if (event.character == '\b' && cursor) {
