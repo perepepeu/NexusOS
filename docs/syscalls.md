@@ -57,7 +57,7 @@ PIT, sem overflow na soma. Zero equivale a yield.
 O prazo usa o PIT; a tarefa bloqueia e outras tarefas continuam executando.
 
 read no fd 0 usa o teclado PS/2 compartilhado com o terminal, sem edicao de linha nem
-eco automatico. Deve aguardar pelo menos um caractere de tecla pressionada e
+eco automatico. Deve aguardar pelo menos um byte de texto de tecla pressionada e
 devolver os disponiveis ate o limite solicitado, podendo retornar menos.
 O chamador deve repetir para completar mensagens. A copia usa um buffer de
 kernel de 256 bytes, portanto uma leitura pode retornar no maximo 256 bytes,
@@ -66,6 +66,11 @@ O buffer de usuario e revalidado apos o despertar. No modelo atual, cada PID
 possui uma thread e nao ha syscalls que alterem mapas enquanto read bloqueia.
 Arquivos usam a tabela VFS por PID; nao ha pipes nem sinais. Um programa interativo deve
 ser executado em primeiro plano, com o terminal pai aguardando seu encerramento.
+
+O texto do teclado e UTF-8 segundo `keymap us|abnt2`. Leituras curtas podem
+dividir uma sequencia; os bytes restantes sao preservados para a proxima read.
+Write tambem mede bytes; o framebuffer decodifica sequencias divididas entre
+chamadas. Veja [teclado e UTF-8](keyboard-input.md).
 
 `sysdemo` no terminal executa um programa C real em CPL3, le uma linha de ate
 64 bytes sem eco, mostra a linha e termina. O terminal pai aguarda por wait;

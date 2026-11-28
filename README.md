@@ -268,21 +268,24 @@ if (keyboard_read(&event) && event.pressed) {
 }
 ```
 
-Cada evento informa press/release, scancode sem break bit, caractere ASCII
-e flags Shift/Ctrl/Alt/Caps Lock. O bit 8 do keycode marca teclas E0, incluindo
+Cada evento informa press/release, scancode sem break bit, valores Unicode
+e flags Shift/Ctrl/Alt/AltGr/Caps Lock. O bit 8 do keycode marca teclas E0, incluindo
 setas e modificadores direitos. Os shifts esquerdo e direito sao independentes;
 Caps Lock combina com Shift apenas nas letras. O layout inicial e **US**.
-Pause e Print Screen sao ignorados sem alterar os modificadores. Ainda nao ha
-layout ABNT2, acentos, USB HID, LEDs ou traducao dos digitos do teclado numerico.
+Pause e Print Screen sao ignorados sem alterar os modificadores. Use `keymap us`
+ou `keymap abnt2` para selecionar o layout; `keymap` consulta a selecao.
+ABNT2 inclui cedilha, AltGr e acentos com teclas mortas. USB HID, LEDs e
+Num Lock/digitos do teclado numerico permanecem fora desta etapa.
 
-Ao iniciar com `make run`, clique na janela do QEMU e digite no terminal `nexus>`.
+Ao iniciar com `make run`, clique na janela do QEMU e digite no terminal `nexus:/>`.
 Uma demonstracao separada do driver, `teclado>`, permanece nas ISOs de teste:
 ela ecoa caracteres, aceita Backspace, Tab e Enter, sem executar comandos.
-A fonte da tela
-continua exibindo letras em maiusculas; a serial preserva o caractere original.
+A fonte da tela agora mostra minusculas, acentos e cedilha. A serial preserva
+UTF-8. Veja [layouts, edicao e limites Unicode](docs/keyboard-input.md).
 
 ```sh
 make check-keyboard
+make check-keyboard-layouts
 ```
 
 O teste injeta teclas no dispositivo PS/2 real do QEMU via QMP, em BIOS e UEFI.
@@ -296,8 +299,9 @@ e `build/boot-keyboard-echo-{bios|uefi}.log`.
 
 ## Terminal basico
 
-O prompt `nexus>` executa comandos internos do kernel, sem programas externos
-ou sistema de arquivos. A entrada usa o teclado PS/2; a serial espelha a saida
+O prompt mostra o diretorio atual, como `nexus:/mnt>`. O terminal executa
+comandos internos, acessa o VFS e inicia programas ELF. A entrada usa o teclado
+PS/2; a serial espelha a saida
 e o editor usa sequencias ANSI nessa saida. O terminal nao recebe comandos pela
 entrada serial. Comandos ignoram maiusculas/minusculas; argumentos preservam
 o texto digitado, sem interpretacao de aspas, pipes ou redirecionamentos.
@@ -310,6 +314,7 @@ o texto digitado, sem interpretacao de aspas, pipes ou redirecionamentos.
 | `version` | Exibe a versao gerada a partir de `VERSION` |
 | `uptime` | Tempo desde a configuracao do PIT, com centesimos nominais |
 | `sysinfo` | Arquitetura, bootloader, timer e estado do teclado |
+| `keymap [us\|abnt2]` | Consulta ou seleciona o layout do teclado |
 | `history` | Lista os ultimos oito comandos, incluindo `history` |
 | `reboot` | Reinicia o sistema e volta ao boot |
 | `shutdown` | Desliga a maquina via ACPI S5 |
@@ -323,12 +328,13 @@ o texto digitado, sem interpretacao de aspas, pipes ou redirecionamentos.
 | `elfdemo` | Executa alpha e beta em conjunto e aguarda seus resultados |
 | `top` | Mede CPU por PID durante um segundo e volta ao prompt |
 
-O editor aceita 127 caracteres, insercao na posicao do cursor, Left/Right,
+O editor aceita 127 bytes UTF-8, insercao na posicao do cursor, Left/Right,
 Home/End, Delete, Backspace e Tab (quatro espacos). Up/Down navegam pelo
 historico e restauram o rascunho ao voltar para a entrada atual. Ctrl+A/E
 movem ao inicio/fim; Ctrl+U apaga a linha; Ctrl+C cancela; Ctrl+L limpa a tela
 preservando o texto em edicao. O cursor e sublinhado, com rolagem horizontal
-da linha de entrada e rolagem vertical da saida. O historico vive apenas em RAM.
+da linha de entrada e rolagem vertical da saida. Cursor e exclusao respeitam
+caracteres completos. O historico vive apenas em RAM.
 
 Comandos inexistentes e argumentos invalidos apresentam uma mensagem e
 retornam ao prompt. Entradas alem do limite sao recusadas com aviso. A falta

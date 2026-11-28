@@ -1,5 +1,11 @@
 # Historico de versoes
 
+## Em desenvolvimento
+
+- Scancodes PS/2 separados dos layouts US/ABNT2, selecao com keymap, cedilha, AltGr, Shift/Caps e composicao de teclas mortas com cancelamento/fallback.
+- Entrada e saida UTF-8, cursor/remocao/insercao por caractere, historico e caminhos multibyte, fonte com minusculas/acentos e read de bytes sem perda de sequencias.
+- Unidades ASan/UBSan para todos os escalares Unicode, mapeamentos e framebuffer, mais fluxo real em QEMU BIOS/UEFI e Ring 3.
+
 ## 0.4 - 2026-11-28
 
 - Terminal mostra o cwd no prompt, orienta o uso de / nos caminhos e identifica diretorios vazios; prompts longos preservam espaco para editar no framebuffer.
