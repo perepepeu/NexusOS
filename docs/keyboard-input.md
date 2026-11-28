@@ -5,7 +5,9 @@ Implementado apos a release v0.4. A versao publicada permanece inalterada.
 - [x] Layout US e layout brasileiro ABNT2, selecionaveis no terminal.
 - [x] Decodificacao fisica PS/2 separada das tabelas de layout.
 - [x] Cedilha, Shift, Caps Lock, Alt direito como AltGr e teclas mortas.
-- [x] Codificacao UTF-8, edicao por caractere e saida multibyte.
+- [x] Codificacao UTF-8, edicao por grafema e saida multibyte.
+- [x] Teclado numerico, Num Lock e quatro niveis ABNT2.
+- [x] Preferencia persistente e marcas combinantes arbitrarias.
 
 ## Selecionar o teclado
 
@@ -14,15 +16,17 @@ nexus:/> keymap
 Layout atual: US
 Disponiveis: us, abnt2. Use keymap us ou keymap abnt2.
 nexus:/> keymap abnt2
-Layout selecionado: ABNT2
+OK: Layout selecionado: ABNT2
 nexus:/> echo ação, café, açúcar
 ação, café, açúcar
 nexus:/> keymap us
-Layout selecionado: US
+OK: Layout selecionado: US
 ```
 
-A selecao vale para novas teclas nesta inicializacao. O boot comeca em US;
-nao ha gravacao automatica da preferencia no disco. Selecao invalida preserva
+A selecao vale imediatamente para novas teclas. Sem configuracao salva o boot
+comeca em US. `config save /mnt/NEXUS.CFG` seleciona um FAT32 montado e habilita
+a persistencia automatica do layout e das demais preferencias. Veja o
+[guia de configuracoes](terminal-modern.md). Selecao invalida preserva
 o layout atual. sysinfo tambem mostra o layout. US e o layout americano comum,
 com aspas/acentos literais; nao e US International.
 
@@ -51,11 +55,14 @@ tecla extra, AltGr+Q produz / e AltGr+W produz ?.
 
 AltGr e o Alt direito; Alt esquerdo continua modificador de atalhos. Ctrl+Alt
 nao e um substituto de AltGr. Shift e Caps combinam apenas para letras; Caps
-nao altera numeros, pontuacao ou simbolos AltGr. Ctrl, Alt esquerdo, Escape,
+nao altera numeros, pontuacao ou simbolos AltGr, mas altera pares de letras
+minusculas/maiusculas do terceiro e quarto niveis. Ctrl, Alt esquerdo, Escape,
 Enter, Tab e navegacao cancelam uma composicao pendente. Ctrl+C/U tambem
-cancelam a composicao e a linha no terminal. O conjunto implementa as teclas
-normais/Shift e simbolos AltGr comuns; nao importa todas as extensoes de
-quarto nivel ou combinacoes de acentos de um servidor XKB.
+cancelam a composicao e a linha no terminal. As quatro camadas do ABNT2 seguem
+br(abnt2)/latin(basic) do xkeyboard-config 2.41. A composicao usa os pares canonicos
+Unicode 17. O teclado numerico alterna numeros/navegacao com Num Lock e Shift,
+com separador decimal virgula no ABNT2 e ponto no US. Isso nao adiciona outras
+variantes XKB, como US International.
 
 ## Contrato de texto e edicao
 
@@ -67,12 +74,12 @@ Pause/Print Screen nao introduzem modificadores falsos. A fila continua
 limitada a 63 eventos, com contador de descartes; overflow cancela o acento
 pendente. Os testes incluem as duas teclas adicionais do ABNT2 e seu break.
 
-O terminal armazena UTF-8 e mantem indices de bytes em fronteiras de caracteres.
-Left/Right, Backspace e Delete avancam/removem um caractere completo; Home/End,
+O terminal armazena UTF-8 e mantem indices de bytes em fronteiras de grafemas.
+Left/Right, Backspace e Delete avancam/removem um grafema completo; Home/End,
 insercao no meio, rascunho e historico preservam a sequencia. A posicao do cursor
-na serial e no framebuffer conta caracteres, em vez de bytes. O limite e
+na serial e no framebuffer conta grafemas, em vez de bytes. O limite e
 **127 bytes por linha**, incluindo o comando, sem contar o NUL; um caractere
-que ultrapasse o limite e recusado inteiro. Tab insere quatro espacos.
+que ultrapasse o limite e recusado inteiro. Tab completa comandos e caminhos.
 
 Os caminhos e arquivos RAMFS podem conter UTF-8 dentro dos limites de bytes
 do VFS. Isso nao adiciona criacao de LFN ao FAT32: o backend FAT continua
@@ -91,14 +98,19 @@ overlongs, surrogates e valores maiores que U+10FFFF, e substitui sequencias
 invalidas sem engolir o caractere ASCII seguinte. A fonte interna possui
 minusculas, acentos latinos/cedilha e simbolos comuns. Unicode sem bitmap,
 como emoji, aparece como um quadrado na tela; os bytes originais permanecem
-na serial e nos arquivos. A edicao conta valores escalares; nao implementa
-grapheme clusters, shaping, largura dupla de CJK ou composicao de marcas
-combinantes arbitrarias. Os acentos do teclado produzem caracteres precompostos.
+na serial e nos arquivos. A edicao usa grafemas estendidos Unicode 17, incluindo
+multiplas marcas combinantes. Fontes PSF2, sequencias e sobreposicao de marcas
+estao descritas no [guia do renderizador](terminal-modern.md). Nao ha shaping
+OpenType, texto bidirecional ou largura dupla de CJK. Acentos do teclado usam
+caracteres precompostos quando existe um par canonico.
 
 ## Validar no WSL
 
 ```sh
 make check-keyboard-unit
+make check-grapheme-unit
+make check-terminal-modern
+make check-terminal-settings
 make check-utf8-unit
 make check-console-unit
 make check-keyboard-layouts

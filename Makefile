@@ -464,6 +464,12 @@ $(KERNEL_OBJECTS): build/include/messages.h
 
 .PHONY: check-completion-unit
 check-completion-unit: build/include/messages.h
-	 mkdir -p build/tests
-	 gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ibuild/include tests/completion_test.c kernel/completion.c -o build/tests/completion
-	 build/tests/completion
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ibuild/include tests/completion_test.c kernel/completion.c -o build/tests/completion
+	build/tests/completion
+
+.PHONY: check-terminal-modern check-terminal-settings
+check-terminal-modern: iso check-shell-unit check-completion-unit check-grapheme-unit
+	python3 scripts/check-terminal-modern.py
+check-terminal-settings: iso check-settings-unit check-renderer-unit
+	python3 scripts/check-terminal-settings.py

@@ -8,13 +8,15 @@ Implementado apos v0.4, com a release publicada preservada.
 
 ## Fonte e grade
 
-O framebuffer usa Terminus 4.49.1 normal, com 1.356 glifos Unicode. Cada
-caractere ocupa exatamente 8 x 16 pixels; nao e a antiga fonte 5 x 7 ampliada.
+Por padrao, o framebuffer usa Terminus 4.49.1 normal, com 1.356 glifos Unicode.
+Cada celula padrao ocupa 8 x 16 pixels. Fontes PSF2 carregadas pelo VFS,
+escala, espacamento e cores podem alterar a grade em execucao; consulte
+[fontes e configuracoes persistentes](terminal-modern.md).
 Os bitmaps originais incluem maiusculas, minusculas, acentos e cedilha.
 Caracteres sem bitmap ainda usam um quadrado de substituicao. UTF-8 e mantido
 na entrada, na edicao, nos arquivos e na serial.
 
-As margens continuam com 24 pixels. A grade e calculada pela resolucao real:
+As margens continuam com 24 pixels. Com a fonte padrao, a grade segue a resolucao real:
 640 x 480 fornece 74 colunas e 27 linhas; 1024 x 768 fornece 122 x 45.
 Quebra de linha, rolagem vertical, Backspace, cursor e viewport usam as
 dimensoes novas. O framebuffer respeita pitch, formato RGB e limites de memoria.
@@ -37,7 +39,7 @@ Os cabecalhos e dados usam o mesmo formatador:
 - memmap preserva endereco, tamanho, codigo numerico e nome da categoria.
 - df sem argumentos lista capacidade/livres em bytes e marca estimativas;
   df CAMINHO mantem o diagnostico detalhado de um volume.
-- Campos textuais extensos terminam com reticencias; o corte respeita UTF-8.
+- Campos textuais extensos terminam com reticencias; o corte respeita grafemas UTF-8.
   A coluna textual flexivel e ajustada a largura da tela. Valores numericos
   nao sao abreviados; valores excepcionalmente largos podem exigir mais
   colunas que uma tela muito estreita.
@@ -59,7 +61,7 @@ nexus:/tmp/documentos> pwd
 Em caminhos extensos, o prompt conserva o primeiro componente e os ultimos
 diretorios completos que couberem, por exemplo nexus:/tmp/.../documentos>.
 Se o proprio nome final for longo demais, ele e abreviado no meio, preservando
-inicio e final. A abreviacao respeita fronteiras UTF-8 e ocupa no maximo metade
+inicio e final. A abreviacao respeita fronteiras de grafemas UTF-8 e ocupa no maximo metade
 da largura de edicao, deixando espaco para digitar.
 
 Essa representacao e apenas visual. pwd e a resolucao de caminhos relativos

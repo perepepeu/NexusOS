@@ -130,9 +130,10 @@ interrompem a inicializacao.
 ## Mensagens na tela
 
 O console usa o framebuffer RGB de 32 bits entregue pelo Limine, respeitando
-o pitch e as mascaras de cor. Uma fonte propria 5x7 ampliada 2x desenha letras,
-numeros e pontuacao basica sobre fundo escuro. Letras sao exibidas em maiusculas;
-caracteres nao suportados usam `?`. O console suporta quebra de linha e ajuste
+o pitch e as mascaras de cor. A fonte padrao e Terminus 8x16, com maiusculas,
+minusculas e Unicode. Fontes PSF2 podem ser carregadas pelo VFS; escala,
+espacamento e cores sao configuraveis. Glifos ausentes recebem um indicador.
+O console suporta quebra de linha e ajuste
 automatico ao limite horizontal. Ao esgotar as linhas, rola o conteudo uma
 linha para cima. Se nao houver framebuffer compativel, a inicializacao continua pela
 serial com um aviso.
@@ -269,13 +270,14 @@ if (keyboard_read(&event) && event.pressed) {
 ```
 
 Cada evento informa press/release, scancode sem break bit, valores Unicode
-e flags Shift/Ctrl/Alt/AltGr/Caps Lock. O bit 8 do keycode marca teclas E0, incluindo
+e flags Shift/Ctrl/Alt/AltGr/Caps Lock/Num Lock/Scroll Lock. O bit 8 do keycode marca teclas E0, incluindo
 setas e modificadores direitos. Os shifts esquerdo e direito sao independentes;
-Caps Lock combina com Shift apenas nas letras. O layout inicial e **US**.
+Caps Lock combina com Shift apenas nas letras. Sem configuracao salva, o layout inicial e **US**.
 Pause e Print Screen sao ignorados sem alterar os modificadores. Use `keymap us`
 ou `keymap abnt2` para selecionar o layout; `keymap` consulta a selecao.
-ABNT2 inclui cedilha, AltGr e acentos com teclas mortas. USB HID, LEDs e
-Num Lock/digitos do teclado numerico permanecem fora desta etapa.
+ABNT2 inclui cedilha, quatro niveis e acentos com teclas mortas. Num Lock e
+digitos do teclado numerico sao suportados. USB HID e LEDs ainda nao sao gerenciados.
+O layout pode ser persistido com `config save`, como descrito no guia do terminal.
 
 Ao iniciar com `make run`, clique na janela do QEMU e digite no terminal `nexus:/>`.
 Uma demonstracao separada do driver, `teclado>`, permanece nas ISOs de teste:
@@ -335,12 +337,12 @@ o texto digitado, sem interpretacao de aspas, pipes ou redirecionamentos.
 | `top` | Mede CPU por PID durante um segundo e volta ao prompt |
 
 O editor aceita 127 bytes UTF-8, insercao na posicao do cursor, Left/Right,
-Home/End, Delete, Backspace e Tab (quatro espacos). Up/Down navegam pelo
+Home/End, Delete, Backspace e Tab (autocompletar comandos e caminhos). Up/Down navegam pelo
 historico e restauram o rascunho ao voltar para a entrada atual. Ctrl+A/E
 movem ao inicio/fim; Ctrl+U apaga a linha; Ctrl+C cancela; Ctrl+L limpa a tela
 preservando o texto em edicao. O cursor e sublinhado, com rolagem horizontal
 da linha de entrada e rolagem vertical da saida. Cursor e exclusao respeitam
-caracteres completos. O historico vive apenas em RAM.
+grafemas completos, incluindo marcas combinantes. O historico vive apenas em RAM.
 
 Comandos inexistentes e argumentos invalidos apresentam uma mensagem e
 retornam ao prompt. Entradas alem do limite sao recusadas com aviso. A falta
@@ -981,6 +983,10 @@ PCB/TCB e exercitam os comandos pelo QMP em BIOS/UEFI com tres tamanhos de RAM.
 Veja [passo a passo e interpretacao dos resultados](docs/diagnostics.md).
 
 Veja tambem a [auditoria dos fundamentos e configuracao do GDB](docs/fundamentals.md).
+
+Veja [terminal, fontes PSF2, idiomas e configurações persistentes](docs/terminal-modern.md)
+para usar `help COMANDO`, autocompletar com Tab, `lang`, `font`, `color`, `scroll`
+e `config`. A regressão conjunta inclui os recursos novos e os comandos anteriores.
 
 Referencias oficiais:
 
