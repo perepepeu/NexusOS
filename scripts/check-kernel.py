@@ -505,7 +505,7 @@ def boot(mode, scenario, image, firmware, ram_mib=256):
         if b"\r\n" + b"x" * 122 + b"z" in text:
             raise RuntimeError(f"Limite de entrada ultrapassado; consulte {log}")
     if scenario == "memory":
-        rows = re.findall(rb"Regiao (\d+): base=0x([0-9a-f]+) tamanho=(\d+) tipo=(\d+) ([A-Z_]+)", text)
+        rows = re.findall(rb"(?:^|\n)[ \t]*(\d+)[ \t]+0x([0-9a-f]+)[ \t]+(\d+)[ \t]+(\d+)[ \t]+([A-Z_]+)", text)
         if not rows or [int(row[0]) for row in rows] != list(range(len(rows))):
             raise RuntimeError(f"Mapa de memoria incompleto; consulte {log}")
         usable = [(int(base, 16), int(size)) for _, base, size, kind, _ in rows if int(kind) == 0]
@@ -563,11 +563,10 @@ def boot(mode, scenario, image, firmware, ram_mib=256):
                      b"Threads: TIDs distintos, PID compartilhado, join e ultima thread OK.",
                      b"Recursos: heap automatico, paginas, mapas, destrutores, transferencia, kill e OOM OK.",
                      b"Idle: PID/TID 0, pilha propria, HLT, despertar e protecao OK.",
-                     b"Processos preemptivos", b"PID PPID ESTADO THREADS TICKS SAIDA NOME",
-                     b"Threads do kernel", b"TID PID ESTADO TICKS SAIDA NOME", b"Uso: spawn (sem argumentos).",
+                     b"Processos preemptivos", b"Threads do kernel", b"Uso: spawn (sem argumentos).",
                      b"Filho inexistente ou ja coletado.", b"Processo inexistente, encerrado ou protegido.",
                      b"Uso: kill PID (inteiro positivo).", b"Alocacoes ativas: 0"] + memory_baseline
-        idle_row = re.search(rb"(?:^|\n)0 0 READY 1 (\d+) 0 idle", text)
+        idle_row = re.search(rb"(?:^|\n)[ \t]*0[ \t]+0[ \t]+READY[ \t]+1[ \t]+(\d+)[ \t]+0[ \t]+R0[ \t]+idle", text)
         if not idle_row or not int(idle_row[1]): raise RuntimeError(f"Idle nao executou; consulte {log}")
         ids = re.findall(rb"Processo criado: (\d+)", text)
         if len(ids) != 2 or ids[0] == ids[1]: raise RuntimeError("PIDs de spawn invalidos")
@@ -630,7 +629,7 @@ def boot(mode, scenario, image, firmware, ram_mib=256):
         if b"[FATAL]" in text: raise RuntimeError(f"ELF causou panic; consulte {log}")
     if scenario == "diagnostics":
         required += [b"Diagnostico: 3 ciclos de fault/recuperacao/kill sem vazamentos OK.",
-                     b"Top: amostra concluida.", b"PID ESTADO CPU% TICKS MODO NOME", b"Uso: top (sem argumentos).",
+                     b"Top: amostra concluida.", b"Uso: top (sem argumentos).",
                      b"Processos preemptivos", b"Uso: kill PID (inteiro positivo).", b"ELF demo: alpha=0 beta=0",
                      b"Alocacoes ativas: 0"] + memory_baseline
         for cycle in range(1,4):
@@ -638,7 +637,7 @@ def boot(mode, scenario, image, firmware, ram_mib=256):
         workers = re.findall(rb"Processo ELF criado: (\d+) \(busy\)", text)
         if len(workers) != 2 or workers[0] == workers[1]: raise RuntimeError(f"Workers CPU invalidos; consulte {log}")
         for pid in workers:
-            match = re.search(rb"(?:^|\n)" + pid + rb" READY (\d+)\.(\d)% (\d+) R3 busy\r?\n", text)
+            match = re.search(rb"(?:^|\n)[ \t]*" + pid + rb"[ \t]+READY[ \t]+(\d+)\.(\d)%[ \t]+(\d+)[ \t]+R3[ \t]+busy\r?\n", text)
             if not match or int(match[1])*10 + int(match[2]) == 0 or int(match[3]) == 0:
                 raise RuntimeError(f"Top nao mediu CPU do PID {pid!r}; consulte {log}")
             required += [b"Processo coletado: " + pid + b" status=-9"]
@@ -646,6 +645,11 @@ def boot(mode, scenario, image, firmware, ram_mib=256):
         if len(faults) != 1: raise RuntimeError(f"run fault falhou; consulte {log}")
         required += [b"Processo coletado: " + faults[0] + b" status=-270"]
         if b"[FATAL]" in text: raise RuntimeError(f"Falha de app derrubou kernel; consulte {log}")
+    if scenario in ("processes","diagnostics"):
+        headers={b" ".join(line.split()) for line in text.splitlines()}
+        wanted=([b"PID PPID ESTADO THREADS TICKS SAIDA MODO NOME",b"TID PID ESTADO TICKS SAIDA NOME"]
+                if scenario=="processes" else [b"PID ESTADO CPU% TICKS MODO NOME"])
+        if any(header not in headers for header in wanted):raise RuntimeError(f"Cabecalho de tabela ausente; consulte {log}")
     if any(message not in text for message in required):
         raise RuntimeError(f"Diagnostico incompleto; consulte {log}")
     print(f"OK: {scenario}/{mode}, serial e framebuffer; log: {log}", flush=True)

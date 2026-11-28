@@ -21,6 +21,7 @@
 #include <vfs.h>
 #include <fat32.h>
 #include <utf8.h>
+#include <table.h>
 
 enum { LINE_SIZE = 128, HISTORY_SIZE = 8 };
 static char prompt[VFS_PATH_MAX + 9];
@@ -110,11 +111,14 @@ static void heap_summary(void) {
 static void memory_map(void) {
     const struct memory_stats *stats = memory_get_stats();
     if (!stats->valid) { put("Mapa de memoria indisponivel.\n"); return; }
+    const struct table_column columns[]={{"REG",3,true},{"BASE",18,true},{"TAMANHO",20,true},{"COD",4,true},{"TIPO",22,false}};
+    struct text_table table; table_init(&table,columns,5);
+    for(unsigned int i=0;i<stats->region_count;++i) { char type[21]; text_u64(type,memory_get_region(i)->type); table_measure(&table,3,type); }
+    table_header(&table);
     for (unsigned int i = 0; i < stats->region_count; ++i) {
         const struct limine_memmap_entry *entry = memory_get_region(i);
-        put("Regiao "); number(i, true); put(": base="); hex(entry->base);
-        put(" tamanho="); number(entry->length, true); put(" tipo="); number(entry->type, true);
-        put(" "); put(memory_type_name(entry->type)); put("\n");
+        char index[21],base[19],size[21],type[21]; text_u64(index,i); text_hex(base,entry->base); text_u64(size,entry->length); text_u64(type,entry->type);
+        const char *cells[]={index,base,size,type,memory_type_name(entry->type)}; table_print(&table,cells);
     }
 }
 
@@ -184,11 +188,21 @@ static bool pid_argument(const char *text, uint64_t *pid) {
 static void process_summary(void) {
     struct process_info list[PROCESS_MAX];
     size_t count = process_snapshot(list, PROCESS_MAX);
-    put("Processos preemptivos\nPID PPID ESTADO THREADS TICKS SAIDA NOME MODO\n");
+    const struct table_column columns[]={{"PID",3,true},{"PPID",4,true},{"ESTADO",10,false},{"THREADS",7,true},
+        {"TICKS",5,true},{"SAIDA",5,true},{"MODO",4,false},{"NOME",24,false}};
+    struct text_table table; table_init(&table,columns,8);
+    for(size_t i=0;i<count;++i) {
+        char n[21]; text_u64(n,list[i].pid); table_measure(&table,0,n); text_u64(n,list[i].parent); table_measure(&table,1,n);
+        text_u64(n,list[i].threads); table_measure(&table,3,n); text_u64(n,list[i].cpu_ticks); table_measure(&table,4,n);
+        text_i64(n,list[i].exit_status); table_measure(&table,5,n);
+    }
+    table_fit(&table,console_columns(),7); put("Processos preemptivos\n"); table_header(&table);
     for (size_t i = 0; i < count; ++i) {
-        number(list[i].pid, true); put(" "); number(list[i].parent, true); put(" ");
-        put(process_state_name(list[i].state)); put(" "); number(list[i].threads, true); put(" "); number(list[i].cpu_ticks, true); put(" ");
-        signed_number(list[i].exit_status); put(" "); put(list[i].name); put(list[i].user_mode ? " R3\n" : " R0\n");
+        char pid[21],parent[21],threads[21],ticks[21],status[21];
+        text_u64(pid,list[i].pid); text_u64(parent,list[i].parent); text_u64(threads,list[i].threads);
+        text_u64(ticks,list[i].cpu_ticks); text_i64(status,list[i].exit_status);
+        const char *cells[]={pid,parent,process_state_name(list[i].state),threads,ticks,status,list[i].user_mode ? "R3":"R0",list[i].name};
+        table_print(&table,cells);
     }
 }
 static void top_summary(void) {
@@ -201,22 +215,31 @@ static void top_summary(void) {
     size_t n_after = process_snapshot(after, PROCESS_MAX); irq_restore(flags);
     size_t count = monitor_build(before, n_before, after, n_after, elapsed, rows, PROCESS_MAX);
     put("Top: janela="); number(elapsed, true); put(" ticks; CPU por PID (inclui kernel e Idle)\n");
-    put("PID ESTADO CPU% TICKS MODO NOME\n");
+    const struct table_column columns[]={{"PID",3,true},{"ESTADO",10,false},{"CPU%",6,true},{"TICKS",5,true},{"MODO",4,false},{"NOME",24,false}};
+    struct text_table table; table_init(&table,columns,6);
+    for(size_t i=0;i<count;++i) { char n[21]; text_u64(n,rows[i].process.pid); table_measure(&table,0,n); text_u64(n,rows[i].ticks); table_measure(&table,3,n); }
+    table_fit(&table,console_columns(),5); table_header(&table);
     for (size_t i = 0; i < count; ++i) {
-        number(rows[i].process.pid, true); put(" "); put(process_state_name(rows[i].process.state)); put(" ");
-        number(rows[i].permille / 10, true); put("."); number(rows[i].permille % 10, true); put("% ");
-        number(rows[i].ticks, true); put(rows[i].process.user_mode ? " R3 " : " R0 "); put(rows[i].process.name); put("\n");
+        char pid[21],ticks[21],cpu[24]; text_u64(pid,rows[i].process.pid); text_u64(ticks,rows[i].ticks);
+        text_u64(cpu,rows[i].permille/10); size_t n=length(cpu); cpu[n++]='.'; cpu[n++]=(char)('0'+rows[i].permille%10); cpu[n++]='%'; cpu[n]=0;
+        const char *cells[]={pid,process_state_name(rows[i].process.state),cpu,ticks,rows[i].process.user_mode ? "R3":"R0",rows[i].process.name}; table_print(&table,cells);
     }
     put("Top: amostra concluida.\n");
 }
 static void thread_summary(void) {
     struct thread_info list[THREAD_MAX];
     size_t count = thread_snapshot(list, THREAD_MAX);
-    put("Threads do kernel\nTID PID ESTADO TICKS SAIDA NOME\n");
+    const struct table_column columns[]={{"TID",3,true},{"PID",3,true},{"ESTADO",10,false},{"TICKS",5,true},{"SAIDA",5,true},{"NOME",24,false}};
+    struct text_table table; table_init(&table,columns,6);
+    for(size_t i=0;i<count;++i) {
+        char n[21]; text_u64(n,list[i].tid); table_measure(&table,0,n); text_u64(n,list[i].pid); table_measure(&table,1,n);
+        text_u64(n,list[i].cpu_ticks); table_measure(&table,3,n); text_i64(n,list[i].exit_status); table_measure(&table,4,n);
+    }
+    table_fit(&table,console_columns(),5); put("Threads do kernel\n"); table_header(&table);
     for (size_t i = 0; i < count; ++i) {
-        number(list[i].tid, true); put(" "); number(list[i].pid, true); put(" ");
-        put(process_state_name(list[i].state)); put(" "); number(list[i].cpu_ticks, true); put(" ");
-        signed_number(list[i].exit_status); put(" "); put(list[i].name); put("\n");
+        char tid[21],pid[21],ticks[21],status[21]; text_u64(tid,list[i].tid); text_u64(pid,list[i].pid);
+        text_u64(ticks,list[i].cpu_ticks); text_i64(status,list[i].exit_status);
+        const char *cells[]={tid,pid,process_state_name(list[i].state),ticks,status,list[i].name}; table_print(&table,cells);
     }
 }
 static void demo_process(void *argument) {
@@ -240,10 +263,14 @@ static void save_history(const char *line) {
 }
 static void program_summary(void) {
     put("Programas ELF64 (modulos Limine)\n");
+    const struct table_column columns[]={{"NOME",12,false},{"BYTES",8,true},{"ENTRY",18,true},{"SEG",3,true},{"ESTADO",24,false}};
+    struct text_table table; table_init(&table,columns,5);
+    for(size_t i=0;i<programs_count();++i) table_measure(&table,0,programs_get(i)->name);
+    table_fit(&table,console_columns(),4); table_header(&table);
     for (size_t i = 0; i < programs_count(); ++i) {
         const struct boot_program *p = programs_get(i);
-        put(p->name); put(" bytes="); number(p->bytes, true); put(" entry="); hex(p->entry);
-        put(" segmentos="); number(p->segments, true); put(" estado="); put(elf64_error(p->validation)); put("\n");
+        char bytes[21],entry[19],segments[21]; text_u64(bytes,p->bytes); text_hex(entry,p->entry); text_u64(segments,p->segments);
+        const char *cells[]={p->name,bytes,entry,segments,elf64_error(p->validation)}; table_print(&table,cells);
     }
 }
 

@@ -111,8 +111,8 @@ def run(label,iso,disks=(),mode="bios",option="",packet=False,refuse=False,fault
                         assert marker in text
                         assert text.count(b"leitura, escrita, flush e limites OK")==len(disks)
                     if packet: assert b"nao suportado" in text
-                    monitor.type_command("disks")
-                    wait(lambda:b"|" in log.read_bytes() if disks else b"Nenhum disco ATA PIO" in log.read_bytes())
+                    previous=len(log.read_bytes()); monitor.type_command("disks")
+                    wait(lambda:b"MODELO" in log.read_bytes()[previous:] if disks else b"Nenhum disco ATA PIO" in log.read_bytes()[previous:])
                     monitor.type_command("echo storage-terminal-ok")
                     wait(lambda:b"\r\nstorage-terminal-ok\r\n" in log.read_bytes())
                     monitor.type_command("shutdown"); process.wait(timeout=15)

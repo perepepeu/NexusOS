@@ -13,6 +13,7 @@ KERNEL_OBJECTS += build/kernel/runtime.o
 KERNEL_OBJECTS += build/kernel/keyboard_scan.o build/kernel/keyboard_layout.o
 KERNEL_OBJECTS += build/kernel/utf8.o build/kernel/keyboard_text.o
 KERNEL_OBJECTS += build/kernel/font.o
+KERNEL_OBJECTS += build/kernel/table_format.o build/kernel/table.o
 
 build/include/terminus_font.inc: fonts/terminus/ter-u16n.bdf scripts/gen-font.py
 	python3 scripts/gen-font.py $< $@
@@ -295,6 +296,12 @@ check-monitor-unit:
 	mkdir -p build/tests
 	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/monitor_test.c kernel/monitor.c -o build/tests/monitor
 	build/tests/monitor
+
+.PHONY: check-table-unit
+check-table-unit:
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/table_test.c kernel/table_format.c kernel/utf8.c -o build/tests/table
+	build/tests/table
 
 .PHONY: check-runtime-unit
 check-runtime-unit:

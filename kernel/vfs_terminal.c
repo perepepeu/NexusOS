@@ -5,6 +5,7 @@
 #include <serial.h>
 #include <io.h>
 #include <log.h>
+#include <table.h>
 
 static struct ramfs demo;
 static bool demo_ready;
@@ -79,8 +80,11 @@ bool vfs_terminal_command(const char *name,const char *args) {
     } else if(!strcmp(name,"mount")) {
         if(!*args) {
             struct vfs_mount_info mounts[VFS_MOUNTS]; size_t count=vfs_mount_snapshot(mounts,VFS_MOUNTS);
-            for(size_t i=0;i<count && i<VFS_MOUNTS;++i) log_info("mount","%s em %s (%s), dispositivo=%s",
-                mounts[i].type,mounts[i].path,mounts[i].read_only ? "RO":"RW",mounts[i].device[0] ? mounts[i].device:"RAM");
+            const struct table_column columns[]={{"FS",6,false},{"MODO",4,false},{"DISCO",8,false},{"CAMINHO",36,false}};
+            struct text_table table; table_init(&table,columns,4); table_fit(&table,console_columns(),3); table_header(&table);
+            for(size_t i=0;i<count && i<VFS_MOUNTS;++i) {
+                const char *cells[]={mounts[i].type,mounts[i].read_only ? "RO":"RW",mounts[i].device[0] ? mounts[i].device:"RAM",mounts[i].path}; table_print(&table,cells);
+            }
             return true;
         }
         if(!single(args)) { put("Uso: mount DIRETORIO (volume RAMFS de demonstracao)\n"); return true; }
@@ -118,7 +122,16 @@ bool vfs_terminal_command(const char *name,const char *args) {
         if(!single(args)) { put("Uso: df [CAMINHO]\n"); return true; }
         if(*args) { struct vfs_space space; e=vfs_statvfs(args,&space); print_space(args,&space,e); return true; }
         struct vfs_mount_info mounts[VFS_MOUNTS]; size_t count=vfs_mount_snapshot(mounts,VFS_MOUNTS);
-        for(size_t i=0;i<count && i<VFS_MOUNTS;++i) print_space(mounts[i].path,&mounts[i].space,mounts[i].error);
+        const struct table_column columns[]={{"FS",6,false},{"TOTAL(B)",8,true},{"LIVRES(B)",9,true},{"INFO",7,false},{"MONTAGEM",32,false}};
+        struct text_table table; table_init(&table,columns,5);
+        for(size_t i=0;i<count && i<VFS_MOUNTS;++i) { char value[21]; text_u64(value,mounts[i].space.total_bytes); table_measure(&table,1,value); text_u64(value,mounts[i].space.free_bytes); table_measure(&table,2,value); }
+        table_fit(&table,console_columns(),4); table_header(&table);
+        for(size_t i=0;i<count && i<VFS_MOUNTS;++i) {
+            char total[21],free[21]; text_u64(total,mounts[i].space.total_bytes); text_u64(free,mounts[i].space.free_bytes);
+            const char *cells[]={mounts[i].type,mounts[i].error ? "?":total,mounts[i].space.free_known && !mounts[i].error ? free:"?",
+                mounts[i].error ? "erro":mounts[i].space.approximate ? "estim.":"",mounts[i].path}; table_print(&table,cells);
+        }
+        for(size_t i=0;i<count && i<VFS_MOUNTS;++i) if(mounts[i].error) print_space(mounts[i].path,&mounts[i].space,mounts[i].error);
     } else if(!strcmp(name,"vfsinfo")) {
         if(*args) { put("Uso: vfsinfo\n"); return true; }
         struct vfs_stats s; vfs_get_stats(&s);

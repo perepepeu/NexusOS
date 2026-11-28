@@ -138,8 +138,8 @@ def run(case,mode,disk):
                     if case=="fs-disk":
                         assert clean().count(b"FSIO USER PASS")==4
                         command("mountfatrw ata0 /mnt",b"FAT32 montado para leitura e escrita")
-                        command("mount",b"fat32 em /mnt (RW)")
-                        command("df",b"/mnt: total=")
+                        command("mount",b"/mnt\r\n")
+                        command("df",b"/mnt\r\n")
                         command("df /mnt",b"livres=")
                         command("mkdir /mnt/cli",b"\r\n\rnexus:/> ")
                         command("cd /mnt/cli",b"\r\n\rnexus:/mnt/CLI> ");command("pwd",b"\r\n/mnt/CLI\r\n")

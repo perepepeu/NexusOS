@@ -4,6 +4,8 @@
 #include <process.h>
 #include <log.h>
 #include <runtime.h>
+#include <console.h>
+#include <table.h>
 
 static struct ata_channel channels[4];
 static struct ata_drive drives[BLOCK_MAX_DEVICES];
@@ -95,9 +97,18 @@ void storage_init(void) {
 }
 void storage_list(void) {
     if(!block_count()) log_info("storage","Nenhum disco ATA PIO. AHCI, NVMe e VirtIO ainda nao suportados.");
+    if(!block_count()) return;
+    const struct table_column columns[]={{"DISCO",5,false},{"SETORES",12,true},{"SETOR",5,true},{"TOTAL(B)",12,true},{"MODO",4,false},{"MODELO",24,false}};
+    struct text_table table; table_init(&table,columns,6);
+    for(size_t i=0;i<block_count();++i) {
+        const struct block_device *d=block_get(i); char value[21]; table_measure(&table,0,d->name);
+        text_u64(value,d->sectors); table_measure(&table,1,value); text_u64(value,d->sector_size); table_measure(&table,2,value);
+        text_u64(value,d->sectors*d->sector_size); table_measure(&table,3,value);
+    }
+    table_fit(&table,console_columns(),5); table_header(&table);
     for(size_t i=0;i<block_count();++i) {
         const struct block_device *d=block_get(i);
-        log_info("storage","%s: %s | %llu setores x %u bytes = %llu bytes",d->name,d->model,
-            (unsigned long long)d->sectors,d->sector_size,(unsigned long long)(d->sectors*d->sector_size));
+        char sectors[21],size[21],total[21]; text_u64(sectors,d->sectors); text_u64(size,d->sector_size); text_u64(total,d->sectors*d->sector_size);
+        const char *cells[]={d->name,sectors,size,total,d->read_only ? "RO":"RW",d->model}; table_print(&table,cells);
     }
 }
