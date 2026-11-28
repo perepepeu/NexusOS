@@ -1,0 +1,15 @@
+{
+  "HELP_TITLE": "Commands: help clear echo version uptime sysinfo history\n",
+  "HELP_SYNTAX": "Syntax: ",
+  "HELP_OPTIONS": "Options: --help shows help; -- ends option processing.\nSingle/double quotes preserve spaces; backslash escapes the next character.\n",
+  "HELP_EXAMPLE": "Example: ",
+  "UNKNOWN_COMMAND": "Unknown command: ",
+  "PARSE_ERROR": "Invalid command: unmatched quotes, trailing escape or too many arguments.\n",
+  "ARGUMENT_ERROR": "Invalid arguments. ",
+  "STATUS_ERROR": "Error: ",
+  "STATUS_OK": "OK: ",
+  "LOCALE_CURRENT": "Language: ",
+  "LOCALE_INVALID": "Supported languages: pt-BR, en-US.\n",
+  "LAYOUT_CURRENT": "Current layout: ",
+  "TEST_FALLBACK": "English fallback"
+}

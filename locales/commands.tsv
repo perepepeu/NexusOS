@@ -1,0 +1,57 @@
+# name;group;min;max;paths;syntax;pt-BR description;en-US description;example
+help;core;0;1;0;help [comando];Lista comandos ou mostra a ajuda de um comando.;Lists commands or shows help for one command.;help ps
+echo;core;0;15;0;echo [texto...];Exibe texto preservando os espaços entre aspas.;Prints text, preserving spaces inside quotes.;echo "Olá, mundo"
+clear;core;0;0;0;clear;Limpa a tela e o scrollback sem mudar o diretório.;Clears the screen and scrollback without changing directory.;clear
+version;core;0;0;0;version;Mostra a versão do sistema.;Shows the system version.;version
+uptime;core;0;0;0;uptime;Mostra o tempo desde a inicialização.;Shows time since boot.;uptime
+sysinfo;core;0;0;0;sysinfo;Mostra sistema, vídeo, idioma e teclado.;Shows system, video, language and keyboard information.;sysinfo
+history;core;0;0;0;history;Lista o histórico de comandos desta sessão.;Lists this session's command history.;history
+reboot;core;0;0;0;reboot;Sincroniza os volumes e reinicia o computador.;Synchronizes volumes and reboots the computer.;reboot
+shutdown;core;0;0;0;shutdown;Sincroniza os volumes e desliga o computador.;Synchronizes volumes and powers off the computer.;shutdown
+memory;core;0;0;0;memory;Resume a memória física detectada.;Summarizes detected physical memory.;memory
+meminfo;core;0;0;0;meminfo;Mostra o resumo de memória, como memory.;Shows the memory summary, like memory.;meminfo
+memmap;core;0;0;0;memmap;Lista regiões do mapa de memória.;Lists memory map regions.;memmap
+pmm;core;0;0;0;pmm;Mostra páginas físicas livres e alocadas.;Shows free and allocated physical pages.;pmm
+vmm;core;0;0;0;vmm;Mostra tabelas e mapeamentos virtuais do kernel.;Shows kernel page tables and virtual mappings.;vmm
+heap;core;0;0;0;heap;Verifica e resume o heap do kernel.;Checks and summarizes the kernel heap.;heap
+memtest;core;0;0;0;memtest;Testa alocação de memória e liberação de recursos.;Tests memory allocation and resource cleanup.;memtest
+ps;core;0;0;0;ps;Lista processos, estados e recursos.;Lists processes, states and resources.;ps
+top;core;0;0;0;top;Amostra o uso de CPU por processo durante um segundo.;Samples per-process CPU usage for one second.;top
+threads;core;0;0;0;threads;Lista threads e seus processos.;Lists threads and their processes.;threads
+spawn;core;0;0;0;spawn;Cria uma tarefa de demonstração que dura cinco segundos.;Creates a demonstration task lasting five seconds.;spawn
+spawnuser;core;0;0;0;spawnuser;Executa uma demonstração em modo de usuário.;Runs a user-mode demonstration.;spawnuser
+kill;core;1;1;0;kill PID;Encerra um processo não protegido.;Terminates an unprotected process.;kill 2
+wait;core;1;1;0;wait PID;Aguarda e coleta o resultado de um processo filho.;Waits for and collects a child process result.;wait 2
+sched;core;0;0;0;sched;Mostra estatísticas do escalonador.;Shows scheduler statistics.;sched
+sysdemo;core;0;0;0;sysdemo;Lê e escreve uma linha UTF-8 em Ring 3.;Reads and writes a UTF-8 line in Ring 3.;sysdemo
+programs;core;0;0;0;programs;Lista programas fornecidos pelo bootloader.;Lists programs supplied by the bootloader.;programs
+run;core;1;1;1;run NOME_OU_CAMINHO;Executa um programa ELF64 do catálogo ou do VFS.;Runs an ELF64 program from the catalog or VFS.;run /mnt/APP.ELF
+elfdemo;core;0;0;0;elfdemo;Executa dois programas independentes.;Runs two independent programs.;elfdemo
+disks;core;0;0;0;disks;Lista dispositivos de bloco e capacidades.;Lists block devices and capacities.;disks
+keymap;ui;0;1;0;keymap [us/abnt2];Consulta ou escolhe o layout do teclado.;Shows or selects the keyboard layout.;keymap abnt2
+lang;ui;0;1;0;lang [pt-BR/en-US];Consulta ou altera o idioma em execução.;Shows or changes the language at runtime.;lang en-US
+config;ui;0;2;1;config [show/save/load/reset] [CAMINHO];Consulta, salva, carrega ou restaura configurações.;Shows, saves, loads or resets settings.;config save /mnt/NEXUS.CFG
+font;ui;0;3;1;font [info/builtin/load CAMINHO/size ESCALA/spacing H V];Carrega PSF2, escolhe escala e ajusta espaçamento.;Loads PSF2, selects scale and adjusts spacing.;font load /mnt/TERM.PSF
+color;ui;0;2;0;color [RRGGBB RRGGBB];Consulta ou define cores de texto e fundo.;Shows or sets text and background colors.;color dcebf5 101820
+scroll;ui;0;1;0;scroll [up/down/end/clear];Navega pelo scrollback ou limpa o histórico visual.;Browses scrollback or clears visual history.;scroll up
+pwd;vfs;0;0;0;pwd;Mostra o caminho completo do diretório atual.;Prints the full working directory.;pwd
+cd;vfs;0;1;1;cd [CAMINHO];Muda de diretório, ou volta à raiz sem argumento.;Changes directory, or returns to root with no argument.;cd "/tmp/meus documentos"
+ls;vfs;0;1;1;ls [CAMINHO];Lista um diretório.;Lists a directory.;ls /tmp
+mkdir;vfs;1;1;1;mkdir CAMINHO;Cria um diretório.;Creates a directory.;mkdir "/tmp/meus documentos"
+touch;vfs;1;1;1;touch CAMINHO;Cria um arquivo vazio ou preserva seu conteúdo.;Creates an empty file or preserves existing content.;touch /tmp/nota
+cat;vfs;1;1;1;cat CAMINHO;Exibe o conteúdo de um arquivo.;Displays file contents.;cat /etc/motd
+write;vfs;2;15;1;write CAMINHO TEXTO...;Substitui o conteúdo e acrescenta uma quebra de linha.;Replaces content and adds a newline.;write "/tmp/minha nota" "Olá mundo"
+append;vfs;2;15;1;append CAMINHO TEXTO...;Acrescenta texto e uma quebra de linha ao arquivo.;Appends text and a newline to a file.;append /tmp/nota "outra linha"
+rm;vfs;1;1;1;rm CAMINHO;Exclui um arquivo.;Deletes a file.;rm /tmp/nota
+rmdir;vfs;1;1;1;rmdir CAMINHO;Exclui um diretório vazio.;Deletes an empty directory.;rmdir /tmp/vazio
+cp;vfs;2;2;1;cp ORIGEM DESTINO;Copia um arquivo regular para o destino explícito.;Copies a regular file to an explicit destination.;cp /tmp/nota /mnt/NOTA.TXT
+mv;vfs;2;2;1;mv ORIGEM DESTINO;Renomeia ou move dentro do mesmo volume.;Renames or moves within the same volume.;mv /tmp/nota /tmp/final
+truncate;vfs;1;2;1;truncate CAMINHO [BYTES];Altera o tamanho do arquivo, por padrão para zero.;Changes file size, defaulting to zero.;truncate /tmp/nota 10
+mount;vfs;0;1;1;mount [DIRETORIO];Lista montagens ou monta o RAMFS de demonstração.;Lists mounts or mounts the demonstration RAMFS.;mount /mnt
+umount;vfs;1;1;1;umount DIRETORIO;Sincroniza e desmonta um volume sem referências.;Synchronizes and unmounts a volume with no references.;umount /mnt
+sync;vfs;0;1;1;sync [CAMINHO];Sincroniza um volume ou todos os volumes.;Synchronizes one volume or all volumes.;sync
+df;vfs;0;1;1;df [CAMINHO];Mostra capacidade e espaço livre dos volumes.;Shows volume capacity and free space.;df /mnt
+vfsinfo;vfs;0;0;0;vfsinfo;Mostra montagens, sessões e descritores.;Shows mounts, sessions and descriptors.;vfsinfo
+mountfat;fat;2;4;1;mountfat DISCO DIRETORIO [LBA SETORES];Monta FAT32 somente para leitura.;Mounts FAT32 read-only.;mountfat ata0 /mnt
+mountfatrw;fat;2;4;1;mountfatrw DISCO DIRETORIO [LBA SETORES];Monta FAT32 para leitura e escrita.;Mounts FAT32 for reading and writing.;mountfatrw ata0 /mnt
+fatinfo;fat;0;0;0;fatinfo;Mostra geometria e estado dos volumes FAT32.;Shows FAT32 geometry and volume state.;fatinfo

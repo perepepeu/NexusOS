@@ -1,0 +1,14 @@
+{
+  "HELP_TITLE": "Comandos: help clear echo version uptime sysinfo history\n",
+  "HELP_SYNTAX": "Sintaxe: ",
+  "HELP_OPTIONS": "Opções: --help mostra ajuda; -- encerra o processamento de opções.\nAspas simples/duplas preservam espaços; barra invertida escapa o próximo caractere.\n",
+  "HELP_EXAMPLE": "Exemplo: ",
+  "UNKNOWN_COMMAND": "Comando desconhecido: ",
+  "PARSE_ERROR": "Comando inválido: aspas não fechadas, escape incompleto ou argumentos demais.\n",
+  "ARGUMENT_ERROR": "Argumentos inválidos. ",
+  "STATUS_ERROR": "Erro: ",
+  "STATUS_OK": "OK: ",
+  "LOCALE_CURRENT": "Idioma: ",
+  "LOCALE_INVALID": "Idiomas disponíveis: pt-BR, en-US.\n",
+  "LAYOUT_CURRENT": "Layout atual: "
+}

@@ -15,6 +15,18 @@ KERNEL_OBJECTS += build/kernel/utf8.o build/kernel/keyboard_text.o
 KERNEL_OBJECTS += build/kernel/font.o
 KERNEL_OBJECTS += build/kernel/table_format.o build/kernel/table.o
 KERNEL_OBJECTS += build/kernel/terminal_view.o
+KERNEL_OBJECTS += build/kernel/shell.o build/kernel/i18n.o
+
+build/include/messages.h build/include/messages.inc build/include/commands.inc &: locales/en-US.json locales/pt-BR.json locales/commands.tsv scripts/gen-catalog.py
+	python3 scripts/gen-catalog.py
+build/kernel/shell.o build/kernel/i18n.o: build/include/messages.h build/include/messages.inc build/include/commands.inc
+$(KERNEL_OBJECTS): build/include/messages.h
+
+.PHONY: check-shell-unit
+check-shell-unit: build/include/messages.h build/include/messages.inc build/include/commands.inc
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ibuild/include tests/shell_test.c kernel/shell.c kernel/i18n.c -o build/tests/shell
+	build/tests/shell
 
 build/include/terminus_font.inc: fonts/terminus/ter-u16n.bdf scripts/gen-font.py
 	python3 scripts/gen-font.py $< $@
