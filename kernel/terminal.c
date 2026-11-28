@@ -459,6 +459,10 @@ __attribute__((noreturn)) void terminal_run(const char *bootloader, const char *
             redraw(line, cursor);
         }
         if (!event.pressed || (event.modifiers & KEY_ALT)) continue;
+        /* Modifier presses update the driver state but do not edit the line or
+         * leave scrollback. In particular, repeated Shift+PageUp must accumulate. */
+        if(event.keycode==0x2a || event.keycode==0x36 || event.keycode==0x1d || event.keycode==0x11d ||
+           event.keycode==0x38 || event.keycode==0x138 || event.keycode==0x3a || event.keycode==0x45 || event.keycode==0x46)continue;
         event.keycode=event.action;
         if((event.modifiers&KEY_SHIFT) && (event.keycode==0x149 || event.keycode==0x151)){ui_scroll(event.keycode==0x149 ? 12:-12);continue;}
         console_scrollback_end();

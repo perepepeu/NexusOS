@@ -7,6 +7,7 @@ class TerminalVM:
     # Replayed scrollback contains plain prompts. Only the live editor emits
     # this erase-line + empty prompt + caret sequence.
     prompt=re.compile(rb"\r\x1b\[2Knexus:[^\r\n]*> \r\x1b\[[0-9]+C")
+    editor=re.compile(rb"\r\x1b\[2K([^\r\n]*)\r\x1b\[[0-9]+C")
     def __init__(self,mode,label,disk=None,layout="us",iso="build/nexusos.iso"):
         self.mode=mode;self.label=label;self.layout=layout;self.directory=tempfile.TemporaryDirectory(prefix="nexus-modern-")
         root=Path(self.directory.name);sock=root/"qmp.sock";self.log=Path(f"build/{label}-{mode}.log");self.output=self.log.open("wb")
@@ -47,7 +48,11 @@ class TerminalVM:
             elif c.isascii() and (c.islower() or c.isdigit()):self.chord(c)
             else:raise ValueError(f"No physical key mapping for {c!r} in {self.layout}")
     def command(self,value,expected=None):
-        start=len(self.log.read_bytes());self.text(value);self.chord("ret")
+        start=len(self.log.read_bytes());self.text(value)
+        if value:
+            suffix=value[-8:].encode()
+            self.wait(lambda:any(m[1].endswith(suffix) for m in self.editor.finditer(self.log.read_bytes()[start:])),"typed input: "+value)
+        start=len(self.log.read_bytes());self.chord("ret")
         self.wait(lambda:self.prompt.search(self.log.read_bytes()[start:]) is not None,value)
         raw=self.log.read_bytes()[start:];end=self.prompt.search(raw)
         fragment=re.sub(rb"\x1b\[[0-?]*[ -/]*[@-~]",b"",raw[:end.start()]);body=fragment[fragment.index(b"\r\n")+2:].decode("utf-8")

@@ -47,7 +47,11 @@ for mode in (("bios",) if args.quick else ("bios","uefi")):
         for n in range(45):t.command("echo scroll-marker-"+str(n))
         t.command("scroll up","scroll-marker-")
         t.command("scroll end")
-        t.chord("shift","pgup");t.chord("shift","pgdn");t.command("pwd","/")
+        start=len(t.log.read_bytes())
+        t.chord("shift","pgup");t.chord("shift","pgup");t.chord("shift","pgdn");t.command("pwd","/")
+        blocks=t.clean(start).decode().split("Histórico visual")[1:]
+        rows=[[int(n) for n in re.findall(r"(?m)^scroll-marker-(\d+)\r?$",block)] for block in blocks]
+        assert len(rows)==3 and all(rows) and min(rows[1])<min(rows[0]) and min(rows[2])==min(rows[0]),rows
         t.command("keymap abnt2","ABNT2");t.command("echo ação","ação")
         t.text("echo e");t.chord("alt_r","j");t.chord("spc");t.chord("shift","alt_r","j");t.chord("spc")
         t.chord("backspace");t.text("grapheme-ok");finish("grapheme-ok")
