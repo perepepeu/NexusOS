@@ -81,12 +81,19 @@ def type_keyboard_test(monitor_path):
 
 
 def type_terminal_test(monitor_path, limits=False, memory=False, pmm=False, vmm=False, heap=False, memtest=False, processes=False, process_log=None, scheduler=False, user=False, syscalls=False, interactive=False, elf=False, diagnostics=False):
+    synchronous=process_log is not None and not any((memory,pmm,vmm,heap,memtest,processes,scheduler,user,syscalls,interactive,elf,diagnostics))
     def chord(*keys):
+        start=len(process_log.read_bytes()) if synchronous and keys==("ret",) else None
         items = [(key, True) for key in keys] + [(key, False) for key in reversed(keys)]
         qmp_execute(monitor_path, "input-send-event", {"events": [
             {"type": "key", "data": {"down": down, "key": {"type": "qcode", "data": key}}}
             for key, down in items]})
         time.sleep(0.03)
+        if start is not None:
+            deadline=time.monotonic()+30
+            while not re.search(rb"\r\x1b\[2Knexus:[^\r\n]*> \r\x1b\[[0-9]+C",process_log.read_bytes()[start:]):
+                if time.monotonic()>deadline:raise RuntimeError("Terminal não retornou ao prompt após Enter")
+                time.sleep(.03)
 
     def text(value):
         mapping = {" ": "spc", "-": "minus", ".": "dot"}
@@ -341,7 +348,7 @@ def boot(mode, scenario, image, firmware, ram_mib=256):
                         injected = True
                     if (scenario in ("terminal", "terminal-limits") and not injected and
                             b"Terminal pronto. Digite help." in log.read_bytes()):
-                        type_terminal_test(monitor_path, scenario == "terminal-limits")
+                        type_terminal_test(monitor_path, scenario == "terminal-limits",process_log=log)
                         injected = True
                     if (scenario == "memory" and not injected and
                             b"Terminal pronto. Digite help." in log.read_bytes()):
