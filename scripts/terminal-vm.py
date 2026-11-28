@@ -4,6 +4,9 @@ import importlib.util,re,shutil,subprocess,tempfile,time
 spec=importlib.util.spec_from_file_location("power_checks",Path(__file__).with_name("check-power.py"))
 power=importlib.util.module_from_spec(spec);spec.loader.exec_module(power)
 class TerminalVM:
+    # Replayed scrollback contains plain prompts. Only the live editor emits
+    # this erase-line + empty prompt + caret sequence.
+    prompt=re.compile(rb"\r\n\r\x1b\[2Knexus:[^\r\n]*> \r\x1b\[[0-9]+C")
     def __init__(self,mode,label,disk=None,layout="us",iso="build/nexusos.iso"):
         self.mode=mode;self.label=label;self.layout=layout;self.directory=tempfile.TemporaryDirectory(prefix="nexus-modern-")
         root=Path(self.directory.name);sock=root/"qmp.sock";self.log=Path(f"build/{label}-{mode}.log");self.output=self.log.open("wb")
@@ -15,7 +18,7 @@ class TerminalVM:
             args += ["-drive","if=pflash,format=raw,unit=0,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd","-drive",f"if=pflash,format=raw,unit=1,file={variables}"]
         self.process=subprocess.Popen(args,stdout=self.output,stderr=subprocess.STDOUT);self.monitor=None
         try:
-            self.wait(sock.exists,"QMP");self.monitor=power.Monitor(str(sock));self.wait(lambda:b"\r\nnexus:/> " in self.clean() or b"\r\n\rnexus:/> " in self.clean(),"initial prompt")
+            self.wait(sock.exists,"QMP");self.monitor=power.Monitor(str(sock));self.wait(lambda:self.prompt.search(self.log.read_bytes()) is not None,"initial prompt")
         except Exception:self.close();raise
     def clean(self,start=0):return re.sub(rb"\x1b\[[0-?]*[ -/]*[@-~]",b"",self.log.read_bytes()[start:])
     def wait(self,predicate,label,timeout=90):
@@ -45,9 +48,9 @@ class TerminalVM:
             else:raise ValueError(f"No physical key mapping for {c!r} in {self.layout}")
     def command(self,value,expected=None):
         start=len(self.log.read_bytes());self.text(value);self.chord("ret")
-        prompt=re.compile(rb"\r\n\rnexus:[^\r\n]*> \r")
-        self.wait(lambda:prompt.search(self.clean(start)) is not None,value)
-        fragment=self.clean(start);end=prompt.search(fragment);body=fragment[fragment.index(b"\r\n")+2:end.start()].decode("utf-8")
+        self.wait(lambda:self.prompt.search(self.log.read_bytes()[start:]) is not None,value)
+        raw=self.log.read_bytes()[start:];end=self.prompt.search(raw)
+        fragment=re.sub(rb"\x1b\[[0-?]*[ -/]*[@-~]",b"",raw[:end.start()]);body=fragment[fragment.index(b"\r\n")+2:].decode("utf-8")
         if expected is not None:assert expected in body,(value,expected,body)
         if value.lower() in ("keymap us","keymap abnt2"):self.layout=value.split()[1].lower()
         return body

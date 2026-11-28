@@ -11,7 +11,7 @@ for mode in (("bios",) if args.quick else ("bios","uefi")):
     with vm.TerminalVM(mode,"terminal-modern") as t:
         def finish(expected):
             start=len(t.log.read_bytes());t.chord("ret")
-            t.wait(lambda:re.search(rb"\r\n\rnexus:[^\r\n]*> \r",t.clean(start)) is not None,expected)
+            t.wait(lambda:t.prompt.search(t.log.read_bytes()[start:]) is not None,expected)
             assert expected.encode() in t.clean(start),t.clean(start)
         t.text("vers");t.chord("tab");finish("NexusOS "+Path("VERSION").read_text().strip())
         t.command('mkdir "/tmp/completion space"',"OK:")

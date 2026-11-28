@@ -5,6 +5,12 @@ import hashlib
 import json
 import subprocess
 import sys
+import argparse
+from threading import Lock
+
+parser=argparse.ArgumentParser()
+parser.add_argument("--resume",action="store_true",help="Reuse completed suites only for the same ISO and unchanged test inputs")
+options=parser.parse_args()
 
 suites = [
     ("gdb", ["scripts/check-gdb.py"]),
@@ -38,17 +44,44 @@ if report.exists(): report.unlink()
 image = Path("build/nexusos.iso")
 image_hash = hashlib.sha256(image.read_bytes()).hexdigest()
 version = Path("VERSION").read_text().strip()
+checkpoint=Path("build/release-progress.json")
+identity={"version":version,"iso_sha256":image_hash}
+completed={};checkpoint_lock=Lock()
+if options.resume and checkpoint.exists():
+    saved=json.loads(checkpoint.read_text())
+    if all(saved.get(key)==value for key,value in identity.items()):completed=saved.get("completed",{})
+def fingerprint(args):
+    paths={Path(args[0]),Path(__file__),Path("scripts/check-power.py"),Path("scripts/build-iso.sh"),Path("boot/limine.conf")}
+    paths.update(Path("build/user").glob("*.elf"))
+    if args[0] in ("scripts/check-terminal-modern.py","scripts/check-terminal-settings.py"):
+        paths.update((Path("scripts/terminal-vm.py"),Path("locales/commands.tsv"),Path("fonts/terminus/ter-u16n.bdf")))
+    digest=hashlib.sha256()
+    for path in sorted(paths):digest.update(str(path).encode()+b"\0"+path.read_bytes())
+    return digest.hexdigest()
 
 def run_suite(item):
     name, args = item
     log = Path(f"build/release-check-{name}.log")
+    signature=fingerprint(args)
+    with checkpoint_lock:
+        previous=completed.get(name)
+        if previous and previous.get("fingerprint")==signature and log.exists():
+            print(f"OK: release/{name} (same tested artifact)",flush=True)
+            return previous
     print(f"INICIANDO: {name}; log: {log}", flush=True)
     with log.open("wb") as output:
         result = subprocess.run([sys.executable, *args], stdout=output, stderr=subprocess.STDOUT)
     if result.returncode:
         raise RuntimeError(f"Suite {name} falhou; consulte {log}")
+    if fingerprint(args)!=signature:raise RuntimeError(f"Test inputs changed during suite {name}")
+    record={"suite":name,"command":args,"log":str(log),"passed":True,"fingerprint":signature}
+    with checkpoint_lock:
+        completed[name]=record
+        temporary=checkpoint.with_suffix(".tmp")
+        temporary.write_text(json.dumps({**identity,"completed":completed},indent=2)+"\n")
+        temporary.replace(checkpoint)
     print(f"OK: release/{name}", flush=True)
-    return {"suite": name, "command": args, "log": str(log), "passed": True}
+    return record
 
 results = []
 with ThreadPoolExecutor(max_workers=2) as pool:
