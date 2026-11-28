@@ -99,7 +99,7 @@ static void decode(uint8_t byte) {
     head = next;
 }
 
-void keyboard_irq(void) {
+void keyboard_poll(void) {
     for (unsigned int i = 0; i < 32; ++i) {
         uint8_t status = inb(0x64);
         if (!(status & 1)) break;
@@ -108,8 +108,8 @@ void keyboard_irq(void) {
         if (status & 0xc0) { scan.extended=false; scan.pause_bytes=0; layout.dead=0; ++dropped; continue; }
         decode(byte);
     }
-    if (head != tail) process_keyboard_wake();
 }
+void keyboard_irq(void) { keyboard_poll();if(head!=tail)process_keyboard_wake(); }
 
 bool keyboard_read(struct key_event *event) {
     if (!event) return false;

@@ -17,6 +17,8 @@ struct key_event {
 bool keyboard_init(void);
 bool keyboard_ready(void);
 void keyboard_irq(void);
+/* IRQ-masked input drain only; wakeups remain in the actual IRQ handler. */
+void keyboard_poll(void);
 bool keyboard_read(struct key_event *event);
 void keyboard_wait(struct key_event *event);
 unsigned int keyboard_dropped(void);
