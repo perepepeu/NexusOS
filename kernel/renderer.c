@@ -49,12 +49,14 @@ void renderer_cluster(const struct text_surface *s,const struct bitmap_font *fon
         if(combined && (last<cc || !last))composed=combined;else last=cc;
         at+=n;
     }
-    struct glyph_bitmap g=font_get(font,composed);bitmap(s,&g,style,x,y,false);
+    struct glyph_bitmap g=font_get(font,composed);bool use_composed=g.present;
+    if(!use_composed)g=font_get(font,base);
+    bitmap(s,&g,style,x,y,false);
     uint32_t current=base;last=0;
     for(size_t at=leading ? 0:first;at<bytes;) {
         uint32_t c=0xfffd;size_t n=utf8_decode(text+at,bytes-at,&c);if(!n)n=1;
         unsigned int cc=unicode_combining_class(c);uint32_t combined=unicode_compose(current,c);
-        if(combined && (last<cc || !last))current=combined;
+        if(use_composed && combined && (last<cc || !last))current=combined;
         else {
             last=cc;
             if(c!=0x200c && c!=0x200d && !(c>=0xfe00 && c<=0xfe0f) && !(c>=0xe0100 && c<=0xe01ef)) {

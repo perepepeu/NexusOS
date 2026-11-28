@@ -25,6 +25,16 @@ int main(void) {
     renderer_fill(&surface,0,0,width,height,style.background);renderer_cluster(&surface,&font,&style,2,3,"\xc3\xa9",2);assert(!memcmp(copy,memory+1,bytes));
     renderer_fill(&surface,0,0,width,height,style.background);renderer_cluster(&surface,font_builtin(),&style,2,3,"e\xcc\x81",3);memcpy(copy,memory+1,bytes);
     renderer_fill(&surface,0,0,width,height,style.background);renderer_cluster(&surface,font_builtin(),&style,2,3,"\xc3\xa9",2);assert(!memcmp(copy,memory+1,bytes));
+    /* A font with separate base/mark glyphs need not contain precomposed é. */
+    struct bitmap_font separate;unsigned char original[32];memcpy(original,file+32,32);
+    memset(file+32,0,32);file[32+8+6]=0x40;file[32+24]=0x80;
+    /* Remove only é from the Unicode aliases, leaving e and the accent. */
+    const unsigned char separate_map[]={'A',0xff,'e',0xff,'X',0xff,0xcc,0x81,0xff};
+    memcpy(file+64,separate_map,sizeof separate_map);assert(psf2_open(&separate,file,64+sizeof separate_map)==FONT_OK);
+    assert(!font_get(&separate,0xe9).present && font_get(&separate,'e').present && font_get(&separate,0x301).present);
+    renderer_fill(&surface,0,0,width,height,style.background);renderer_cluster(&surface,&separate,&style,2,3,"e\xcc\x81",3);memcpy(copy,memory+1,bytes);
+    renderer_fill(&surface,0,0,width,height,style.background);renderer_cluster(&surface,&separate,&style,2,3,"e",1);assert(memcmp(copy,memory+1,bytes));
+    memcpy(file+32,original,32);memcpy(file+64,map,sizeof map);assert(psf2_open(&font,file,length)==FONT_OK);
     renderer_cluster(&surface,&font,&style,width-1,height-1,"e",1);renderer_cluster(&surface,&font,&style,SIZE_MAX,0,"e",1);
     renderer_fill(&surface,SIZE_MAX,SIZE_MAX,SIZE_MAX,SIZE_MAX,0);assert(memory[0]==0xa5 && memory[bytes+1]==0xa5);
     for(size_t y=0;y<height;++y)for(size_t x=width*4;x<pitch;++x)assert(memory[1+y*pitch+x]==0xa5);
