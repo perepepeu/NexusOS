@@ -1,6 +1,15 @@
 # Historico de versoes
 
-## Em desenvolvimento
+## 0.4.5 - 2026-11-28
+
+- Preferências de layout, idioma, fonte, escala, espaçamento e cores persistidas em FAT32, com gerações alternadas, checksum e recuperação pela cópia anterior.
+- Segmentação por grafemas Unicode 17.0 e marcas combinantes arbitrárias na edição, tabelas e renderização.
+- Fontes PSF2 pelo VFS, aliases e sequências Unicode, escala 1–4, espaçamento configurável e renderizador RGB reutilizável pela GUI.
+- Scrollback de 32.768 eventos, paleta configurável no framebuffer e serial e restauração das cores no boot.
+- Autocompletar comandos e caminhos, nomes com espaços, argumentos com aspas e escapes, opções --help e --.
+- Registro único de 56 comandos com descrição, sintaxe, opções e exemplos em pt-BR/en-US. Idioma em execução e fallback inglês.
+- Quatro níveis ABNT2, teclado numérico/Num Lock, 384 vetores independentes dos layouts e 766 casos oficiais de grafemas.
+- Regressão de release ampliada para 23 suítes QEMU, incluindo persistência, PSF2, ajuda, idiomas, duas partições MBR e compatibilidade com comandos anteriores.
 
 - Fonte Terminus 4.49.1 em 8x16 nativo, com 1356 glifos, licenca na ISO e geracao local com SHA-256 fixado.
 - Tabelas de ps/top/threads/programs/memmap/disks/df/mount com alinhamento UTF-8 e campos numericos completos.

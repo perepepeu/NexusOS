@@ -7,6 +7,8 @@ import subprocess
 import sys
 
 suites = [
+    ("gdb", ["scripts/check-gdb.py"]),
+    ("basics", ["scripts/check-basics.py"]),
     ("terminal-modern", ["scripts/check-terminal-modern.py"]),
     ("terminal-settings", ["scripts/check-terminal-settings.py"]),
     ("terminal-ui", ["scripts/check-terminal-ui.py"]),

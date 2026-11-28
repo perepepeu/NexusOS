@@ -179,7 +179,7 @@ troca de idioma/layout, PSF2 inválido, recarga de fonte sem vazamento, cores e 
 persistência após reboot, recusa de escrita em volume somente leitura sem alterar
 o disco, recuperação da geração anterior e identidade de duas partições MBR.
 
-`make check-release` executa essas duas suítes e as 19 suítes anteriores, com no
+`make check-release` executa essas duas suítes e as 19 suítes anteriores, além de fundamentos e GDB, com no
 máximo duas VMs simultâneas. O resultado fica em `build/release-check.json`, associado
 ao SHA256 da ISO efetivamente testada. Capturas de framebuffer ficam em
 `build/terminal-modern-{bios,uefi}.ppm` e `build/terminal-font-{bios,uefi}.ppm`.

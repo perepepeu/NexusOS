@@ -1,9 +1,13 @@
 # NexusOS
 
-Versao atual: **0.4**. A versao fica registrada em `VERSION` e na tag Git
-`v0.4`. Veja as entregas em [CHANGELOG.md](CHANGELOG.md).
+Versao atual: **0.4.5**. A versao fica registrada em `VERSION` e na tag Git
+`v0.4.5`. Veja as entregas em [CHANGELOG.md](CHANGELOG.md).
 
-Download: [Release v0.4](https://github.com/perepepeu/NexusOS/releases/tag/v0.4).
+Download: [Release v0.4.5](https://github.com/perepepeu/NexusOS/releases/tag/v0.4.5).
+
+A v0.4.5 inclui layouts e idiomas persistentes, grafemas Unicode, fontes PSF2,
+cores e scrollback, autocompletar e ajuda centralizada. Veja as
+[notas da versão](docs/releases/v0.4.5.md) e o [guia de uso](docs/terminal-modern.md).
 
 A v0.4 inclui o [driver de armazenamento ATA PIO](docs/storage.md).
 Use `disks` no terminal para listar os dispositivos e `make check-storage` no
