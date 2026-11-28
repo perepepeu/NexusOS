@@ -9,3 +9,4 @@
 *.ld text eol=lf
 Makefile text eol=lf
 VERSION text eol=lf
+fonts/terminus/ter-u16n.bdf -text

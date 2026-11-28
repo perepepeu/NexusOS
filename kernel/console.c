@@ -2,32 +2,9 @@
 #include <console.h>
 #include <io.h>
 #include <utf8.h>
+#include <font.h>
 
-/* Fonte 5x7 propria: cada linha usa os cinco bits inferiores. */
-static const uint8_t letters[26][7] = {
-    {14,17,17,31,17,17,17}, {30,17,17,30,17,17,30},
-    {14,17,16,16,16,17,14}, {30,17,17,17,17,17,30},
-    {31,16,16,30,16,16,31}, {31,16,16,30,16,16,16},
-    {14,17,16,23,17,17,15}, {17,17,17,31,17,17,17},
-    {14,4,4,4,4,4,14}, {7,2,2,2,18,18,12},
-    {17,18,20,24,20,18,17}, {16,16,16,16,16,16,31},
-    {17,27,21,21,17,17,17}, {17,25,21,19,17,17,17},
-    {14,17,17,17,17,17,14}, {30,17,17,30,16,16,16},
-    {14,17,17,17,21,18,13}, {30,17,17,30,20,18,17},
-    {15,16,16,14,1,1,30}, {31,4,4,4,4,4,4},
-    {17,17,17,17,17,17,14}, {17,17,17,17,17,10,4},
-    {17,17,17,21,21,21,10}, {17,17,10,4,10,17,17},
-    {17,17,10,4,4,4,4}, {31,1,2,4,8,16,31},
-};
-static const uint8_t digits[10][7] = {
-    {14,17,19,21,25,17,14}, {4,12,4,4,4,4,14},
-    {14,17,1,2,4,8,31}, {30,1,1,14,1,1,30},
-    {2,6,10,18,31,2,2}, {31,16,16,30,1,1,30},
-    {14,16,16,30,17,17,14}, {31,1,2,4,8,8,8},
-    {14,17,17,14,17,17,14}, {14,17,17,15,1,1,14},
-};
-
-enum { MARGIN = 24, SCALE = 2, CELL_WIDTH = 12, CELL_HEIGHT = 18 };
+enum { MARGIN = 24, CELL_WIDTH = FONT_WIDTH, CELL_HEIGHT = FONT_HEIGHT };
 static struct limine_framebuffer *screen;
 static uint64_t cursor_x, cursor_y;
 static uint32_t background, foreground;
@@ -106,102 +83,6 @@ static bool console_init_unlocked(struct limine_framebuffer_response *response) 
     return false;
 }
 
-static uint8_t ascii_row(uint32_t c, unsigned int row) {
-    if(row>=7) return 0;
-    if(c>='a' && c<='z') {
-        static const uint8_t lower[26][7]={
-            {0,0,14,1,15,17,15},{16,16,22,25,17,17,30},{0,0,14,16,16,17,14},
-            {1,1,13,19,17,17,15},{0,0,14,17,31,16,14},{6,9,8,28,8,8,8},
-            {0,15,17,17,15,1,14},{16,16,22,25,17,17,17},{4,0,12,4,4,4,14},
-            {2,0,6,2,2,18,12},{16,16,18,20,24,20,18},{12,4,4,4,4,4,14},
-            {0,0,26,21,21,21,21},{0,0,22,25,17,17,17},{0,0,14,17,17,17,14},
-            {0,0,30,17,30,16,16},{0,0,15,17,15,1,1},{0,0,22,25,16,16,16},
-            {0,0,15,16,14,1,30},{8,8,28,8,8,9,6},{0,0,17,17,17,19,13},
-            {0,0,17,17,17,10,4},{0,0,17,17,21,21,10},{0,0,17,10,4,10,17},
-            {0,0,17,17,15,1,14},{0,0,31,2,4,8,31},
-        }; return lower[c-'a'][row];
-    }
-    if (c >= 'A' && c <= 'Z') return letters[c - 'A'][row];
-    if (c >= '0' && c <= '9') return digits[c - '0'][row];
-    switch (c) {
-        case ' ': return 0;
-        case '.': return row == 6 ? 4 : 0;
-        case ':': return row == 2 || row == 5 ? 4 : 0;
-        case '-': return row == 3 ? 14 : 0;
-        case '_': return row == 6 ? 31 : 0;
-        case '/': return (uint8_t)(1u << (row * 4 / 6));
-        case ';': return row == 2 || row == 5 ? 4 : row == 6 ? 8 : 0;
-        case '[': return row == 0 || row == 6 ? 14 : 8;
-        case ']': return row == 0 || row == 6 ? 14 : 2;
-        case '(': return row == 0 || row == 6 ? 2 : row == 1 || row == 5 ? 4 : 8;
-        case ')': return row == 0 || row == 6 ? 8 : row == 1 || row == 5 ? 4 : 2;
-        case '=': return row == 2 || row == 4 ? 31 : 0;
-        case '%': return row == 0 || row == 1 ? 25 : row == 5 || row == 6 ? 19 : (uint8_t)(1u << (row - 1));
-        case '>': return row < 4 ? (uint8_t)(1u << (4 - row)) : (uint8_t)(1u << (row - 2));
-        case '<': return row < 4 ? (uint8_t)(1u << row) : (uint8_t)(1u << (6 - row));
-        case '!': return row < 4 || row == 6 ? 4 : 0;
-        case '?': { static const uint8_t question[7] = {14,17,1,2,4,0,4}; return question[row]; }
-        case ',': return row == 5 ? 4 : row == 6 ? 8 : 0;
-        case '\'': return row < 2 ? 4 : 0;
-        case '"': return row < 2 ? 10 : 0;
-        case '`': return row == 0 ? 8 : row == 1 ? 4 : 0;
-        case '\\': return (uint8_t)(1u << (4 - row * 4 / 6));
-        case '|': return 4;
-        case '+': return row == 3 ? 31 : row > 0 && row < 6 ? 4 : 0;
-        case '#': return row == 2 || row == 4 ? 31 : 10;
-        case '^': return row == 0 ? 4 : row == 1 ? 10 : 0;
-        case '~': return row == 2 ? 9 : row == 3 ? 22 : 0;
-        case '*': return row == 2 || row == 4 ? 10 : row == 3 ? 4 : 0;
-        case '{': return row == 0 || row == 6 ? 6 : row == 3 ? 8 : 4;
-        case '}': return row == 0 || row == 6 ? 12 : row == 3 ? 2 : 4;
-        case '$': { static const uint8_t dollar[7] = {4,15,20,14,5,30,4}; return dollar[row]; }
-        case '@': { static const uint8_t at[7] = {14,17,23,21,23,16,14}; return at[row]; }
-        case '&': { static const uint8_t amp[7] = {12,18,20,8,21,18,13}; return amp[row]; }
-        default: {
-            static const uint8_t unknown[7] = {14,17,1,2,4,0,4};
-            return unknown[row];
-        }
-    }
-}
-
-static uint8_t glyph_row(uint32_t c,unsigned int row) {
-    if(c<128) return ascii_row(c,row);
-    if(c==0xe7 || c==0xc7) return row<7 ? ascii_row(c==0xe7 ? 'c':'C',row):row==7 ? 4:8;
-    uint32_t base=0,accent=0;
-    static const struct { uint32_t first; const char *bases; const char *marks; } forms[]={
-        {0xc0,"AAAAAA","`'^~\"o"},{0xc8,"EEEE","`'^\""},{0xcc,"IIII","`'^\""},
-        {0xd1,"N","~"},{0xd2,"OOOOO","`'^~\""},{0xd9,"UUUU","`'^\""},{0xdd,"Y","'"},
-        {0xe0,"aaaaaa","`'^~\"o"},{0xe8,"eeee","`'^\""},{0xec,"iiii","`'^\""},
-        {0xf1,"n","~"},{0xf2,"ooooo","`'^~\""},{0xf9,"uuuu","`'^\""},{0xfd,"y","'"},
-        {0xff,"y","\""},{0x178,"Y","\""},
-    };
-    for(unsigned int i=0;i<sizeof forms/sizeof *forms;++i)
-        for(unsigned int j=0;forms[i].bases[j];++j) if(c==forms[i].first+j) { base=(unsigned char)forms[i].bases[j]; accent=(unsigned char)forms[i].marks[j]; }
-    if(base) {
-        if(row>=2) return ascii_row(base,row-2);
-        if(accent=='\'') return row ? 4:2;
-        if(accent=='`') return row ? 4:8;
-        if(accent=='^') return row ? 10:4;
-        if(accent=='~') return row ? 22:9;
-        if(accent=='"') return row ? 0:10;
-        return row ? 10:4;
-    }
-    if(c==0xb4) return row==0 ? 2:row==1 ? 4:0;
-    if(c==0xa8) return row==0 ? 10:0;
-    if(c==0xaa || c==0xba) return row<5 ? ascii_row(c==0xaa ? 'a':'o',row+2):row==6 ? 14:0;
-    if(c==0xb0) return row==0 || row==2 ? 6:row==1 ? 9:0;
-    if(c==0xb9) return row<4 ? 4:0;
-    if(c==0xb2 || c==0xb3) { static const uint8_t super[2][5]={{14,1,6,8,15},{14,1,6,1,14}}; return row<5 ? super[c-0xb2][row]:0; }
-    if(c==0xac) return row==3 ? 31:row==4 || row==5 ? 1:0;
-    if(c==0xa0) return 0;
-    if(c==0xa3) { static const uint8_t pound[7]={6,9,8,28,8,8,31}; return row<7 ? pound[row]:0; }
-    if(c==0xa2) return row<7 ? ascii_row('c',row)|(row>1 ? 4:0):0;
-    if(c==0xa7) { static const uint8_t section[9]={14,16,12,18,9,6,1,14,0}; return section[row]; }
-    if(c==0x20ac) { static const uint8_t euro[7]={7,8,30,8,30,8,7}; return row<7 ? euro[row]:0; }
-    /* Valid Unicode without a bitmap has one visible replacement cell. */
-    return row==0 || row==8 ? 31:17;
-}
-
 static void newline(void) {
     cursor_x = MARGIN;
     cursor_y += CELL_HEIGHT;
@@ -223,10 +104,11 @@ static void newline(void) {
 }
 
 static void cell(uint64_t x_position, uint64_t y_position, uint32_t c) {
+    const uint8_t *bitmap=font_bitmap(c);
     for (unsigned int y = 0; y < CELL_HEIGHT; ++y) {
-        uint8_t bits = glyph_row(c, y / SCALE);
+        uint8_t bits = bitmap[y];
         for (unsigned int x = 0; x < CELL_WIDTH; ++x) {
-            bool set = x < 5 * SCALE && (bits & (1u << (4 - x / SCALE)));
+            bool set = bits & (0x80u >> x);
             pixel(x_position + x, y_position + y, set ? foreground : background);
         }
     }
@@ -263,8 +145,8 @@ static void console_input_unlocked(const char *prompt, const char *line, unsigne
     caret_character=' ';
     if(available && cursor<line_bytes) { caret_character=0xfffd; (void)utf8_decode(line+cursor,line_bytes-cursor,&caret_character); }
     input_caret = true;
-    for (unsigned int y = 15; y < 17; ++y)
-        for (unsigned int x = 0; x < 5 * SCALE; ++x)
+    for (unsigned int y = CELL_HEIGHT-2; y < CELL_HEIGHT; ++y)
+        for (unsigned int x = 0; x < CELL_WIDTH; ++x)
             pixel(MARGIN + caret * CELL_WIDTH + x, cursor_y + y, foreground);
     cursor_x = MARGIN + caret * CELL_WIDTH;
 }
@@ -317,6 +199,10 @@ bool console_info(struct console_info *out) {
 }
 void console_clear(void) {
     uint64_t flags = irq_save(); console_clear_unlocked(); irq_restore(flags);
+}
+size_t console_columns(void) {
+    uint64_t flags=irq_save(); size_t columns=screen ? (screen->width-2*MARGIN)/CELL_WIDTH:80;
+    irq_restore(flags); return columns;
 }
 void console_input(const char *prompt, const char *line, unsigned int cursor) {
     uint64_t flags = irq_save(); console_input_unlocked(prompt, line, cursor); irq_restore(flags);

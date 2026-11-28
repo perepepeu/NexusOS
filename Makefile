@@ -12,6 +12,11 @@ KERNEL_OBJECTS += build/kernel/process_core.o build/kernel/process.o build/kerne
 KERNEL_OBJECTS += build/kernel/runtime.o
 KERNEL_OBJECTS += build/kernel/keyboard_scan.o build/kernel/keyboard_layout.o
 KERNEL_OBJECTS += build/kernel/utf8.o build/kernel/keyboard_text.o
+KERNEL_OBJECTS += build/kernel/font.o
+
+build/include/terminus_font.inc: fonts/terminus/ter-u16n.bdf scripts/gen-font.py
+	python3 scripts/gen-font.py $< $@
+build/kernel/font.o: build/include/terminus_font.inc
 KERNEL_OBJECTS += build/kernel/resource_core.o build/kernel/process_resources.o
 KERNEL_OBJECTS += build/kernel/address_space_core.o build/kernel/address_space.o
 KERNEL_OBJECTS += build/kernel/user_mode.o
@@ -368,9 +373,9 @@ check-storage: iso check-block-unit check-ata-unit
 	python3 scripts/check-storage.py
 
 .PHONY: check-console-unit
-check-console-unit:
+check-console-unit: build/include/terminus_font.inc
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Itests/host -Ikernel/include tests/console_test.c kernel/console.c kernel/utf8.c -o build/tests/console
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Itests/host -Ikernel/include -Ibuild/include tests/console_test.c kernel/console.c kernel/utf8.c kernel/font.c -o build/tests/console
 	build/tests/console
 
 .PHONY: check-basics check-soak

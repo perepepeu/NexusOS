@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <font.h>
 int main(void) {
     const size_t width=97,height=91,pitch=width*4+28,bytes=pitch*height;
     unsigned char *memory=malloc(bytes+64); assert(memory);
@@ -17,6 +18,11 @@ int main(void) {
     struct console_info info;
     assert(console_info(&info) && info.width==width && info.height==height && info.pitch==pitch && info.bpp==32 && info.rs==16);
     assert(!console_info(0));
+    assert(console_columns()==(width-48)/8);
+    assert(FONT_WIDTH==8 && FONT_HEIGHT==16 && font_glyph_count()==1356);
+    for(unsigned int c='A';c<='Z';++c) assert(memcmp(font_bitmap(c),font_bitmap(c+32),FONT_HEIGHT));
+    assert(memcmp(font_bitmap('c'),font_bitmap(0xe7),FONT_HEIGHT));
+    assert(memcmp(font_bitmap(0xe7),font_bitmap(0xc7),FONT_HEIGHT));
     unsigned char *snapshot=malloc(bytes); assert(snapshot);
     console_write_n("\xc3",1); /* Prefix held across writes. */
     for(size_t y=0;y<height;++y) for(size_t x=0;x<width;++x)
@@ -25,10 +31,13 @@ int main(void) {
     console_clear(); console_write("\xc3\xa7"); assert(!memcmp(snapshot,memory+32,bytes));
     console_clear(); console_write("c"); assert(memcmp(snapshot,memory+32,bytes));
     console_clear(); console_input("","\xc3\xa7" "a",2);
-    assert(*(uint32_t *)(memory+32+39*pitch+36*4)==0xdcebf5); /* One cell, not two UTF-8 bytes. */
-    assert(*(uint32_t *)(memory+32+39*pitch+48*4)==0x101820);
+    assert(*(uint32_t *)(memory+32+38*pitch+32*4)==0xdcebf5); /* One 8x16 cell, not two UTF-8 bytes. */
+    assert(*(uint32_t *)(memory+32+38*pitch+40*4)==0x101820);
     console_clear(); console_write_n("\xc3X",2); /* Malformed prefix does not swallow ASCII. */
-    assert(*(uint32_t *)(memory+32+24*pitch+36*4)!=0x101820);
+    bool ink=false;
+    for(size_t y=24;y<24+FONT_HEIGHT;++y) for(size_t x=24+FONT_WIDTH;x<24+2*FONT_WIDTH;++x)
+        if(*(uint32_t *)(memory+32+y*pitch+x*4)!=0x101820) ink=true;
+    assert(ink);
     free(snapshot);
     for(unsigned int i=0;i<200;++i) { console_write("NexusOS: rolagem e limites\n"); console_input("nexus> ","abcdefghijklmnopqrstuv",UINT32_MAX); }
     console_input("nexus:/tmp/diretorio/profundo/mais/um/nivel> ","editar",3);
@@ -44,5 +53,6 @@ int main(void) {
     fb.height=height; fb.address=memory+33; assert(!console_init(&response) && !console_info(&info));
     fb.address=(void *)(uintptr_t)(UINTPTR_MAX-16); assert(!console_init(&response));
     assert(!console_init(0)); free(memory);
+    assert(console_columns()==80);
     puts("OK: framebuffer, RGB/BGR, pitch com padding, rolagem, cursores, guardas e metadados invalidos.");
 }
