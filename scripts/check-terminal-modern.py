@@ -14,6 +14,8 @@ for mode in (("bios",) if args.quick else ("bios","uefi")):
             t.wait(lambda:t.prompt.search(t.log.read_bytes()[start:]) is not None,expected)
             assert expected.encode() in t.clean(start),t.clean(start)
         t.text("vers");t.chord("tab");finish("NexusOS "+Path("VERSION").read_text().strip())
+        t.command("color eeddcc 102030","OK:");start=len(t.log.read_bytes());t.command("config reset","OK:")
+        assert b"\x1b[38;2;220;235;245m" in t.log.read_bytes()[start:] and b"\x1b[48;2;16;24;32m" in t.log.read_bytes()[start:],"reset did not restore the serial palette"
         t.command('mkdir "/tmp/completion space"',"OK:")
         t.command('write "/tmp/completion space/my note" "completion-ok"',"OK:")
         t.text("cat '/tmp/completion s");t.chord("tab");t.text("my");t.chord("tab");finish("completion-ok")

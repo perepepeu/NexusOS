@@ -101,7 +101,7 @@ void ui_command(const struct shell_words *w) {
         enum vfs_error result=VFS_INVALID;
         if(shell_equal(arg,"save"))result=settings_save(w->argc>2 ? w->argv[2]:0);
         else if(shell_equal(arg,"load") && w->argc==3)result=settings_load(w->argv[2]);
-        else if(shell_equal(arg,"reset") && w->argc==2){settings_reset();changed();ui_success(msg(M_SETTINGS_RESET));return;}
+        else if(shell_equal(arg,"reset") && w->argc==2){settings_reset();ui_apply_serial_colors();changed();ui_success(msg(M_SETTINGS_RESET));return;}
         if(result){ui_error(ui_vfs_error(result));ui_usage(shell_find(name));return;}
         ui_apply_serial_colors();ui_success(msg(shell_equal(arg,"load") ? M_SETTINGS_LOADED:M_SETTINGS_SAVED));
     }
