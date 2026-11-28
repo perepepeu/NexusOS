@@ -500,7 +500,7 @@ def boot(mode, scenario, image, firmware, ram_mib=256):
                      f"NexusOS {Path('VERSION').read_text().strip()} (x86_64)".encode(),
                      b"Arquitetura: x86_64", b"Timer: PIT 100 Hz",
                      b"\r\nola nexus\r\n", b"\r\nlimpo\r\n", b"\r\ndraft\r\n",
-                     b"Comando desconhecido: naoexiste.", b"Comando desconhecido: extra.",
+                     b"Comando desconhecido: naoexiste.", b"Comando desconhecido: extra\r\n",
                      b"\r\nmantido\r\n", b"^C"]
         if (text.count(b"\r\nabc\r\n") != 3 or b"\r\ncancelado\r\n" in text
                 or b"\r\nerrado\r\n" in text or not re.search(rb"Uptime: \d+\.\d{2}s", text)
