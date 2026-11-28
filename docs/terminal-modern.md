@@ -52,6 +52,31 @@ atual. `clear` e `scroll clear` descartam o histórico visual, preservando o dir
 
 ## Persistência em FAT32
 
+`make run` inicia sem disco de dados. Para experimentar a persistência em uma
+imagem nova, execute no WSL, a partir da pasta do projeto (requer `dosfstools`):
+
+```sh
+make iso
+python3 - <<'PY'
+from pathlib import Path
+import subprocess
+disk = Path("build/preferences-demo.raw")
+with disk.open("xb") as image:
+    image.truncate(64 * 1024 * 1024)
+subprocess.run(["mkfs.fat", "-F", "32", str(disk)], check=True)
+PY
+qemu-system-x86_64 -machine q35 -accel tcg -m 256M -boot d -net none \
+  -cdrom build/nexusos.iso -display gtk -serial mon:stdio \
+  -device piix3-ide,id=storageide \
+  -drive file=build/preferences-demo.raw,if=none,id=settings,format=raw \
+  -device ide-hd,drive=settings,bus=storageide.0,unit=0
+```
+
+O script recusa sobrescrever uma imagem existente. Nas próximas inicializações,
+execute apenas o comando QEMU, conservando o mesmo `.raw`. Para testar uma fonte,
+copie um arquivo PSF2 para a imagem enquanto o QEMU estiver fechado, por exemplo
+`mcopy -i build/preferences-demo.raw /caminho/fonte.psf ::/TERM.PSF`.
+
 O primeiro salvamento exige um FAT32 existente, consistente e montado para escrita:
 
 ```text
