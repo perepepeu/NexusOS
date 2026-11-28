@@ -34,6 +34,7 @@ enum vfs_error vfs_stat_path(const char *p,struct vfs_stat *out) { CALL(vfs_core
 enum vfs_error vfs_mkdir(const char *p) { CALL(vfs_core_mkdir(&state,process_current_pid(),p)); }
 enum vfs_error vfs_chdir(const char *p) { CALL(vfs_core_chdir(&state,process_current_pid(),p)); }
 enum vfs_error vfs_getcwd(char *p,size_t n) { CALL(vfs_core_getcwd(&state,process_current_pid(),p,n)); }
+enum vfs_error vfs_realpath(const char *p,char *out,size_t n) { CALL(vfs_core_realpath(&state,process_current_pid(),p,out,n)); }
 enum vfs_error vfs_mount(const char *p,struct vfs_volume *v) { CALL(vfs_core_mount(&state,process_current_pid(),p,v)); }
 enum vfs_error vfs_unmount(const char *p) { CALL(vfs_core_unmount(&state,process_current_pid(),p)); }
 enum vfs_error vfs_truncate(const char *p,uint64_t n) { CALL(vfs_core_truncate(&state,process_current_pid(),p,n)); }

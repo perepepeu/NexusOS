@@ -65,6 +65,7 @@ enum vfs_error vfs_stat_path(const char *,struct vfs_stat *);
 enum vfs_error vfs_mkdir(const char *);
 enum vfs_error vfs_chdir(const char *);
 enum vfs_error vfs_getcwd(char *,size_t);
+enum vfs_error vfs_realpath(const char *,char *,size_t);
 enum vfs_error vfs_mount(const char *,struct vfs_volume *);
 enum vfs_error vfs_unmount(const char *);
 enum vfs_error vfs_truncate(const char *,uint64_t);
@@ -82,5 +83,5 @@ void vfs_get_stats(struct vfs_stats *);
 void vfs_process_reap(uint64_t);
 const char *vfs_error_name(enum vfs_error);
 void vfs_selftest(void);
-bool vfs_terminal_command(const char *,const char *);
+bool vfs_terminal_command(unsigned int,char *const *);
 #endif

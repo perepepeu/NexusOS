@@ -18,6 +18,16 @@ KERNEL_OBJECTS += build/kernel/terminal_view.o
 KERNEL_OBJECTS += build/kernel/shell.o build/kernel/i18n.o
 KERNEL_OBJECTS += build/kernel/grapheme.o
 KERNEL_OBJECTS += build/kernel/psf2.o build/kernel/renderer.o
+KERNEL_OBJECTS += build/kernel/settings_core.o
+KERNEL_OBJECTS += build/kernel/font_file.o
+KERNEL_OBJECTS += build/kernel/settings_runtime.o
+KERNEL_OBJECTS += build/kernel/ui.o
+
+.PHONY: check-settings-unit
+check-settings-unit: build/include/messages.h build/include/unicode.inc
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ibuild/include tests/settings_test.c kernel/settings_core.c kernel/table_format.c kernel/grapheme.c kernel/utf8.c -o build/tests/settings
+	build/tests/settings
 
 .PHONY: check-renderer-unit
 check-renderer-unit: build/include/terminus_font.inc build/include/unicode.inc
@@ -328,15 +338,15 @@ check-monitor-unit:
 	build/tests/monitor
 
 .PHONY: check-table-unit
-check-table-unit:
+check-table-unit: build/include/unicode.inc
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/table_test.c kernel/table_format.c kernel/utf8.c -o build/tests/table
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ibuild/include tests/table_test.c kernel/table_format.c kernel/grapheme.c kernel/utf8.c -o build/tests/table
 	build/tests/table
 
 .PHONY: check-terminal-view-unit
-check-terminal-view-unit:
+check-terminal-view-unit: build/include/unicode.inc
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/terminal_view_test.c kernel/terminal_view.c kernel/utf8.c -o build/tests/terminal-view
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ibuild/include tests/terminal_view_test.c kernel/terminal_view.c kernel/grapheme.c kernel/utf8.c -o build/tests/terminal-view
 	build/tests/terminal-view
 
 .PHONY: check-terminal-ui
@@ -420,9 +430,9 @@ check-storage: iso check-block-unit check-ata-unit
 	python3 scripts/check-storage.py
 
 .PHONY: check-console-unit
-check-console-unit: build/include/terminus_font.inc
+check-console-unit: build/include/terminus_font.inc build/include/unicode.inc
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Itests/host -Ikernel/include -Ibuild/include tests/console_test.c kernel/console.c kernel/utf8.c kernel/font.c kernel/terminal_view.c -o build/tests/console
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Itests/host -Ikernel/include -Ibuild/include tests/console_test.c kernel/console.c kernel/utf8.c kernel/font.c kernel/psf2.c kernel/renderer.c kernel/grapheme.c kernel/terminal_view.c -o build/tests/console
 	build/tests/console
 
 .PHONY: check-basics check-soak

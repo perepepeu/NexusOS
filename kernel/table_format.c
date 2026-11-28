@@ -1,6 +1,7 @@
 #include <table.h>
 #include <utf8.h>
 #include <runtime.h>
+#include <grapheme.h>
 void text_u64(char out[21],uint64_t value) {
     char reverse[20]; size_t n=0;
     do { reverse[n++]=(char)('0'+value%10); value/=10; } while(value);
@@ -24,13 +25,13 @@ void table_init(struct text_table *t,const struct table_column *columns,size_t c
     t->count=count;
     for(size_t i=0;i<count;++i) {
         t->columns[i]=columns[i]; if(!t->columns[i].heading) t->columns[i].heading="";
-        size_t width=utf8_columns(t->columns[i].heading,strlen(t->columns[i].heading));
+        size_t width=grapheme_columns(t->columns[i].heading,strlen(t->columns[i].heading));
         if(t->columns[i].width<width) t->columns[i].width=width;
     }
 }
 void table_measure(struct text_table *t,size_t col,const char *value) {
     if(col>=t->count || !value) return;
-    size_t n=utf8_columns(value,strlen(value)); if(t->columns[col].width<n) t->columns[col].width=n;
+    size_t n=grapheme_columns(value,strlen(value)); if(t->columns[col].width<n) t->columns[col].width=n;
 }
 void table_fit(struct text_table *t,size_t columns,size_t flexible) {
     if(!t->count || flexible>=t->count) return;
@@ -39,7 +40,7 @@ void table_fit(struct text_table *t,size_t columns,size_t flexible) {
         if(t->columns[i].width>SIZE_MAX-occupied) return;
         occupied+=t->columns[i].width;
     }
-    size_t minimum=utf8_columns(t->columns[flexible].heading,strlen(t->columns[flexible].heading));
+    size_t minimum=grapheme_columns(t->columns[flexible].heading,strlen(t->columns[flexible].heading));
     size_t room=columns>occupied ? columns-occupied:minimum;
     if(room<minimum) room=minimum;
     if(t->columns[flexible].width>room) t->columns[flexible].width=room;
@@ -54,7 +55,7 @@ size_t table_format(const struct text_table *t,const char *const *cells,char *ou
     out[0]=0; if(!t || !cells || !t->count || t->count>TABLE_COLUMNS) return 0;
     size_t used=0;
     for(size_t col=0;col<t->count;++col) {
-        const char *value=cells[col] ? cells[col]:""; size_t bytes=strlen(value),length=utf8_columns(value,bytes),width=t->columns[col].width;
+        const char *value=cells[col] ? cells[col]:""; size_t bytes=strlen(value),length=grapheme_columns(value,bytes),width=t->columns[col].width;
         bool clipped=length>width;
         size_t visible=clipped ? width:length,padding=width-visible;
         if(t->columns[col].right) for(size_t i=0;i<padding;++i) if(!append(out,capacity,&used," ",1)) goto fail;
@@ -62,11 +63,14 @@ size_t table_format(const struct text_table *t,const char *const *cells,char *ou
         for(size_t i=0;i<visible;++i) {
             if(clipped && i+1==visible) { if(!append(out,capacity,&used,"\xe2\x80\xa6",3)) goto fail; }
             else {
-                uint32_t c=0xfffd; size_t n=utf8_decode(value+at,bytes-at,&c); if(!n) n=1;
-                if(c<32 || c==127) c='?';
-                char encoded[4]; size_t count=utf8_encode(c,encoded);
-                if(!append(out,capacity,&used,encoded,count)) goto fail;
-                at+=n;
+                size_t end=grapheme_next(value,bytes,at);
+                while(at<end) {
+                    uint32_t c=0xfffd; size_t n=utf8_decode(value+at,end-at,&c); if(!n) n=1;
+                    if(c<32 || c==127) c='?';
+                    char encoded[4]; size_t count=utf8_encode(c,encoded);
+                    if(!append(out,capacity,&used,encoded,count)) goto fail;
+                    at+=n;
+                }
             }
         }
         if(!t->columns[col].right && col+1<t->count) for(size_t i=0;i<padding;++i) if(!append(out,capacity,&used," ",1)) goto fail;

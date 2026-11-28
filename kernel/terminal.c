@@ -23,6 +23,9 @@
 #include <utf8.h>
 #include <table.h>
 #include <terminal_view.h>
+#include <grapheme.h>
+#include <ui.h>
+#include <settings.h>
 
 enum { LINE_SIZE = 128, HISTORY_SIZE = 8 };
 static char prompt[VFS_PATH_MAX + 9];
@@ -146,7 +149,7 @@ static bool equal(const char *left, const char *right) {
 
 static void redraw(const char *line, unsigned int cursor) {
     size_t columns=console_columns(); if(columns>80) columns=80;
-    struct terminal_window window=terminal_line_window(line,cursor,columns,utf8_columns(prompt,length(prompt)));
+    struct terminal_window window=terminal_line_window(line,cursor,columns,grapheme_columns(prompt,length(prompt)));
     uint64_t flags = irq_save();
     console_input(prompt, line, cursor);
     serial_write("\r\x1b[2K"); serial_write(prompt); serial_write_n(line+window.start,window.end-window.start);
@@ -276,32 +279,34 @@ static void program_summary(void) {
 }
 
 static void command(char *line, const char *bootloader, const char *boot_version) {
-    char *name = line;
-    while (*name == ' ' || *name == '\t') ++name;
-    if (!*name) return;
+    char *first=line;while(*first==' ' || *first=='\t')++first;if(!*first)return;
     save_history(line);
-    char *args = name;
-    while (*args && *args != ' ' && *args != '\t') ++args;
-    if (*args) *args++ = 0;
-    while (*args == ' ' || *args == '\t') ++args;
-    if (equal(name, "echo")) { put(args); put("\n"); return; }
-    if(equal(name,"keymap")) {
-        if(!*args) {
-            put("Layout atual: "); put(keyboard_layout_name(keyboard_get_layout()));
-            put("\nDisponiveis: us, abnt2. Use keymap us ou keymap abnt2.\n"); return;
-        }
-        if(equal(args,"us")) keyboard_set_layout(KEYBOARD_US);
-        else if(equal(args,"abnt2")) keyboard_set_layout(KEYBOARD_ABNT2);
-        else { put("Uso: keymap us|abnt2\n"); return; }
-        put("Layout selecionado: "); put(keyboard_layout_name(keyboard_get_layout())); put("\n"); return;
+    struct shell_words words;
+    if(shell_parse(line,&words)!=SHELL_PARSE_OK){ui_error(msg(M_PARSE_ERROR));return;}
+    if(!words.argc)return;
+    const struct shell_command *entry=shell_find(words.argv[0]);
+    if(!entry){put(msg(M_STATUS_ERROR));put(msg(M_UNKNOWN_COMMAND));put(words.argv[0]);put(". Digite help.\n");return;}
+    words.argv[0]=(char *)entry->name;const char *name=entry->name;
+    bool help=shell_help_requested(&words);
+    if(help || equal(name,"help")) {
+        if(!help && words.argc>2){ui_usage(entry);return;}
+        const struct shell_command *selected=help ? entry:words.argc>1 ? shell_find(words.argv[1]):0;
+        if(!help && words.argc>1 && !selected){put(msg(M_UNKNOWN_COMMAND));put(words.argv[1]);put("\n");return;}
+        ui_help(selected);return;
     }
-    if (fat32_terminal_command(name,args) || vfs_terminal_command(name,args)) return;
+    if(words.argc-1<entry->min || words.argc-1>entry->max) {
+        put(msg(M_STATUS_ERROR));
+        if(entry->max==0){put("Uso: ");put(name);put(" (sem argumentos).\n");}
+        else if(equal(name,"run"))put("Uso: run NOME (um programa).\n");
+        else ui_usage(entry);
+        return;
+    }
+    if(entry->group==SHELL_UI){ui_command(&words);return;}
+    if(entry->group==SHELL_VFS){(void)vfs_terminal_command(words.argc,words.argv);return;}
+    if(entry->group==SHELL_FAT){(void)fat32_terminal_command(words.argc,words.argv);return;}
+    const char *args=words.argc>1 ? words.argv[1]:"";
+    if(equal(name,"echo")){char text[SHELL_LINE];if(shell_join(&words,1,text,sizeof text)){put(text);put("\n");}return;}
     if (equal(name, "run")) {
-        char *end = args;
-        while (*end && *end != ' ' && *end != '\t') ++end;
-        char *tail = end; while (*tail == ' ' || *tail == '\t') ++tail;
-        if (end == args || *tail) { put("Uso: run NOME (um programa).\n"); return; }
-        *end = 0;
         const struct boot_program *program = programs_find(args);
         enum elf64_result error; enum vfs_error io=VFS_OK;
         uint64_t pid = program ? process_create_elf(program->name, program->image, program->bytes, &error):process_create_elf_file(args,&error,&io);
@@ -328,33 +333,7 @@ static void command(char *line, const char *bootloader, const char *boot_version
         }
         return;
     }
-    bool known = equal(name, "help") || equal(name, "clear") || equal(name, "version")
-        || equal(name, "uptime") || equal(name, "sysinfo") || equal(name, "history")
-        || equal(name, "reboot") || equal(name, "shutdown")
-        || equal(name, "memory") || equal(name, "meminfo") || equal(name, "memtest")
-        || equal(name, "memmap") || equal(name, "pmm") || equal(name, "vmm") || equal(name, "heap")
-        || equal(name, "ps") || equal(name, "threads") || equal(name, "spawn") || equal(name, "spawnuser") || equal(name, "sched") || equal(name, "sysdemo")
-        || equal(name, "programs") || equal(name, "elfdemo") || equal(name, "top") || equal(name, "disks");
-    if (!known) { put("Comando desconhecido: "); put(name); put(". Digite help.\n"); return; }
-    if (*args) { put("Uso: "); put(name); put(" (sem argumentos).\n"); return; }
-    if (equal(name, "help")) {
-        put("Comandos: help clear echo version uptime sysinfo history\n");
-        put("Energia: reboot shutdown\n");
-        put("Armazenamento: disks\n");
-        put("FAT32 leitura: mountfat DISCO DIRETORIO [LBA SETORES], fatinfo\n");
-        put("FAT32 escrita: mountfatrw DISCO DIRETORIO [LBA SETORES]\n");
-        put("Arquivos: pwd cd ls mkdir cat write append mount umount vfsinfo\n");
-        put("Alterar arquivos: mv rm rmdir truncate sync\n");
-        put("Ferramentas: touch cp df; run NOME ou run CAMINHO_ELF\n");
-        put("Teclado: keymap [us|abnt2] (layout e acentos UTF-8)\n");
-        put("Memoria: memory meminfo memmap pmm vmm heap memtest\n");
-        put("Processos: ps threads spawn spawnuser kill PID wait PID sched\n");
-        put("Usuario: sysdemo (programa interativo de syscalls em Ring 3)\n");
-        put("ELF64: programs run NOME elfdemo\n");
-        put("Diagnostico: top (amostra de CPU por 1 segundo)\n");
-        put("Edicao: setas, Home/End, Delete, Backspace, historico Up/Down.\n");
-        put("Ctrl+C cancela, Ctrl+U apaga a linha, Ctrl+L limpa a tela.\n");
-    } else if (equal(name, "ps")) process_summary();
+    if (equal(name, "ps")) process_summary();
     else if (equal(name, "top")) top_summary();
     else if (equal(name, "programs")) program_summary();
     else if (equal(name, "elfdemo")) {
@@ -424,6 +403,7 @@ __attribute__((noreturn)) void terminal_run(const char *bootloader, const char *
     char line[LINE_SIZE] = {0}, draft[LINE_SIZE] = {0};
     unsigned int used = 0, cursor = 0, navigation = 0, dropped = keyboard_dropped();
     bool limit_warned = false;
+    settings_boot();
     log_info("terminal", "Terminal pronto. Digite help.");
     keyboard_cancel_composition();
     refresh_prompt();
@@ -437,9 +417,12 @@ __attribute__((noreturn)) void terminal_run(const char *bootloader, const char *
             redraw(line, cursor);
         }
         if (!event.pressed || (event.modifiers & KEY_ALT)) continue;
+        if((event.modifiers&KEY_SHIFT) && (event.keycode==0x149 || event.keycode==0x151)){ui_scroll(event.keycode==0x149 ? 12:-12);continue;}
+        console_scrollback_end();
         if (event.modifiers & KEY_CTRL) {
             if (event.keycode == 0x2e) {
                 keyboard_cancel_composition();
+                console_commit_input(prompt,line);
                 put("^C\n"); used = cursor = 0; line[0] = 0; navigation = history_count;
             } else if (event.keycode == 0x16) {
                 keyboard_cancel_composition();
@@ -460,21 +443,22 @@ __attribute__((noreturn)) void terminal_run(const char *bootloader, const char *
                 copy(line, navigation == history_count ? draft : history[history_slot(navigation)]);
             }
             used = cursor = length(line); limit_warned = false;
-        } else if (event.keycode == 0x14b) { cursor=(unsigned int)utf8_prev(line,cursor); }
-        else if (event.keycode == 0x14d) { cursor=(unsigned int)utf8_next(line,used,cursor); }
+        } else if (event.keycode == 0x14b) { cursor=(unsigned int)grapheme_prev(line,cursor); }
+        else if (event.keycode == 0x14d) { cursor=(unsigned int)grapheme_next(line,used,cursor); }
         else if (event.keycode == 0x147) cursor = 0;
         else if (event.keycode == 0x14f) cursor = used;
         else if (event.character == '\n') {
+            console_commit_input(prompt,line);
             put("\n"); command(line, bootloader, boot_version);
             refresh_prompt();
             used = cursor = 0; line[0] = 0; navigation = history_count; limit_warned = false;
         } else if (event.character == '\b' || event.keycode == 0x153) {
             if (event.character == '\b' && cursor) {
-                unsigned int previous=(unsigned int)utf8_prev(line,cursor),bytes=cursor-previous;
+                unsigned int previous=(unsigned int)grapheme_prev(line,cursor),bytes=cursor-previous;
                 for(unsigned int i=previous;i+bytes<=used;++i) line[i]=line[i+bytes];
                 cursor=previous; used-=bytes;
             } else if (event.keycode == 0x153 && cursor < used) {
-                unsigned int bytes=(unsigned int)utf8_next(line,used,cursor)-cursor;
+                unsigned int bytes=(unsigned int)grapheme_next(line,used,cursor)-cursor;
                 for(unsigned int i=cursor;i+bytes<=used;++i) line[i]=line[i+bytes];
                 used-=bytes;
             }

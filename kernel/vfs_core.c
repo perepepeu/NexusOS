@@ -207,6 +207,10 @@ enum vfs_error vfs_core_getcwd(struct vfs *v,uint64_t pid,char *out,size_t bytes
     struct vfs_session *s=session(v,pid,true); if(!s) return VFS_NO_SPACE;
     return format_location(v,s->cwd,out,bytes);
 }
+enum vfs_error vfs_core_realpath(struct vfs *v,uint64_t pid,const char *path,char *out,size_t bytes) {
+    struct vfs_session *s=session(v,pid,true);if(!s)return VFS_NO_SPACE;
+    struct vfs_location p;enum vfs_error e=resolve(v,s,path,&p);return e ? e:format_location(v,p,out,bytes);
+}
 enum vfs_error vfs_core_mount(struct vfs *v,uint64_t pid,const char *path,struct vfs_volume *volume) {
     if(!valid_volume(volume)) return VFS_INVALID;
     struct vfs_session *s=session(v,pid,true); if(!s) return VFS_NO_SPACE;

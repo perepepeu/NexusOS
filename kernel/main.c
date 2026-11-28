@@ -20,6 +20,7 @@
 #include <bootfs.h>
 #include <fat32.h>
 #include <utf8.h>
+#include <grapheme.h>
 
 volatile uint64_t boot_bss_probe[8];
 volatile uint64_t boot_data_probe = 0x4e455855534f5321ull;
@@ -109,7 +110,7 @@ __attribute__((noreturn)) static void keyboard_loop(bool trace) {
             echo("teclado> ");
         } else if (c == '\b') {
             if (length) {
-                length=(unsigned int)utf8_prev(line,length);
+                length=(unsigned int)grapheme_prev(line,length);
                 console_write("\b");
                 serial_write("\b \b");
             }

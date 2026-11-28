@@ -31,6 +31,7 @@ enum vfs_error vfs_core_stat(struct vfs *,uint64_t,const char *,struct vfs_stat 
 enum vfs_error vfs_core_mkdir(struct vfs *,uint64_t,const char *);
 enum vfs_error vfs_core_chdir(struct vfs *,uint64_t,const char *);
 enum vfs_error vfs_core_getcwd(struct vfs *,uint64_t,char *,size_t);
+enum vfs_error vfs_core_realpath(struct vfs *,uint64_t,const char *,char *,size_t);
 enum vfs_error vfs_core_mount(struct vfs *,uint64_t,const char *,struct vfs_volume *);
 enum vfs_error vfs_core_unmount(struct vfs *,uint64_t,const char *);
 enum vfs_error vfs_core_truncate(struct vfs *,uint64_t,const char *,uint64_t);

@@ -6,6 +6,15 @@
 #include <io.h>
 #include <fat32_internal.h>
 static struct fat32 volumes[2];
+bool fat32_runtime_range(const struct block_device *device,bool writable,uint64_t *start,uint64_t *length) {
+    for(unsigned int i=0;i<2;++i) {
+        bool mounted=false;
+        if(!vfs_volume_mounted(&volumes[i].volume,&mounted) && mounted && volumes[i].volume.device==device && (!writable || volumes[i].writable)) {
+            *start=volumes[i].geometry.start;*length=volumes[i].geometry.length;return true;
+        }
+    }
+    return false;
+}
 enum vfs_error fat32_mount_runtime(const struct block_device *d,const char *path,uint64_t start,uint64_t length,
     bool writable,struct fat32 **selected,enum fat32_error *detail) {
     *selected=0; *detail=FAT32_OK;
@@ -53,9 +62,10 @@ static bool number(const char *text,uint64_t *out) {
     }
     *out=n; return true;
 }
-bool fat32_terminal_command(const char *name,const char *args) {
+bool fat32_terminal_command(unsigned int argc,char *const *argv) {
+    if(!argc)return false;
+    const char *name=argv[0];
     if(!strcmp(name,"fatinfo")) {
-        if(*args) { log_info("fat32","Uso: fatinfo"); return true; }
         for(unsigned int i=0;i<2;++i) {
             bool mounted; if(!vfs_volume_mounted(&volumes[i].volume,&mounted) && mounted) info(&volumes[i]);
         }
@@ -63,15 +73,7 @@ bool fat32_terminal_command(const char *name,const char *args) {
     }
     bool writable=!strcmp(name,"mountfatrw");
     if(strcmp(name,"mountfat") && !writable) return false;
-    char copy[VFS_PATH_MAX]; size_t size=strlen(args);
-    if(size>=sizeof copy) { log_error("fat32","Argumentos longos."); return true; }
-    memcpy(copy,args,size+1); char *tokens[5]; unsigned int count=0; char *p=copy;
-    while(*p && count<5) {
-        while(*p==' ' || *p=='\t') ++p;
-        if(!*p) break;
-        tokens[count++]=p; while(*p && *p!=' ' && *p!='\t') ++p;
-        if(*p) *p++=0;
-    }
+    char *const *tokens=argv+1;unsigned int count=argc-1;
     if(count!=2 && count!=4) { log_info("fat32","Uso: mountfat|mountfatrw DISCO DIRETORIO [LBA SETORES]"); return true; }
     const struct block_device *disk=0;
     for(size_t i=0;i<block_count();++i) if(!strcmp(block_get(i)->name,tokens[0])) disk=block_get(i);
