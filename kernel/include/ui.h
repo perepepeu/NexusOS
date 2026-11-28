@@ -15,4 +15,5 @@ void ui_help(const struct shell_command *);
 void ui_usage(const struct shell_command *);
 void ui_command(const struct shell_words *);
 void ui_scroll(int);
+void ui_apply_serial_colors(void);
 #endif

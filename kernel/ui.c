@@ -51,6 +51,9 @@ static void serial_color(const struct text_style *s) {
     for(unsigned int i=0;i<2;++i){serial_write(i ? "\x1b[48;2;":"\x1b[38;2;");
         for(int shift=16;shift>=0;shift-=8){text_u64(n,(colors[i]>>shift)&255);serial_write(n);serial_write(shift ? ";":"m");}}
 }
+void ui_apply_serial_colors(void) {
+    uint64_t flags=irq_save();struct text_style s=console_style();serial_color(&s);irq_restore(flags);
+}
 void ui_scroll(int amount) {
     console_scrollback(amount);static char text[16384];size_t bytes=console_scrollback_copy(text,sizeof text);
     serial_write("\n");serial_write(msg(M_SCROLL_TITLE));serial_write_n(text,bytes);serial_write("\n");
@@ -79,7 +82,7 @@ void ui_command(const struct shell_words *w) {
         struct text_style s=console_style();
         if(w->argc==1){char n[19];ui_write(msg(M_FOREGROUND));text_hex(n,s.foreground);ui_write(n);ui_write("\n");ui_write(msg(M_BACKGROUND));text_hex(n,s.background);ui_write(n);ui_write("\n");return;}
         if(w->argc!=3 || strlen(w->argv[1])!=6 || strlen(w->argv[2])!=6 || !number(w->argv[1],&s.foreground,16) || !number(w->argv[2],&s.background,16) || !console_configure(console_font(),&s)){ui_error(msg(M_STYLE_ERROR));return;}
-        serial_color(&s);ui_success(name);changed();return;
+        ui_apply_serial_colors();ui_success(name);changed();return;
     }
     if(shell_equal(name,"scroll")) {
         if(!*arg || shell_equal(arg,"up"))ui_scroll(12);
@@ -100,7 +103,7 @@ void ui_command(const struct shell_words *w) {
         else if(shell_equal(arg,"load") && w->argc==3)result=settings_load(w->argv[2]);
         else if(shell_equal(arg,"reset") && w->argc==2){settings_reset();changed();ui_success(msg(M_SETTINGS_RESET));return;}
         if(result){ui_error(ui_vfs_error(result));ui_usage(shell_find(name));return;}
-        struct text_style s=console_style();serial_color(&s);ui_success(msg(shell_equal(arg,"load") ? M_SETTINGS_LOADED:M_SETTINGS_SAVED));
+        ui_apply_serial_colors();ui_success(msg(shell_equal(arg,"load") ? M_SETTINGS_LOADED:M_SETTINGS_SAVED));
     }
 }
 

@@ -61,6 +61,7 @@ with tempfile.TemporaryDirectory(prefix="nexus-settings-disk-",dir="/tmp") as di
             data=subprocess.check_output(["mtype","-i",str(disk),"::/"+name]);records.append((name,data,decode(data)))
         latest=max(records,key=lambda row:int(row[2]["generation"]));assert latest[2]["layout"]=="abnt2" and latest[2]["language"]=="en-US"
         with vm.TerminalVM(mode,"modern-settings-reboot",disk,layout="abnt2") as t:
+            assert b"\x1b[38;2;255;238;221m" in t.log.read_bytes() and b"\x1b[48;2;17;34;51m" in t.log.read_bytes(),"serial palette was not restored at boot"
             t.command("keymap","ABNT2");t.command("lang","Language: en-US");t.command("font info","Scale: 2")
             t.command("color","0xffeedd");t.command("config show","Generation: "+latest[2]["generation"]);t.shutdown()
         damaged=bytearray(latest[1]);damaged[damaged.index(b"layout=")+7]^=1;copy(disk,root,latest[0],damaged)

@@ -445,6 +445,7 @@ __attribute__((noreturn)) void terminal_run(const char *bootloader, const char *
     unsigned int used = 0, cursor = 0, navigation = 0, dropped = keyboard_dropped();
     bool limit_warned = false;
     settings_boot();
+    ui_apply_serial_colors();
     log_info("terminal", msg(M_TEXT_TERMINAL_READY_TYPE_HELP_D083C1));
     keyboard_cancel_composition();
     refresh_prompt();
