@@ -1,6 +1,6 @@
 #ifndef NEXUS_PROGRAMS_H
 #define NEXUS_PROGRAMS_H
-#include <boot/limine.h>
+#include <boot_info.h>
 #include <elf64.h>
 #include <vfs.h>
 enum { PROGRAMS_MAX = 8, PROGRAM_NAME_MAX = 23 };
@@ -10,7 +10,7 @@ struct boot_program {
     enum elf64_result validation;
     uint64_t entry; unsigned int segments; size_t pages;
 };
-void programs_init(const struct limine_module_response *);
+void programs_init(const struct boot_modules *);
 size_t programs_count(void);
 const struct boot_program *programs_get(size_t index);
 const struct boot_program *programs_find(const char *name);

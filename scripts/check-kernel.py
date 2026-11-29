@@ -409,9 +409,11 @@ def boot(mode, scenario, image, firmware, ram_mib=256):
 
     text = re.sub(rb"\x1b\[[0-?]*[ -/]*[@-~]", b"", log.read_bytes())
     required = [b"Bootloader: Limine", b"Protocolo Limine: OK", b"Tela: framebuffer pronto.",
+                b"BootInfo: memoria, video, modulos e firmware genericos OK.",
                 b"GDT e TSS carregadas.", b"IDT carregada: 256 vetores.",
                 b"Interrupcoes habilitadas.", b"Timer IRQ0 confirmado:"]
     required += [b"[INFO] [memory] Mapa fisico:"]
+    required += [b"Firmware de boot: " + (b"BIOS" if mode == "bios" else b"UEFI64")]
     required += [b"[INFO] [pmm] Alocador pronto:"]
     required += [b"VMM pronto: CR3="]
     baseline = re.search(rb"\[process\] Base: alocadas=(\d+) mapeadas=(\d+) tabelas=(\d+)", text)

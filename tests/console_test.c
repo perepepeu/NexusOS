@@ -11,11 +11,10 @@ int main(void) {
     const size_t width=97,height=91,pitch=width*4+28,bytes=pitch*height;
     unsigned char *memory=malloc(bytes+64); assert(memory);
     for(size_t i=0;i<bytes+64;++i) memory[i]=0xa5;
-    struct limine_framebuffer fb={.address=memory+32,.width=width,.height=height,.pitch=pitch,.bpp=32,
-        .memory_model=LIMINE_FRAMEBUFFER_RGB,.red_mask_size=8,.red_mask_shift=16,
+    struct boot_framebuffer fb={.address=memory+32,.width=width,.height=height,.pitch=pitch,.bpp=32,
+        .memory_model=BOOT_FRAMEBUFFER_RGB,.red_mask_size=8,.red_mask_shift=16,
         .green_mask_size=8,.green_mask_shift=8,.blue_mask_size=8,.blue_mask_shift=0};
-    struct limine_framebuffer *items[]={&fb};
-    struct limine_framebuffer_response response={.framebuffer_count=1,.framebuffers=items};
+    struct boot_video response={.count=1,.items=&fb};
     assert(console_init(&response));
     struct console_info info;
     assert(console_info(&info) && info.width==width && info.height==height && info.pitch==pitch && info.bpp==32 && info.rs==16);

@@ -8,8 +8,8 @@ alinhamento de 4 KiB e espaco de usuario abaixo de `1ull << 47`.
 `hal/memory.h` define permissoes, consultas, contexto e ciclo de vida dos espacos.
 
 O PMM continua generico: consome `memory_region_at` e classes de memoria, sem
-tipos Limine, CR3 ou entradas de pagina. As declaracoes do adaptador Limine
-ficam em `boot/memory.h`; a conversao completa de BootInfo pertence a etapa 9.
+tipos Limine, CR3 ou entradas de pagina. Na etapa 9, o adaptador passou a converter
+o mapa em [BootInfo](boot-platform.md); o kernel valida somente regioes genericas.
 `memory.h` publica apenas a visao generica e os contadores de memoria.
 
 PML4/PDPT/PD/PT, flags de PTE, mascara fisica, callbacks de walk e estado do

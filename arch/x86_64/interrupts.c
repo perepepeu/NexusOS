@@ -2,8 +2,6 @@
 #include <arch/cpu.h>
 #include <arch/interrupts.h>
 #include <arch/context.h>
-#include <platform/interrupt_controller.h>
-#include <platform/timer.h>
 #include <hal/timer.h>
 #include <hal/memory.h>
 #include <interrupts.h>
@@ -18,9 +16,6 @@ static volatile uint64_t breakpoints;
 extern unsigned int interrupt_register_test(void);
 extern void hal_cpu_selftest(void);
 extern void hal_time_selftest(void);
-static void scheduler_tick(uint64_t now, void *context) {
-    (void)context; process_on_tick(now);
-}
 static bool user_page_fault(const struct hal_fault_info *fault, void *context) {
     return x86_process_user_fault(context, fault->address);
 }
@@ -51,12 +46,7 @@ void interrupts_init(uint64_t hhdm, uint64_t physical, uint64_t virtual) {
     x86_tables_init();
     KASSERT(hal_cpu_init());
     x86_apic_route_init(hhdm, physical, virtual);
-    KASSERT(platform_irq_controller_init());
-    KASSERT(hal_timer_start(platform_timer_source(), HAL_TIME_HZ, scheduler_tick, NULL));
-    struct hal_timer_info timer; KASSERT(hal_timer_info(&timer));
-    log_info("irq", "PIC remapeado: 32-47. %s: %u Hz, IRQ0 habilitada.", timer.source, timer.physical_hz);
-    hal_interrupt_enable();
-    log_info("irq", "Interrupcoes habilitadas.");
+
 }
 void interrupts_set_kernel_stack(uint64_t top) { x86_set_kernel_stack(top); }
 uint64_t interrupts_kernel_stack(void) { return x86_kernel_stack(); }

@@ -1,15 +1,19 @@
-#include <boot/memory.h>
+#include <boot/limine_adapter.h>
 #include <assert.h>
 #include <stdio.h>
 #include <memory.h>
 
+static enum memory_error limine_detect(const struct limine_memmap_response *raw) {
+    static struct memory_region regions[MEMORY_MAX_REGIONS];struct boot_memory_map map;
+    boot_limine_memory_convert(raw,regions,&map);return memory_detect(&map);
+}
 static struct limine_memmap_response response;
 static struct limine_memmap_entry *pointers[MEMORY_MAX_REGIONS];
 
 static enum memory_error detect(struct limine_memmap_entry *entries, unsigned int count) {
     for (unsigned int i = 0; i < count; ++i) pointers[i] = &entries[i];
     response = (struct limine_memmap_response){.entry_count = count, .entries = pointers};
-    return memory_detect(&response);
+    return limine_detect(&response);
 }
 
 int main(void) {
@@ -63,11 +67,11 @@ int main(void) {
     assert(detect(overflow, 1) == MEMORY_OVERFLOW);
     overflow[0].length = 0;
     assert(detect(overflow, 1) == MEMORY_BAD_ENTRY);
-    assert(memory_detect(0) == MEMORY_MISSING);
+    assert(limine_detect(0) == MEMORY_MISSING);
     response.entry_count = MEMORY_MAX_REGIONS + 1;
-    assert(memory_detect(&response) == MEMORY_TOO_MANY);
+    assert(limine_detect(&response) == MEMORY_TOO_MANY);
     response.entry_count = 1; pointers[0] = 0;
-    assert(memory_detect(&response) == MEMORY_BAD_ENTRY);
+    assert(limine_detect(&response) == MEMORY_BAD_ENTRY);
     assert(!memory_get_stats()->valid && !memory_get_region(0));
     puts("OK: mapa fisico, 64 bits, paginas, sobreposicoes, tipos e entradas invalidas.");
     return 0;

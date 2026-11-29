@@ -5,7 +5,7 @@
 #include <terminal_view.h>
 #include <runtime.h>
 enum { MARGIN=24,HISTORY_EVENTS=32768,CLUSTER_BYTES=HISTORY_EVENTS*4,INPUT_BYTES=512 };
-static struct limine_framebuffer *screen;
+static const struct boot_framebuffer *screen;
 static struct text_surface surface;
 static const struct bitmap_font *active_font;
 static struct text_style style={0xdcebf5,0x101820,1,0,0};
@@ -121,13 +121,13 @@ static void write_bytes(const char *text,size_t bytes) {
     }
     if(!output.col)draw_input();
 }
-bool console_init(struct limine_framebuffer_response *response) {
+bool console_init(const struct boot_video *response) {
     uint64_t flags=irq_save();screen=0;input_poll=0;active_font=font_builtin();style=(struct text_style){0xdcebf5,0x101820,1,0,0};
     cell_width=8;cell_height=16;columns=80;rows=25;
     head=count=scroll_offset=live_bytes=pending_bytes=0;output=(struct cursor){0};input_wanted=input_visible=false;
-    if(response && response->framebuffers)for(uint64_t i=0;i<response->framebuffer_count;++i) {
-        struct limine_framebuffer *fb=response->framebuffers[i];
-        if(!fb || !fb->address || (uintptr_t)fb->address%4 || fb->memory_model!=LIMINE_FRAMEBUFFER_RGB || fb->bpp!=32 || !fb->pitch || fb->pitch%4 || fb->height>SIZE_MAX/fb->pitch || (uintptr_t)fb->address>UINTPTR_MAX-fb->pitch*fb->height)continue;
+    if(response && response->items)for(uint64_t i=0;i<response->count;++i) {
+        const struct boot_framebuffer *fb=&response->items[i];
+        if(!fb || !fb->address || (uintptr_t)fb->address%4 || fb->memory_model!=BOOT_FRAMEBUFFER_RGB || fb->bpp!=32 || !fb->pitch || fb->pitch%4 || fb->height>SIZE_MAX/fb->pitch || (uintptr_t)fb->address>UINTPTR_MAX-fb->pitch*fb->height)continue;
         struct text_surface s={(uint8_t *)fb->address,fb->pitch*fb->height,fb->width,fb->height,fb->pitch,fb->red_mask_size,fb->red_mask_shift,fb->green_mask_size,fb->green_mask_shift,fb->blue_mask_size,fb->blue_mask_shift};
         if(fb->width<2*MARGIN+cell_width || fb->height<2*MARGIN+cell_height || !renderer_surface_valid(&s))continue;
         screen=fb;surface=s;columns=(fb->width-2*MARGIN)/cell_width;rows=(fb->height-2*MARGIN)/cell_height;repaint();break;

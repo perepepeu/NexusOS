@@ -1,4 +1,5 @@
-#include <boot/context.h>
+#include <boot_info.h>
+#include <boot/limine_adapter.h>
 #include <panic.h>
 __attribute__((used, section(".limine_requests_start")))
 static volatile uint64_t requests_start[] = LIMINE_REQUESTS_START_MARKER;
@@ -40,41 +41,35 @@ static volatile struct limine_module_request modules = {.id = LIMINE_MODULE_REQU
 __attribute__((used, section(".limine_requests_end")))
 static volatile uint64_t requests_end[] = LIMINE_REQUESTS_END_MARKER;
 
-bool boot_option(const char *option) {
-    if (!command_line.response || !command_line.response->cmdline) return false;
-    const char *text = command_line.response->cmdline;
-    while (*text) {
-        while (*text == ' ' || *text == '\t') ++text;
-        const char *start = text;
-        while (*text && *text != ' ' && *text != '\t') ++text;
-        const char *expected = option;
-        while (start < text && *expected && *start == *expected) { ++start; ++expected; }
-        if (start == text && !*expected) return true;
-    }
-    return false;
+__attribute__((used, section(".limine_requests")))
+static volatile struct limine_firmware_type_request firmware = {.id=LIMINE_FIRMWARE_TYPE_REQUEST_ID};
+__attribute__((used, section(".limine_requests")))
+static volatile struct limine_dtb_request device_tree = {.id=LIMINE_DTB_REQUEST_ID};
+static struct boot_snapshot snapshot;
+static bool raw_option(const char *option) {
+    struct boot_info info={.command_line=command_line.response ? command_line.response->cmdline:NULL};
+    return boot_has_option(&info,option);
 }
-
-
-void boot_prepare(struct boot_context *out) {
+const struct boot_info *boot_prepare(void) {
     /* Injecoes controladas de falhas do protocolo, apenas por cmdline de teste. */
-    if (boot_option("selftest=boot-bad-revision")) base_revision[2] = 1;
-    if (boot_option("selftest=boot-no-framebuffer")) framebuffer.response = 0;
-    if (boot_option("selftest=boot-no-info")) bootloader_info.response = 0;
-    if (boot_option("selftest=boot-no-hhdm")) hhdm.response = 0;
-    if (boot_option("selftest=boot-no-address")) executable_address.response = 0;
-    if (boot_option("selftest=boot-no-memory")) memory_map.response = 0;
-    if (boot_option("selftest=boot-no-rsdp")) rsdp.response = 0;
-    if (boot_option("selftest=boot-no-modules")) modules.response = 0;
-    if (boot_option("selftest=boot-no-cmdline")) command_line.response = 0;
+    if (raw_option("selftest=boot-bad-revision")) base_revision[2] = 1;
+    if (raw_option("selftest=boot-no-framebuffer")) framebuffer.response = 0;
+    if (raw_option("selftest=boot-no-info")) bootloader_info.response = 0;
+    if (raw_option("selftest=boot-no-hhdm")) hhdm.response = 0;
+    if (raw_option("selftest=boot-no-address")) executable_address.response = 0;
+    if (raw_option("selftest=boot-no-memory")) memory_map.response = 0;
+    if (raw_option("selftest=boot-no-rsdp")) rsdp.response = 0;
+    if (raw_option("selftest=boot-no-modules")) modules.response = 0;
+    if (raw_option("selftest=boot-no-cmdline")) command_line.response = 0;
+    if (raw_option("selftest=boot-no-firmware")) firmware.response = 0;
 
     if (!LIMINE_BASE_REVISION_SUPPORTED(base_revision)) {
         PANIC(ERR_BOOT_PROTOCOL, "Revisao do protocolo Limine nao suportada.");
     }
-    out->framebuffer = framebuffer.response;
-    out->bootloader_info = bootloader_info.response;
-    out->hhdm = hhdm.response;
-    out->executable_address = executable_address.response;
-    out->rsdp = rsdp.response;
-    out->memory_map = memory_map.response;
-    out->modules = modules.response;
+    struct boot_limine_responses raw={.loader=bootloader_info.response,.command_line=command_line.response,
+        .hhdm=hhdm.response,.kernel=executable_address.response,.memory=memory_map.response,
+        .video=framebuffer.response,.modules=modules.response,.firmware=firmware.response,
+        .rsdp=rsdp.response,.device_tree=device_tree.response};
+    if(!boot_limine_convert(&raw,&snapshot))PANIC(ERR_BOOT_INFO,"Metadados de boot excedem os limites.");
+    KASSERT(boot_info_install(&snapshot.info));return &snapshot.info;
 }

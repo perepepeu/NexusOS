@@ -9,7 +9,10 @@ enum memory_class {
     MEMORY_USABLE, MEMORY_BOOTLOADER, MEMORY_ACPI, MEMORY_NVS, MEMORY_KERNEL,
     MEMORY_RESERVED, MEMORY_BAD, MEMORY_FRAMEBUFFER, MEMORY_UNKNOWN, MEMORY_CLASS_COUNT
 };
-struct memory_region { uint64_t base, length; enum memory_class category; };
+enum { MEMORY_REGION_FIRMWARE_MAPPED=1 };
+/* source_type is diagnostic data; policy uses category/attributes only. */
+struct memory_region { uint64_t base, length; enum memory_class category; uint64_t source_type; unsigned int attributes; };
+struct boot_memory_map { uint64_t count; const struct memory_region *regions; };
 bool memory_region_at(unsigned int index, struct memory_region *out);
 
 enum memory_error {
@@ -25,6 +28,9 @@ struct memory_stats {
 };
 
 const struct memory_stats *memory_get_stats(void);
+enum memory_error memory_detect(const struct boot_memory_map *);
+const struct memory_region *memory_get_region(unsigned int index);
+const char *memory_type_name(const struct memory_region *);
 const char *memory_error_name(enum memory_error error);
 bool memory_test_run(void);
 #endif

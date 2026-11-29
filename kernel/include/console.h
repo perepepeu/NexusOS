@@ -3,10 +3,10 @@
 
 #include <stdbool.h>
 #include <stddef.h>
-#include <boot/limine.h>
+#include <boot_info.h>
 #include <renderer.h>
 
-bool console_init(struct limine_framebuffer_response *response);
+bool console_init(const struct boot_video *response);
 struct console_info { uint64_t width, height, pitch; uint16_t bpp; uint8_t rm,rs,gm,gs,bm,bs; };
 bool console_info(struct console_info *out);
 size_t console_columns(void); /* 80 columns when only the serial console exists. */

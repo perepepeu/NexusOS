@@ -1,9 +1,13 @@
-#include <boot/memory.h>
+#include <boot/limine_adapter.h>
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <pmm_internal.h>
 
+static enum memory_error limine_detect(const struct limine_memmap_response *raw) {
+    static struct memory_region regions[MEMORY_MAX_REGIONS];struct boot_memory_map map;
+    boot_limine_memory_convert(raw,regions,&map);return memory_detect(&map);
+}
 static struct pmm_state state;
 static struct limine_memmap_entry *entries[MEMORY_MAX_REGIONS];
 static struct limine_memmap_response map;
@@ -14,7 +18,7 @@ static void setup(struct limine_memmap_entry *regions, unsigned int count) {
     state = (struct pmm_state){0};
     for (unsigned int i = 0; i < count; ++i) entries[i] = &regions[i];
     map = (struct limine_memmap_response){.entry_count = count, .entries = entries};
-    assert(memory_detect(&map) == MEMORY_OK);
+    assert(limine_detect(&map) == MEMORY_OK);
     assert(pmm_core_prepare(&state) == PMM_OK);
     storage = malloc((size_t)state.stats.bitmap_bytes);
     assert(storage);
@@ -99,7 +103,7 @@ int main(void) {
     struct limine_memmap_entry reserved = {4096, 4096, LIMINE_MEMMAP_RESERVED};
     free(storage); storage = 0; state = (struct pmm_state){0};
     entries[0] = &reserved; map.entry_count = 1;
-    assert(memory_detect(&map) == MEMORY_OK && pmm_core_prepare(&state) == PMM_NO_MEMORY);
+    assert(limine_detect(&map) == MEMORY_OK && pmm_core_prepare(&state) == PMM_NO_MEMORY);
     assert(!pmm_core_alloc(&state, 1, 1));
     assert(pmm_core_free(&state, 4096, 1) == PMM_NOT_READY);
     puts("OK: PMM, esgotamento, reutilizacao, alinhamento, fragmentacao, 64 bits e liberacoes invalidas.");

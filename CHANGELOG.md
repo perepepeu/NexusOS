@@ -2,6 +2,15 @@
 
 ## 0.5 - em desenvolvimento
 
+### Etapa 9 - Bootloader e plataformas
+
+- BootInfo generico com mapa, framebuffer, modulos, cmdline, enderecos e firmware; metadados Limine convertidos em snapshot do kernel, com limites e posse documentados.
+- Kernel, console, PMM, catalogo ELF, bootfs e energia consomem descritores genericos. Tipos/cabecalhos do protocolo removidos dos consumidores e bloqueados pelo checker.
+- Descoberta ACPI PC separada em parser com leitura limitada e testes de RSDP/RSDT/XSDT/FADT/DSDT, checksums, S5 e fallbacks, sem executar I/O.
+- Inicializacao de tabelas/politica/roteamento da CPU separada da configuracao PIC/PIT na plataforma; ordem de habilitacao das IRQs e comportamento de energia mantidos.
+- Interface opaca para futuro Device Tree preparada sem parsing ou novo porte. Ausencia de respostas e firmware desconhecido cobertos por testes, preservando boot BIOS/UEFI.
+- Trinta e oito alvos do host e 13 suites QEMU aprovados: 28 cenarios basicos, memoria/PMM com 128, 512 e 5120 MiB, modulos, ACPI/shutdown/reboot/fallback, IRQs, ELF e VFS em BIOS/UEFI. As 26 suites de release foram preservadas; regressao final completa pendente.
+
 ### Etapa 8 - Syscalls e executaveis
 
 - Dispatcher generico recebe numero, tres argumentos de 64 bits e resultado com sinal; conversao de registradores e transporte INT80 isolados no backend x86-64 do kernel e de usuario.

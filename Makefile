@@ -69,6 +69,7 @@ KERNEL_OBJECTS += build/kernel/fs_syscall_test.o
 KERNEL_OBJECTS += build/kernel/fs_disk_test.o
 KERNEL_OBJECTS += build/kernel/elf64.o
 KERNEL_OBJECTS += build/kernel/syscall_services.o build/kernel/executable.o
+KERNEL_OBJECTS += build/kernel/boot_info.o build/kernel/boot_convert.o build/kernel/platform_boot.o build/kernel/platform_acpi.o
 KERNEL_OBJECTS += build/kernel/elf_file.o
 KERNEL_OBJECTS += build/kernel/programs.o
 KERNEL_OBJECTS += build/kernel/monitor.o
@@ -250,7 +251,7 @@ check-power: iso check-acpi
 .PHONY: check-memory check-memory-unit
 check-memory-unit:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include tests/memory_test.c kernel/memory.c -o build/tests/memory
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include tests/memory_test.c kernel/memory.c boot/limine/convert.c -o build/tests/memory
 	build/tests/memory
 
 check-memory: iso check-memory-unit
@@ -259,7 +260,7 @@ check-memory: iso check-memory-unit
 .PHONY: check-pmm check-pmm-unit
 check-pmm-unit:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include tests/pmm_test.c kernel/pmm_core.c kernel/memory.c -o build/tests/pmm
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include tests/pmm_test.c kernel/pmm_core.c kernel/memory.c boot/limine/convert.c -o build/tests/pmm
 	build/tests/pmm
 
 check-pmm: iso check-pmm-unit
@@ -569,6 +570,18 @@ build/kernel/boot_requests.o: boot/limine/requests.c toolchain.mk Makefile build
 	mkdir -p $(@D)
 	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
+build/kernel/boot_convert.o: boot/limine/convert.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel/platform_boot.o: platform/pc/boot.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel/platform_acpi.o: platform/pc/acpi.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
 build/kernel/boot_selftest.o: arch/x86_64/boot_selftest.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
 	mkdir -p $(@D)
 	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
@@ -695,3 +708,16 @@ check-syscall-dispatch-unit:
 	build/tests/syscall-dispatch
 
 check-release: check-syscall-dispatch-unit
+
+.PHONY: check-boot-info-unit check-platform-acpi-unit
+check-boot-info-unit:
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -g -O2 -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include tests/boot_info_test.c boot/limine/convert.c kernel/boot_info.c kernel/memory.c -o build/tests/boot-info
+	build/tests/boot-info
+
+check-platform-acpi-unit:
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -g -O2 -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iplatform/pc/include tests/platform_acpi_test.c platform/pc/acpi.c platform/pc/acpi_s5.c -o build/tests/platform-acpi
+	build/tests/platform-acpi
+
+check-release: check-boot-info-unit check-platform-acpi-unit

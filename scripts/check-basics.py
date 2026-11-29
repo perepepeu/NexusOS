@@ -79,6 +79,7 @@ def run(mode,label,option="",resolution=None,fatal=None,controls=False,soak=0):
                         assert len(pixels)==resolution[0]*resolution[1]*3
                     if option=="boot-no-framebuffer": assert b"usando serial" in log.read_bytes()
                     if option=="boot-no-modules": assert b"Nenhum modulo Limine disponivel" in log.read_bytes()
+                    if option=="boot-no-firmware": assert b"Firmware de boot: desconhecido" in log.read_bytes()
                     if controls or soak:
                         def uptime():
                             previous=len(re.findall(rb"Uptime: (\d+)\.(\d\d)s",clean(log)))
@@ -164,7 +165,7 @@ if args.soak_seconds:
     run("bios" if args.mode=="all" else args.mode,"soak",soak=args.soak_seconds)
 else:
     cases={"boot-bad-revision":1,"boot-no-info":2,"boot-no-hhdm":4,"boot-no-address":4,
-           "boot-no-memory":6,"boot-no-framebuffer":None,"boot-no-rsdp":None,"boot-no-modules":None,"boot-no-cmdline":None}
+           "boot-no-memory":6,"boot-no-framebuffer":None,"boot-no-rsdp":None,"boot-no-modules":None,"boot-no-cmdline":None,"boot-no-firmware":None}
     for mode in (("bios","uefi") if args.mode=="all" else (args.mode,)):
         for resolution in ((640,480),(800,600),(1024,768)): run(mode,f"video-{resolution[0]}x{resolution[1]}",resolution=resolution)
         for option,fatal in cases.items(): run(mode,option,option=option,fatal=fatal)

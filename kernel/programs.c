@@ -11,24 +11,24 @@ const struct boot_program *programs_find(const char *name) {
 }
 size_t programs_count(void) { return count; }
 const struct boot_program *programs_get(size_t index) { return index < count ? &catalog[index] : 0; }
-void programs_init(const struct limine_module_response *response) {
+void programs_init(const struct boot_modules *response) {
     count = 0;
-    if (!response || !response->modules) { log_warn("elf", "Nenhum modulo Limine disponivel."); return; }
-    for (uint64_t i = 0; i < response->module_count && i < 32 && count < PROGRAMS_MAX; ++i) {
-        const struct limine_file *file = response->modules[i];
-        if (!file || !file->address || !file->string) continue;
+    if (!response || !response->items) { log_warn("elf", "Nenhum modulo Limine disponivel."); return; }
+    for (uint64_t i = 0; i < response->count && i < 32 && count < PROGRAMS_MAX; ++i) {
+        const struct boot_module *file = &response->items[i];
+        if (file->invalid || !file->address || !file->name) continue;
         size_t length = 0;
-        while (length <= PROGRAM_NAME_MAX && file->string[length]) {
-            char c = file->string[length];
+        while (length <= PROGRAM_NAME_MAX && file->name[length]) {
+            char c = file->name[length];
             if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-')) break;
             ++length;
         }
-        if (!length || length > PROGRAM_NAME_MAX || file->string[length] || programs_find(file->string)) {
+        if (!length || length > PROGRAM_NAME_MAX || file->name[length] || programs_find(file->name)) {
             log_warn("elf", "Modulo ignorado: nome ausente, invalido ou duplicado."); continue;
         }
         struct boot_program *p = &catalog[count];
         *p = (struct boot_program){.image = file->address, .bytes = file->size};
-        for (size_t j = 0; j <= length; ++j) p->name[j] = file->string[j];
+        for (size_t j = 0; j <= length; ++j) p->name[j] = file->name[j];
         struct elf64_plan plan;
         p->validation = elf64_validate(p->image, p->bytes, &plan);
         if (p->validation == ELF64_OK) {

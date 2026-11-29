@@ -1,4 +1,3 @@
-#include <boot/memory.h>
 #include <hal/time.h>
 #include <hal/timer.h>
 #include <i18n.h>
@@ -124,12 +123,12 @@ static void memory_map(void) {
     if (!stats->valid) { put(msg(M_TEXT_MEMORY_MAP_UNAVAILABLE_729EAF)); return; }
     const struct table_column columns[]={{msg(M_TEXT_REG_F01F06),3,true},{"BASE",18,true},{msg(M_TEXT_SIZE_962906),20,true},{msg(M_TEXT_CODE_CA8C63),4,true},{msg(M_TEXT_TYPE_CD4C8E),22,false}};
     struct text_table table; table_init(&table,columns,5);
-    for(unsigned int i=0;i<stats->region_count;++i) { char type[21]; text_u64(type,memory_get_region(i)->type); table_measure(&table,3,type); }
+    for(unsigned int i=0;i<stats->region_count;++i) { char type[21]; text_u64(type,memory_get_region(i)->source_type); table_measure(&table,3,type); }
     table_header(&table);
     for (unsigned int i = 0; i < stats->region_count; ++i) {
-        const struct limine_memmap_entry *entry = memory_get_region(i);
-        char index[21],base[19],size[21],type[21]; text_u64(index,i); text_hex(base,entry->base); text_u64(size,entry->length); text_u64(type,entry->type);
-        const char *cells[]={index,base,size,type,memory_type_name(entry->type)}; table_print(&table,cells);
+        const struct memory_region *entry = memory_get_region(i);
+        char index[21],base[19],size[21],type[21]; text_u64(index,i); text_hex(base,entry->base); text_u64(size,entry->length); text_u64(type,entry->source_type);
+        const char *cells[]={index,base,size,type,memory_type_name(entry)}; table_print(&table,cells);
     }
 }
 

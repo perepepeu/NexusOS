@@ -11,7 +11,7 @@ cores e scrollback, autocompletar e ajuda centralizada. Veja as
 
 ## v0.5 em desenvolvimento - HAL e portabilidade
 
-As etapas 1 a 8 estao concluidas. `VERSION` permanece em **0.4.5** ate a
+As etapas 1 a 9 estao concluidas. `VERSION` permanece em **0.4.5** ate a
 publicacao da v0.5; as entregas em desenvolvimento ficam registradas no
 [CHANGELOG.md](CHANGELOG.md#05---em-desenvolvimento).
 
@@ -25,8 +25,9 @@ publicacao da v0.5; as entregas em desenvolvimento ficam registradas no
 | 6 - Memoria | PMM desacoplado do boot, paginas e permissoes genericas, espacos opacos, TLB e politica de page fault. | [HAL de memoria](docs/hal-memory.md) |
 | 7 - Processos | Runtime generico, contexto de execucao opaco, pilhas e transicoes de usuario pela HAL; Round Robin e limpeza preservados. | [HAL de contexto](docs/hal-context.md) |
 | 8 - Syscalls/ELF | Despacho por argumentos/resultados genericos, ABI x86 isolada, parser ELF separado da validacao e stack de arquitetura; VFS preservado. | [API, ABI e executaveis](docs/syscall-elf-boundary.md) |
+| 9 - Boot/plataforma | BootInfo generico, conversao Limine, descoberta ACPI isolada e inicializacao de CPU separada de PIC/PIT; BIOS/UEFI preservados. | [BootInfo e plataforma](docs/boot-platform.md) |
 
-A etapa seguinte sera bootloader e plataformas. A reorganizacao atual
+A etapa seguinte sera drivers e gerenciamento de dispositivos. A reorganizacao atual
 continua executando em x86-64/PC com uma CPU; portes e SMP nao foram implementados.
 
 No WSL, as verificacoes das interfaces novas estao disponiveis por:
@@ -39,6 +40,8 @@ make check-hal-time-unit
 make check-hal-memory-unit
 make check-hal-context-unit
 make check-syscall-dispatch-unit
+make check-boot-info-unit
+make check-platform-acpi-unit
 make check-syscalls
 make check-elf
 make check-processes
@@ -48,12 +51,13 @@ make check-nmi
 make check-time
 ```
 
-A etapa 8 passou por 36 alvos do host e 12 suites QEMU, incluindo syscalls e
-ELF com 128, 512 e 5120 MiB em BIOS/UEFI, VFS e recuperacao de arquivos. A configuracao
+A etapa 9 passou por 38 alvos do host e 13 suites QEMU: 28 cenarios basicos
+de boot/video, memoria e PMM com 5 GiB, modulos, ACPI/energia e VFS em BIOS/UEFI. A configuracao
 atual de `make check-release` inclui 26 suites, preservando as 23 anteriores
 e acrescentando NMI, tempo e memoria HAL. As suites de processos/escalonador
 validam o contexto da HAL; syscalls/ELF exigem os novos marcadores de ABI e
-executavel. Os testes unitarios tambem cobrem o despacho generico. A regressao completa
+executavel. O boot exige BootInfo e firmware correto; os testes unitarios cobrem
+conversao e descoberta ACPI. A regressao completa
 da v0.5 ainda nao foi executada.
 
 ## Recursos das versoes anteriores

@@ -5,7 +5,7 @@
 static struct ramfs fs;
 static struct bootfs_report report;
 static bool ready;
-bool bootfs_init(const struct limine_module_response *response) {
+bool bootfs_init(const struct boot_modules *response) {
     if(ready) return false;
     bootfs_populate(&fs,response,&report);
     if(vfs_mkdir("/boot") || vfs_mkdir("/boot/modules") || vfs_mount("/boot/modules",&fs.volume)) return false;

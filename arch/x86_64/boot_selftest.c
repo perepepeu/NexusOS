@@ -1,5 +1,5 @@
 #include <hal/selftest.h>
-#include <boot/context.h>
+#include <boot_info.h>
 #include <panic.h>
 void hal_boot_fault_tests(void) {
     if (boot_option("selftest=divide")) {

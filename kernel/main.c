@@ -1,9 +1,9 @@
-#include <boot/memory.h>
 #include <timer.h>
 #include <hal/time.h>
 #include <hal/timer.h>
 #include <stdint.h>
-#include <boot/context.h>
+#include <boot_info.h>
+#include <platform/boot.h>
 #include <hal/selftest.h>
 #include <console.h>
 #include <log.h>
@@ -29,6 +29,8 @@
 
 volatile uint64_t boot_bss_probe[8];
 volatile uint64_t boot_data_probe = 0x4e455855534f5321ull;
+
+static void scheduler_tick(uint64_t now,void *context) { (void)context;process_on_tick(now); }
 
 static void echo(const char *text) {
     console_write(text);
@@ -88,10 +90,9 @@ void kmain(void) {
     KASSERT(boot_data_probe == 0x4e455855534f5321ull);
     log_info("boot", "Globais/BSS iniciais: OK; stack bootstrap alinhada a 16 bytes.");
 
-    struct boot_context boot;
-    boot_prepare(&boot);
+    const struct boot_info *boot=boot_prepare();
 
-    if (console_init(boot.framebuffer)) {
+    if (console_init(&boot->video)) {
         console_write("NexusOS\n\n");
         log_info("video", "Tela: framebuffer pronto.");
         struct console_info video; KASSERT(console_info(&video));
@@ -102,42 +103,41 @@ void kmain(void) {
     } else {
         log_warn("video", "Framebuffer RGB de 32 bits indisponivel; usando serial.");
     }
-    struct limine_bootloader_info_response *info = boot.bootloader_info;
-    if (info == 0 || info->name == 0 || info->version == 0) {
-        PANIC(ERR_BOOT_INFO, "Resposta de identificacao do bootloader ausente.");
-    }
-
-    log_info("boot", "Bootloader: %s %s", info->name, info->version);
-    log_info("boot", "Protocolo Limine: OK");
+    if(!boot->loader_name || !boot->loader_version)PANIC(ERR_BOOT_INFO,"Resposta de identificacao do bootloader ausente.");
+    log_info("boot","Bootloader: %s %s",boot->loader_name,boot->loader_version);
+    log_info("boot","Protocolo %s: OK",boot->protocol_name);
+    log_info("boot","BootInfo: memoria, video, modulos e firmware genericos OK.");
+    log_info("boot","Firmware de boot: %s",boot_firmware_name(boot->firmware.kind));
     if (boot_option("log=debug")) log_set_level(LOG_DEBUG);
     log_debug("boot", "Diagnostico detalhado habilitado.");
-    KASSERT(boot.hhdm && boot.executable_address);
-    interrupts_init(boot.hhdm->offset, boot.executable_address->physical_base,
-        boot.executable_address->virtual_base);
+    KASSERT(boot->direct_map_available && boot->kernel_address_available);
+    interrupts_init(boot->direct_map_offset, boot->kernel_physical,
+        boot->kernel_virtual);
+    platform_early_init(scheduler_tick,NULL);
     timer_wait(3);
     log_info("irq", "Timer IRQ0 confirmado: ticks=%u", (unsigned int)hal_time_ticks());
-    enum memory_error memory_error = memory_detect(boot.memory_map);
+    enum memory_error memory_error = memory_detect(&boot->memory);
     if (memory_error != MEMORY_OK) PANIC(ERR_MEMORY_MAP, memory_error_name(memory_error));
     const struct memory_stats *ram = memory_get_stats();
     log_info("memory", "Mapa fisico: %u regioes. Utilizavel: %llu bytes; paginas 4KiB: %llu.",
         ram->region_count, (unsigned long long)ram->bytes[MEMORY_USABLE], (unsigned long long)ram->usable_pages);
-    if (pmm_init(boot.hhdm->offset) != PMM_OK)
+    if (pmm_init(boot->direct_map_offset) != PMM_OK)
         PANIC(ERR_PAGE_ALLOCATOR, "Nao foi possivel iniciar o alocador de paginas.");
     struct pmm_stats pages;
     pmm_get_stats(&pages);
     log_info("pmm", "Alocador pronto: %llu paginas livres; metadados=%llu paginas.",
         (unsigned long long)pages.free_pages, (unsigned long long)pages.metadata_pages);
-    if (boot_option("selftest=pmm")) pmm_selftest(boot.hhdm->offset);
-    if (vmm_init(boot.hhdm->offset) != VMM_OK)
+    if (boot_option("selftest=pmm")) pmm_selftest(boot->direct_map_offset);
+    if (vmm_init(boot->direct_map_offset) != VMM_OK)
         PANIC(ERR_VIRTUAL_MEMORY, "Nao foi possivel iniciar a memoria virtual.");
     struct vmm_stats virtual_memory;
     vmm_get_stats(&virtual_memory);
     log_info("vmm", "VMM pronto: CR3=%p janela=%p. NX e WP habilitados.",
         (void *)(uintptr_t)virtual_memory.root_address, (void *)(uintptr_t)virtual_memory.window_base);
-    if (boot_option("selftest=vmm")) vmm_selftest(boot.hhdm->offset, 0);
-    if (boot_option("selftest=vmm-unmapped")) vmm_selftest(boot.hhdm->offset, 1);
-    if (boot_option("selftest=vmm-readonly")) vmm_selftest(boot.hhdm->offset, 2);
-    if (boot_option("selftest=vmm-nx")) vmm_selftest(boot.hhdm->offset, 3);
+    if (boot_option("selftest=vmm")) vmm_selftest(boot->direct_map_offset, 0);
+    if (boot_option("selftest=vmm-unmapped")) vmm_selftest(boot->direct_map_offset, 1);
+    if (boot_option("selftest=vmm-readonly")) vmm_selftest(boot->direct_map_offset, 2);
+    if (boot_option("selftest=vmm-nx")) vmm_selftest(boot->direct_map_offset, 3);
     if (!heap_init()) PANIC(ERR_HEAP, "Nao foi possivel iniciar o heap do kernel.");
     log_info("heap", "Heap pronto: alinhamento 16 bytes; limite virtual 64 MiB, sob demanda.");
     log_info("heap", "Protecao: guardas de arena, redzones e veneno de blocos livres ativos.");
@@ -187,7 +187,7 @@ void kmain(void) {
         (unsigned long long)process_maps.table_pages);
     storage_init();
     if(!vfs_init()) PANIC(ERR_VFS,"Nao foi possivel iniciar o VFS.");
-    if(!bootfs_init(boot.modules)) PANIC(ERR_VFS,"Nao foi possivel montar os modulos de inicializacao.");
+    if(!bootfs_init(&boot->modules)) PANIC(ERR_VFS,"Nao foi possivel montar os modulos de inicializacao.");
     if(boot_option("selftest=bootfs")) bootfs_selftest();
     if(boot_option("selftest=fat32")) fat32_selftest(false,0,0);
     if(boot_option("selftest=fat32-invalid")) fat32_selftest(true,0,0);
@@ -202,7 +202,7 @@ void kmain(void) {
     if(boot_option("selftest=storage-error-read")) storage_error_selftest(1);
     if(boot_option("selftest=storage-error-write")) storage_error_selftest(2);
     if(boot_option("selftest=storage-error-flush")) storage_error_selftest(3);
-    programs_init(boot.modules);
+    programs_init(&boot->modules);
     if(boot_option("selftest=fs-syscalls")) fs_syscall_selftest();
     if(boot_option("selftest=fs-disk")) fs_disk_selftest();
     if(boot_option("selftest=fs-persist")) fs_disk_persist_selftest();
@@ -218,13 +218,14 @@ void kmain(void) {
     if (boot_option("selftest=syscalls")) syscall_selftest();
     if (boot_option("selftest=process-guard")) process_selftest(true);
     log_info("boot", "NexusOS: kernel inicial pronto. CPU em espera.");
-    power_init(boot.rsdp && !boot_option("selftest=power-fallback") ? boot.rsdp->address : 0,
-        boot.hhdm->offset, boot.memory_map);
+    struct boot_info power_boot=*boot;
+    if(boot_option("selftest=power-fallback"))power_boot.firmware.acpi_rsdp=0;
+    power_init(&power_boot);
     if (keyboard_init()) {
         if (boot_option("selftest=sysread")) syscall_read_selftest();
         if (boot_option("selftest=keyboard") || boot_option("selftest=keyboard-echo"))
             keyboard_loop(boot_option("selftest=keyboard"));
-        terminal_run(info->name, info->version);
+        terminal_run(boot->loader_name,boot->loader_version);
     }
     for (;;) process_sleep(1);
 }

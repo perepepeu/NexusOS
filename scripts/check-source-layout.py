@@ -19,6 +19,8 @@ for folder in ("kernel", "hal", "drivers", "platform", "boot"):
             match = re.match(r'\s*#\s*include\s*[<"]([^>"]+)', line)
             if match:
                 name = match[1]
+                if folder != "boot" and name in ("boot/limine.h", "boot/limine_adapter.h"):
+                    errors.append(f"{relative}:{number}: boot protocol include outside adapter: {name}")
                 include_path = Path(name)
                 suspicious = include_path.is_absolute() or ".." in include_path.parts
                 candidates = [path.parent / name, *(base / name for base in public_roots)]
@@ -29,6 +31,8 @@ for folder in ("kernel", "hal", "drivers", "platform", "boot"):
             # Empty inline asm is a compiler barrier, not a CPU instruction.
             if re.search(r'\b(?:__asm__|__asm|asm)\b\s*(?:volatile\s*)?\(\s*"[^"\s]', line):
                 errors.append(f"{relative}:{number}: CPU instructions must live under arch/")
+            if folder != "boot" and re.search(r'\b(?:struct\s+limine_\w+|LIMINE_\w+)\b', line):
+                errors.append(f"{relative}:{number}: boot protocol type/constant outside adapter")
 for path in (root / "user/include").rglob("*.h"):
     for number, line in enumerate(path.read_text().splitlines(), 1):
         if re.search(r'\b(?:__asm__|__asm|asm)\b\s*(?:volatile\s*)?\(\s*"[^"\s]', line):
