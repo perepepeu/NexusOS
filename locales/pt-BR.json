@@ -101,7 +101,7 @@
   "TEXT_TICKS_CPU_PER_PID_INCLUDES_KERNEL_AND_ID_037FE3": " ticks; CPU por PID (inclui kernel e Idle)\n",
   "TEXT_TOP_SAMPLE_COMPLETE_272C70": "Top: amostra concluida.\n",
   "TEXT_KERNEL_THREADS_189AC7": "Threads do kernel\n",
-  "TEXT_SCHEDULER_PREEMPTIVE_ROUND_ROBIN_PIT_100_AAD48D": "Escalonador: Round Robin preemptivo\nPIT: 100 Hz\nQuantum: ",
+  "TEXT_SCHEDULER_PREEMPTIVE_ROUND_ROBIN_PIT_100_AAD48D": "Escalonador: Round Robin preemptivo\n",
   "TEXT_MS_FIFO_READY_QUEUE_B42867": " ms)\nFila FIFO de prontas: ",
   "TEXT_CONTEXT_SWITCHES_38E02A": "\nTrocas de contexto: ",
   "TEXT_PREEMPTIONS_618C4C": "\nPreempcoes: ",
@@ -134,7 +134,7 @@
   "TEXT_MEMTEST_FAILED_INSUFFICIENT_MEMORY_INVAL_472492": "Erro: Memtest: FALHOU (memoria insuficiente, dados ou contadores invalidos).\n",
   "TEXT_COULD_NOT_REBOOT_TERMINAL_REMAINS_ACTIVE_E481E5": "Erro: Nao foi possivel reiniciar; terminal continua ativo.\n",
   "TEXT_COULD_NOT_SHUT_DOWN_TERMINAL_REMAINS_ACT_8BF679": "Erro: Nao foi possivel desligar; terminal continua ativo.\n",
-  "TEXT_TIMER_PIT_100_HZ_KEYBOARD_PS_2_CDF170": "\nTimer: PIT 100 Hz\nTeclado: PS/2 ",
+  "TEXT_TIMER_PIT_100_HZ_KEYBOARD_PS_2_CDF170": "\nTimer: ",
   "TEXT_IRQ1_DROPPED_KEYBOARD_EVENTS_78C4BE": ", IRQ1\nDescartes do teclado: ",
   "TEXT_USABLE_MEMORY_91E6FA": "Memoria utilizavel: ",
   "TEXT_FREE_PHYSICAL_PAGES_B4B82C": "Paginas fisicas livres: ",
@@ -222,5 +222,7 @@
   "POWER_SHUTDOWN": "Desligamento solicitado: ACPI S5.",
   "POWER_SHUTDOWN_FAILED": "Firmware nao concluiu o desligamento.",
   "POWER_SYNC_REBOOT": "Sync antes do reboot: %s",
-  "POWER_SYNC_SHUTDOWN": "Sync antes do shutdown: %s"
+  "POWER_SYNC_SHUTDOWN": "Sync antes do shutdown: %s",
+  "KEYBOARD_PS2_LABEL": "\nTeclado: PS/2 ",
+  "TIMER_UNAVAILABLE": "indisponivel"
 }

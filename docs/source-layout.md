@@ -38,6 +38,7 @@ A versão executável permanece 0.4.5 até a etapa de publicação.
   espera sem janela entre as duas instruções. Não há promessa de sincronização SMP.
   Identificação, inicialização, atomics e locks estão descritos em `hal-cpu.md`.
   Registro de IRQs, controladores e exceções estão descritos em `hal-interrupts.md`.
+  Fontes periódicas, tempo lógico e calendário estão descritos em `hal-time.md`.
 - Injeções de falha usam `hal/selftest.h` somente para diagnóstico confiável.
   Consultas de IF antes duplicadas no VFS, FAT32 e armazenamento usam a mesma HAL.
 
@@ -49,9 +50,9 @@ usa a barreira de compilador da HAL.
 ## Limites desta etapa
 
 A separação preserva o backend atual. A política de processos e o mecanismo de
-troca ainda coexistem no runtime x86. GDT/IDT, PIC/APIC e despacho de IRQs já
-têm módulos próprios; a programação do PIT ainda acompanha o setup do PIC.
-Os contratos restantes serão separados nas etapas 5–10. Tipos legados de endereço/paginação, constantes de
+troca ainda coexistem no runtime x86. GDT/IDT, PIC/APIC, despacho de IRQs,
+temporizador e calendário já têm módulos próprios. Os contratos restantes serão
+separados nas etapas 6–10. Tipos legados de endereço/paginação, constantes de
 página, respostas Limine em interfaces e a ABI pública x86 existente também
 permanecem até suas etapas específicas. Eles não comprovam portabilidade atual.
 

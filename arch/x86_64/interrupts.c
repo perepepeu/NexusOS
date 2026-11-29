@@ -1,6 +1,9 @@
+#include <timer.h>
 #include <arch/cpu.h>
 #include <arch/interrupts.h>
 #include <platform/interrupt_controller.h>
+#include <platform/timer.h>
+#include <hal/timer.h>
 #include <interrupts.h>
 #include <io.h>
 #include <log.h>
@@ -9,11 +12,12 @@
 #include <user_mode.h>
 #include <stddef.h>
 
-static volatile uint64_t ticks, breakpoints;
+static volatile uint64_t breakpoints;
 extern unsigned int interrupt_register_test(void);
 extern void hal_cpu_selftest(void);
-static void timer_interrupt(unsigned int line, void *context) {
-    (void)line; (void)context; ++ticks; process_on_tick(ticks);
+extern void hal_time_selftest(void);
+static void scheduler_tick(uint64_t now, void *context) {
+    (void)context; process_on_tick(now);
 }
 void interrupt_dispatch(struct interrupt_frame *frame) {
     if (frame->vector == 255) return; /* Spurious LAPIC: no EOI. */
@@ -21,7 +25,7 @@ void interrupt_dispatch(struct interrupt_frame *frame) {
     if (frame->vector >= 32 && frame->vector < 48) {
         unsigned int line = frame->vector - 32;
         bool accepted = hal_irq_dispatch(line);
-        if (accepted && line == 0) process_preempt(); /* EOI completed first. */
+        if (accepted && hal_timer_is_irq(line)) process_preempt(); /* EOI completed first. */
         return;
     }
     struct hal_fault_info fault;
@@ -41,14 +45,11 @@ void interrupts_init(uint64_t hhdm, uint64_t physical, uint64_t virtual) {
     KASSERT(hal_cpu_init());
     x86_apic_route_init(hhdm, physical, virtual);
     KASSERT(platform_irq_controller_init());
-    KASSERT(hal_irq_register(0, timer_interrupt, NULL));
+    KASSERT(hal_timer_start(platform_timer_source(), HAL_TIME_HZ, scheduler_tick, NULL));
+    struct hal_timer_info timer; KASSERT(hal_timer_info(&timer));
+    log_info("irq", "PIC remapeado: 32-47. %s: %u Hz, IRQ0 habilitada.", timer.source, timer.physical_hz);
     hal_interrupt_enable();
     log_info("irq", "Interrupcoes habilitadas.");
-}
-uint64_t timer_ticks(void) { return ticks; }
-void timer_wait(unsigned int count) {
-    uint64_t start = ticks;
-    while (ticks - start < count) hal_wait_interrupt();
 }
 void interrupts_set_kernel_stack(uint64_t top) { x86_set_kernel_stack(top); }
 uint64_t interrupts_kernel_stack(void) { return x86_kernel_stack(); }
@@ -65,6 +66,7 @@ static void irq_probe(unsigned int line, void *context) {
 }
 void interrupts_selftest(void) {
     hal_cpu_selftest();
+    hal_time_selftest();
     x86_tables_selftest();
     bool enabled = hal_interrupts_enabled();
     hal_interrupt_state_t outer = hal_interrupt_save(), inner = hal_interrupt_save();
@@ -93,5 +95,5 @@ void interrupts_selftest(void) {
     KASSERT(interrupt_register_test());
     KASSERT(breakpoints == before + 1);
     timer_wait(5);
-    log_info("test", "GDT IDT INT3 registros e PIT: OK. ticks=%u", (unsigned int)ticks);
+    log_info("test", "GDT IDT INT3 registros e PIT: OK. ticks=%u", (unsigned int)hal_time_ticks());
 }

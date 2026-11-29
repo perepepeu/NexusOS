@@ -1,3 +1,4 @@
+#include <hal/time.h>
 #include <vfs.h>
 #include <ramfs.h>
 #include <process.h>
@@ -17,8 +18,8 @@ static volatile bool victim_ready;
 static struct worker { unsigned int index; int fd; } workers[2];
 static struct writer { struct worker *worker; unsigned int tag; } writers[4];
 static void spin(uint64_t ticks) {
-    uint64_t start=timer_ticks();
-    while(timer_ticks()-start<ticks) hal_cpu_relax();
+    uint64_t start=hal_time_ticks();
+    while(hal_time_ticks()-start<ticks) hal_cpu_relax();
 }
 static struct vfs_io slow_write(struct vfs_node *node,uint64_t offset,const void *b,size_t bytes) {
     if(delays) {
@@ -114,8 +115,8 @@ void vfs_selftest(void) {
     KASSERT(counts[0]==32 && counts[1]==32 && vfs_read(fd,data,1).count==0); KASSERT(vfs_close(fd)==VFS_OK);
     for(unsigned int i=0;i<4;++i) {
         victim_ready=false; uint64_t pid=process_create("vfs-kill",victim,0); KASSERT(pid);
-        uint64_t start=timer_ticks();
-        while(!victim_ready && timer_ticks()-start<100) process_sleep(1);
+        uint64_t start=hal_time_ticks();
+        while(!victim_ready && hal_time_ticks()-start<100) process_sleep(1);
         KASSERT(victim_ready && vfs_unmount("/mnt")==VFS_BUSY);
         KASSERT(process_kill(pid,-9) && process_wait(pid,&status) && status==-9);
     }

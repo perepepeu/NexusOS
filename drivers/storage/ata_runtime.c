@@ -1,3 +1,4 @@
+#include <hal/time.h>
 #include <platform/pci.h>
 #include <i18n.h>
 #include <ata.h>
@@ -17,12 +18,12 @@ static uint8_t read8(void *p,uint16_t port) { (void)p; return inb(port); }
 static uint16_t read16(void *p,uint16_t port) { (void)p; return inw(port); }
 static void write8(void *p,uint16_t port,uint8_t value) { (void)p; outb(port,value); }
 static void write16(void *p,uint16_t port,uint16_t value) { (void)p; outw(port,value); }
-static uint64_t ticks(void *p) { (void)p; return timer_ticks(); }
+static uint64_t ticks(void *p) { (void)p; return hal_time_ticks(); }
 static void relax(void *p) { (void)p; hal_wait_interrupt(); }
 static bool enabled(void) {
     return hal_interrupts_enabled();
 }
-/* Single CPU: IRQs keep the PIT running while preemption protects the channel.
+/* Single CPU: IRQs keep the logical clock running while preemption protects the channel.
  * Never call this synchronous API from an IRQ handler or with IF cleared. */
 static struct block_result operate(void *context,uint64_t lba,uint32_t count,void *buffer,unsigned int operation) {
     if(!enabled()) return (struct block_result){.error=BLOCK_CONTEXT};

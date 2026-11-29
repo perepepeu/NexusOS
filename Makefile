@@ -81,6 +81,7 @@ KERNEL_OBJECTS += build/kernel/fat32_write.o
 KERNEL_OBJECTS += build/kernel/fat32_runtime.o
 KERNEL_OBJECTS += build/kernel/fat32_clock.o
 KERNEL_OBJECTS += build/kernel/fat32_write_selftest.o
+KERNEL_OBJECTS += build/kernel/time_core.o build/kernel/hal_timer.o build/kernel/timer.o build/kernel/calendar.o build/kernel/hal_time_selftest.o build/kernel/pit.o build/kernel/cmos.o
 KERNEL_OBJECTS += build/kernel/hal_interrupts.o build/kernel/interrupt_state.o build/kernel/descriptors.o build/kernel/apic.o build/kernel/fault.o build/kernel/pic.o
 KERNEL_OBJECTS += build/kernel/hal_cpu.o build/kernel/hal_cpu_info.o build/kernel/hal_cpu_selftest.o
 KERNEL_OBJECTS += build/kernel/hal_io.o build/kernel/syscall_dispatch.o build/kernel/boot_requests.o build/kernel/boot_selftest.o build/kernel/platform_pci.o
@@ -528,7 +529,7 @@ build/kernel/acpi_s5.o: platform/pc/acpi_s5.c toolchain.mk Makefile build/includ
 	mkdir -p $(@D)
 	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/kernel/fat32_clock.o: drivers/rtc/cmos.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+build/kernel/cmos.o: drivers/rtc/cmos.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
 	mkdir -p $(@D)
 	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
@@ -576,6 +577,27 @@ build/kernel/pic.o: platform/pc/pic.c toolchain.mk Makefile build/include/versio
 	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 build/kernel/interrupt_state.o build/kernel/descriptors.o build/kernel/apic.o build/kernel/fault.o: KERNEL_CFLAGS += -Iarch/x86_64/include
 
+
+# Stage 5: hardware sources and generic time/calendar accounting.
+build/kernel/time_core.o: kernel/time_core.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+build/kernel/hal_timer.o: kernel/hal_timer.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+build/kernel/timer.o: kernel/timer.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+build/kernel/calendar.o: kernel/calendar.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+build/kernel/hal_time_selftest.o: kernel/hal_time_selftest.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+build/kernel/pit.o: drivers/timer/pit.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
 -include $(wildcard build/kernel/*.d)
 $(KERNEL_OBJECTS): build/include/messages.h
 
@@ -615,3 +637,14 @@ check-hal-interrupts-unit:
 check-nmi: iso
 	python3 scripts/check-nmi.py
 check-release: check-hal-interrupts-unit
+
+.PHONY: check-hal-time-unit check-time
+check-hal-time-unit:
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iplatform/pc/include tests/hal_time_test.c kernel/time_core.c kernel/hal_timer.c drivers/timer/pit.c -o build/tests/hal-time
+	build/tests/hal-time
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include tests/calendar_test.c kernel/calendar.c kernel/fat32_clock.c drivers/rtc/cmos.c -o build/tests/calendar
+	build/tests/calendar
+check-time: iso check-hal-time-unit
+	python3 scripts/check-time.py
+check-release: check-hal-time-unit

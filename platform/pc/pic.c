@@ -1,8 +1,6 @@
 #include <platform/interrupt_controller.h>
 #include <hal/irq_controller.h>
 #include <io.h>
-#include <log.h>
-#include <process.h>
 static void pic_write(uint16_t port, uint8_t value) {
     outb(port, value);
     outb(0x80, 0); /* Espera de I/O durante a inicializacao do PIC. */
@@ -40,11 +38,7 @@ bool platform_irq_controller_init(void) {
     pic_write(0x21, 0x20); pic_write(0xa1, 0x28);
     pic_write(0x21, 0x04); pic_write(0xa1, 0x02);
     pic_write(0x21, 0x01); pic_write(0xa1, 0x01);
-    pic_write(0x21, 0xfe); pic_write(0xa1, 0xff); /* Apenas IRQ0 habilitada. */
-    unsigned int divisor = 1193182 / SCHEDULER_PIT_HZ;
-    outb(0x43, 0x36);
-    outb(0x40, divisor & 255);
-    outb(0x40, divisor >> 8);
-    log_info("irq", "PIC remapeado: 32-47. PIT: 100 Hz, IRQ0 habilitada.");
+    /* ICW data writes are not mask writes. Mask again after initialization. */
+    pic_write(0x21, 0xff); pic_write(0xa1, 0xff);
     return hal_irq_controller_install(&pic_controller);
 }

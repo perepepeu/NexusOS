@@ -324,7 +324,7 @@ o texto digitado, sem interpretacao de aspas, pipes ou redirecionamentos.
 | `clear` | Limpa a tela e a saida do terminal serial |
 | `echo texto` | Exibe o argumento, que pode estar vazio |
 | `version` | Exibe a versao gerada a partir de `VERSION` |
-| `uptime` | Tempo desde a configuracao do PIT, com centesimos nominais |
+| `uptime` | Tempo monotono desde a inicializacao do relogio, em centesimos |
 | `sysinfo` | Arquitetura, bootloader, timer e estado do teclado |
 | `keymap [us\|abnt2]` | Consulta ou seleciona o layout do teclado |
 | `history` | Lista os ultimos oito comandos, incluindo `history` |
@@ -705,7 +705,7 @@ BIOS/UEFI com 128, 512 e 5120 MiB.
 
 ## Gerenciador de processos do kernel
 
-`kernel/include/process.h` oferece criacao, yield, sono em ticks do PIT,
+`kernel/include/process.h` oferece criacao, yield, sono em ticks logicos de 100 Hz,
 encerramento, espera por filho e consulta de processos. O PID 1 representa o
 kernel/terminal na pilha inicial. Existem 32 PCBs e 64 TCBs no total; novos PIDs sao
 monotonicos e nao sao reutilizados quando um slot e liberado. PCB agrupa as
@@ -724,11 +724,13 @@ a ABI SysV; o contexto de cada processo restaura seu estado de interrupcoes.
 O codigo C do kernel usa somente registradores gerais: nao ha contexto FPU/SIMD.
 
 O escalonamento e preemptivo em Round Robin, com fila FIFO explicita de threads
-READY. Cada thread recebe quantum de 5 ticks do PIT de 100 Hz (50 ms nominais).
+READY. Cada thread recebe quantum de 5 ticks logicos de 100 Hz (50 ms nominais).
 Novas threads e threads acordadas entram no fim da fila, sem duplicatas;
 bloqueio e encerramento removem a thread da fila. `process_yield()` permite
-ceder antes de esgotar o quantum. O PIT contabiliza ticks, acorda threads e
-troca de contexto depois do EOI; a IRQ nao aloca memoria nem libera pilhas.
+ceder antes de esgotar o quantum. A HAL de tempo contabiliza ticks e acorda threads;
+a troca de contexto ocorre depois do EOI. A IRQ nao aloca memoria nem libera pilhas.
+A fonte atual permanece PIT de 100 Hz, separada do contador logico e do calendario
+RTC. Veja [temporizadores e calendario](docs/hal-time.md).
 O processo Idle tem PID 0, TID 0, PCB/TCB e
 pilha protegida proprios. So e escolhido quando nenhuma thread comum esta
 READY. Executa STI/HLT e volta ao escalonador apos uma interrupcao; nao pode

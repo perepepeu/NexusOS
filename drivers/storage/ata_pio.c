@@ -71,7 +71,7 @@ struct block_result ata_identify(struct ata_drive *d) {
     put(c,6,0xa0|(d->slave ? 16:0)); delay(c);
     uint8_t s=status(c);
     if (!s || s==255) return result(BLOCK_NO_DEVICE);
-    struct deadline timeout=deadline(c,100);
+    struct deadline timeout=deadline(c,HAL_TIME_HZ);
     struct block_result r=wait_for(c,&timeout,false,false);
     if (r.error!=BLOCK_OK) return r;
     for(unsigned int i=2;i<=5;++i) put(c,i,0);
@@ -91,7 +91,7 @@ static struct block_result transfer(struct ata_drive *d,uint64_t lba,uint32_t co
     if (!count || count>BLOCK_MAX_TRANSFER || !buffer || !d->sector_size) return result(BLOCK_ARGUMENT);
     uint64_t limit=d->lba48 ? 1ull<<48 : 1ull<<28;
     if (lba>=d->sectors || count>d->sectors-lba || lba>=limit || count>limit-lba) return result(BLOCK_RANGE);
-    struct deadline timeout=deadline(c,300);
+    struct deadline timeout=deadline(c,3*HAL_TIME_HZ);
     put(c,6,0xe0|(d->slave ? 16:0)|(d->lba48 ? 0:(uint8_t)(lba>>24))); delay(c);
     struct block_result r=wait_for(c,&timeout,false,true); if(r.error!=BLOCK_OK) return r;
     if (d->lba48) {
@@ -118,7 +118,7 @@ struct block_result ata_flush(struct ata_drive *d) {
     struct ata_channel *c=d->channel;
     if(c->faulted) return result(BLOCK_OFFLINE);
     if(!d->flush && !d->flush_ext) return result(BLOCK_UNSUPPORTED);
-    struct deadline timeout=deadline(c,500);
+    struct deadline timeout=deadline(c,5*HAL_TIME_HZ);
     put(c,6,0xe0|(d->slave ? 16:0)); delay(c);
     struct block_result r=wait_for(c,&timeout,false,true); if(r.error!=BLOCK_OK) return r;
     put(c,7,d->flush_ext ? 0xea:0xe7); delay(c);

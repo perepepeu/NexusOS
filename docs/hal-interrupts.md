@@ -95,6 +95,6 @@ save/restore, espúrias, INT3, registradores e Double Fault em BIOS/UEFI.
 reset/desligamento. A suíte de release preserva as 23 suítes anteriores e inclui
 NMI como 24ª suíte.
 
-Esta etapa não cria a HAL de tempo. A programação existente do PIT de 100 Hz
-ainda acompanha o setup do PIC, e ticks/espera permanecem com as interfaces
-atuais. A separação do temporizador e do tempo monotônico é a etapa 5.
+A etapa 5 separou a programação do PIT do setup do PIC. O controlador mantém
+as linhas mascaradas até que a fonte e seu handler estejam prontos. O contador
+lógico, o tempo monotônico e o calendário estão descritos em `hal-time.md`.

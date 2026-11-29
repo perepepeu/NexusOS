@@ -37,6 +37,7 @@ suites = [
     ("terminal", ["scripts/check-kernel.py", "--terminal", "--quick"]),
     ("power", ["scripts/check-power.py"]),
     ("nmi", ["scripts/check-nmi.py"]),
+    ("time", ["scripts/check-time.py"]),
 ]
 report = Path("build/release-check.json")
 Path("build").mkdir(exist_ok=True)
@@ -54,7 +55,7 @@ if options.resume and checkpoint.exists():
 def fingerprint(args):
     paths={Path(args[0]),Path(__file__),Path("scripts/check-power.py"),Path("scripts/build-iso.sh"),Path("boot/limine.conf")}
     paths.update(Path("build/user").glob("*.elf"))
-    if args[0]=="scripts/check-nmi.py":
+    if args[0] in ("scripts/check-nmi.py","scripts/check-time.py"):
         paths.add(Path("scripts/terminal-vm.py"))
     if args[0] in ("scripts/check-terminal-modern.py","scripts/check-terminal-settings.py"):
         paths.update((Path("scripts/terminal-vm.py"),Path("locales/commands.tsv"),Path("fonts/terminus/ter-u16n.bdf")))

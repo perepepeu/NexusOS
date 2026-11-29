@@ -40,9 +40,8 @@ int64_t sys_read(struct address_space *space, uint64_t fd, uint64_t buffer, uint
 }
 int64_t sys_sleep(uint64_t milliseconds) {
     if (milliseconds > USER_SLEEP_MAX_MS) return -USER_EINVAL;
-    _Static_assert(SCHEDULER_PIT_HZ == 100, "Conversao de sleep exige PIT de 100 Hz");
-    /* Um tick extra cobre a fracao ja transcorrida no instante da chamada. */
-    process_sleep(milliseconds ? milliseconds / 10 + (milliseconds % 10 != 0) + 1 : 0);
+    /* Extra tick covers the partially elapsed logical period, as in v0.4.5. */
+    process_sleep(milliseconds ? hal_time_ms_to_ticks_ceil(milliseconds) + 1 : 0);
     return 0;
 }
 int64_t sys_yield(void) { process_yield(); return 0; }

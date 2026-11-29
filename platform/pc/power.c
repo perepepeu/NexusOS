@@ -1,3 +1,4 @@
+#include <timer.h>
 #include <ui.h>
 #include <stddef.h>
 #include <acpi_s5.h>

@@ -1,6 +1,7 @@
 #ifndef NEXUS_ATA_H
 #define NEXUS_ATA_H
 #include <block.h>
+#include <hal/time.h>
 
 /* Injectable port operations keep the protocol independent of privileged I/O. */
 struct ata_io {
@@ -8,7 +9,7 @@ struct ata_io {
     uint16_t (*in16)(void *, uint16_t);
     void (*out8)(void *, uint16_t, uint8_t);
     void (*out16)(void *, uint16_t, uint16_t);
-    uint64_t (*ticks)(void *);
+    uint64_t (*ticks)(void *); /* Logical HAL_TIME_HZ units, not device IRQs. */
     void (*relax)(void *);
     void *context;
 };

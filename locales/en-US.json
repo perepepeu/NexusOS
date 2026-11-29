@@ -102,7 +102,7 @@
   "TEXT_TICKS_CPU_PER_PID_INCLUDES_KERNEL_AND_ID_037FE3": " ticks; CPU per PID (includes kernel and Idle)\n",
   "TEXT_TOP_SAMPLE_COMPLETE_272C70": "Top: sample complete.\n",
   "TEXT_KERNEL_THREADS_189AC7": "Kernel threads\n",
-  "TEXT_SCHEDULER_PREEMPTIVE_ROUND_ROBIN_PIT_100_AAD48D": "Scheduler: preemptive Round Robin\nPIT: 100 Hz\nQuantum: ",
+  "TEXT_SCHEDULER_PREEMPTIVE_ROUND_ROBIN_PIT_100_AAD48D": "Scheduler: preemptive Round Robin\n",
   "TEXT_MS_FIFO_READY_QUEUE_B42867": " ms)\nFIFO ready queue: ",
   "TEXT_CONTEXT_SWITCHES_38E02A": "\nContext switches: ",
   "TEXT_PREEMPTIONS_618C4C": "\nPreemptions: ",
@@ -135,7 +135,7 @@
   "TEXT_MEMTEST_FAILED_INSUFFICIENT_MEMORY_INVAL_472492": "Error: Memtest: FAILED (insufficient memory, invalid data or counters).\n",
   "TEXT_COULD_NOT_REBOOT_TERMINAL_REMAINS_ACTIVE_E481E5": "Error: Could not reboot; terminal remains active.\n",
   "TEXT_COULD_NOT_SHUT_DOWN_TERMINAL_REMAINS_ACT_8BF679": "Error: Could not shut down; terminal remains active.\n",
-  "TEXT_TIMER_PIT_100_HZ_KEYBOARD_PS_2_CDF170": "\nTimer: PIT 100 Hz\nKeyboard: PS/2 ",
+  "TEXT_TIMER_PIT_100_HZ_KEYBOARD_PS_2_CDF170": "\nTimer: ",
   "TEXT_IRQ1_DROPPED_KEYBOARD_EVENTS_78C4BE": ", IRQ1\nDropped keyboard events: ",
   "TEXT_USABLE_MEMORY_91E6FA": "Usable memory: ",
   "TEXT_FREE_PHYSICAL_PAGES_B4B82C": "Free physical pages: ",
@@ -223,5 +223,7 @@
   "POWER_SHUTDOWN": "Shutdown requested: ACPI S5.",
   "POWER_SHUTDOWN_FAILED": "Firmware did not complete shutdown.",
   "POWER_SYNC_REBOOT": "Sync before reboot: %s",
-  "POWER_SYNC_SHUTDOWN": "Sync before shutdown: %s"
+  "POWER_SYNC_SHUTDOWN": "Sync before shutdown: %s",
+  "KEYBOARD_PS2_LABEL": "\nKeyboard: PS/2 ",
+  "TIMER_UNAVAILABLE": "unavailable"
 }

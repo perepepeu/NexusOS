@@ -3,9 +3,10 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <hal/time.h>
 
 enum { PROCESS_MAX = 32, THREAD_MAX = 64, PROCESS_NAME = 24 };
-enum { SCHEDULER_QUANTUM_TICKS = 5, SCHEDULER_PIT_HZ = 100 };
+enum { SCHEDULER_QUANTUM_TICKS = 5, SCHEDULER_TICK_HZ = HAL_TIME_HZ };
 enum process_state { PROCESS_UNUSED, PROCESS_READY, PROCESS_RUNNING, PROCESS_BLOCKED, PROCESS_TERMINATED };
 enum process_block_reason { PROCESS_NOT_BLOCKED, PROCESS_BLOCK_SLEEP, PROCESS_BLOCK_WAIT, PROCESS_BLOCK_JOIN, PROCESS_BLOCK_MIXED, PROCESS_BLOCK_INPUT, PROCESS_BLOCK_SUSPEND };
 struct scheduler_info { uint64_t switches, preemptions, deferred_ticks; unsigned int ready, quantum_ticks, slice_ticks; };

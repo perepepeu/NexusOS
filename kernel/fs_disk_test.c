@@ -1,3 +1,4 @@
+#include <hal/time.h>
 #include <fat32_internal.h>
 #include <programs.h>
 #include <process.h>
@@ -121,8 +122,8 @@ void fs_disk_selftest(void) {
         log_info("fs-test","Disk ciclo=%u: Ring3 concorrente, arquivos > cluster, append e exit sem vazamentos.",cycle+1);
     }
     pmm_get_stats(&p); heap_get_stats(&h); vfs_get_stats(&v);
-    uint64_t victim=load("/mnt/HOLD.ELF"); bool blocked=false; uint64_t start=timer_ticks();
-    while(!blocked && timer_ticks()-start<300) {
+    uint64_t victim=load("/mnt/HOLD.ELF"); bool blocked=false; uint64_t start=hal_time_ticks();
+    while(!blocked && hal_time_ticks()-start<300) {
         struct process_info processes[PROCESS_MAX]; size_t count=process_snapshot(processes,PROCESS_MAX);
         struct vfs_stats vf; vfs_get_stats(&vf);
         for(size_t i=0;i<count;++i) if(processes[i].pid==victim && processes[i].state==PROCESS_BLOCKED &&

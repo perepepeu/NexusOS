@@ -1,3 +1,4 @@
+#include <hal/time.h>
 #include <arch/interrupt_frame.h>
 #include <process_internal.h>
 #include <interrupts.h>
@@ -58,7 +59,7 @@ bool process_owner_alive(uint64_t pid) {
 static void schedule(void) {
     unsigned int old = manager.current;
     reap_stacks();
-    int next = process_core_pick(&manager, timer_ticks());
+    int next = process_core_pick(&manager, hal_time_ticks());
     KASSERT(next >= 0); /* Idle deve estar pronto quando todas as demais bloqueiam. */
     KASSERT(process_core_queue_valid(&manager));
     if ((unsigned int)next != old) {
@@ -153,7 +154,7 @@ void process_preempt(void) {
     uint64_t flags = irq_save(); KASSERT(!(flags & (1u << 9)));
     unsigned int old = manager.current;
     manager.tasks[old].info.state = PROCESS_READY;
-    int next = process_core_pick(&manager, timer_ticks());
+    int next = process_core_pick(&manager, hal_time_ticks());
     KASSERT(next >= 0 && process_core_queue_valid(&manager));
     if ((unsigned int)next != old) {
         ++manager.preemptions;
@@ -201,7 +202,7 @@ bool thread_resume(uint64_t tid) {
 bool process_keyboard_block(void) {
     if (!manager.ready) return false;
     uint64_t flags = irq_save(); KASSERT(!(flags & (1u << 9)));
-    KASSERT(process_core_block(&manager, PROCESS_BLOCK_INPUT, 0, timer_ticks()));
+    KASSERT(process_core_block(&manager, PROCESS_BLOCK_INPUT, 0, hal_time_ticks()));
     schedule(); return true;
 }
 void process_keyboard_wake(void) { process_core_input_wake(&manager); }
@@ -217,7 +218,7 @@ void process_sleep(uint64_t ticks) {
     if (!ticks) { process_yield(); return; }
     KASSERT(manager.ready && ticks <= INT64_MAX);
     uint64_t flags = irq_save(); KASSERT(flags & (1u << 9));
-    KASSERT(process_core_block(&manager, PROCESS_BLOCK_SLEEP, ticks, timer_ticks()));
+    KASSERT(process_core_block(&manager, PROCESS_BLOCK_SLEEP, ticks, hal_time_ticks()));
     schedule(); irq_restore(flags);
 }
 bool process_kill(uint64_t pid, int status) {
@@ -248,7 +249,7 @@ bool process_wait(uint64_t child, int *status) {
         if (slot < 0 || manager.processes[slot].system || child == process_current_pid() ||
                 manager.processes[slot].info.parent != process_current_pid()) { irq_restore(flags); return false; }
         if (manager.processes[slot].info.state == PROCESS_TERMINATED) break;
-        KASSERT(process_core_block(&manager, PROCESS_BLOCK_WAIT, child, timer_ticks()));
+        KASSERT(process_core_block(&manager, PROCESS_BLOCK_WAIT, child, hal_time_ticks()));
         schedule();
     }
     reap_stacks(); KASSERT(process_resource_count(child) == 0);
@@ -263,7 +264,7 @@ bool thread_join(uint64_t tid, int *status) {
         if (slot < 0 || (unsigned int)slot == manager.current || manager.tasks[slot].system ||
                 manager.tasks[slot].info.pid != process_current_pid()) { irq_restore(flags); return false; }
         if (manager.tasks[slot].info.state == PROCESS_TERMINATED) break;
-        if (!process_core_block(&manager, PROCESS_BLOCK_JOIN, tid, timer_ticks())) { irq_restore(flags); return false; }
+        if (!process_core_block(&manager, PROCESS_BLOCK_JOIN, tid, hal_time_ticks())) { irq_restore(flags); return false; }
         schedule();
     }
     reap_stacks(); bool result = thread_core_collect(&manager, tid, status);
@@ -836,7 +837,7 @@ void process_selftest(bool guard_fault) {
     a = process_create("resource-limit", resource_limit_worker, 0); KASSERT(a && process_wait(a, 0));
     KASSERT(!process_resource_count(a));
     log_info("test", "Recursos: heap automatico, paginas, mapas, destrutores, transferencia, kill e OOM OK.");
-    uint64_t start = timer_ticks(); process_sleep(2); KASSERT(timer_ticks() - start >= 2);
+    uint64_t start = hal_time_ticks(); process_sleep(2); KASSERT(hal_time_ticks() - start >= 2);
     pmm_get_stats(&pa); vmm_get_stats(&va);
     KASSERT(pb.free_pages == pa.free_pages && pb.allocated_pages == pa.allocated_pages &&
         vb.mapped_pages == va.mapped_pages && vb.table_pages == va.table_pages);
@@ -852,8 +853,8 @@ volatile unsigned char scheduler_probe_stop;
 extern unsigned int process_preempt_register_test(uintptr_t second);
 static void preempt_spin(void *argument) { KASSERT(process_preempt_register_test((uintptr_t)argument)); }
 static void spin_ticks(uint64_t ticks) {
-    uint64_t start = timer_ticks();
-    while (timer_ticks() - start < ticks) hal_cpu_relax();
+    uint64_t start = hal_time_ticks();
+    while (hal_time_ticks() - start < ticks) hal_cpu_relax();
 }
 static void concurrent_memory(void *argument) {
     uintptr_t value = (uintptr_t)argument;

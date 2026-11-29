@@ -129,7 +129,9 @@ static unsigned int eoi_count(void) {
 static void pic(void) {
     assert(!platform_irq_controller_init()); enabled = false;
     assert(platform_irq_controller_init() && hal_irq_count() == 16);
-    assert(ports[0x21] == 0xfe && ports[0xa1] == 0xff);
+    assert(ports[0x21] == 0xff && ports[0xa1] == 0xff);
+    for (unsigned int i = 0; i < write_count; ++i)
+        assert(writes[i].port != 0x40 && writes[i].port != 0x43);
     assert(hal_irq_mask(10, false));
     assert(!(ports[0xa1] & 4) && !(ports[0x21] & 4));
     assert(hal_irq_mask(10, true) && (ports[0xa1] & 4));

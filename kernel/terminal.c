@@ -1,3 +1,5 @@
+#include <hal/time.h>
+#include <hal/timer.h>
 #include <i18n.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -252,10 +254,10 @@ static void process_summary(void) {
 static void top_summary(void) {
     struct process_info before[PROCESS_MAX], after[PROCESS_MAX];
     struct monitor_row rows[PROCESS_MAX];
-    uint64_t flags = irq_save(), start = timer_ticks();
+    uint64_t flags = irq_save(), start = hal_time_ticks();
     size_t n_before = process_snapshot(before, PROCESS_MAX); irq_restore(flags);
-    process_sleep(SCHEDULER_PIT_HZ);
-    flags = irq_save(); uint64_t elapsed = timer_ticks() - start;
+    process_sleep(SCHEDULER_TICK_HZ);
+    flags = irq_save(); uint64_t elapsed = hal_time_ticks() - start;
     size_t n_after = process_snapshot(after, PROCESS_MAX); irq_restore(flags);
     size_t count = monitor_build(before, n_before, after, n_after, elapsed, rows, PROCESS_MAX);
     put(msg(M_TEXT_TOP_WINDOW_522617)); number(elapsed, true); put(msg(M_TEXT_TICKS_CPU_PER_PID_INCLUDES_KERNEL_AND_ID_037FE3));
@@ -288,12 +290,17 @@ static void thread_summary(void) {
 }
 static void demo_process(void *argument) {
     (void)argument;
-    for (unsigned int i = 0; i < 5; ++i) process_sleep(100);
+    for (unsigned int i = 0; i < 5; ++i) process_sleep(SCHEDULER_TICK_HZ);
+}
+static void timer_description(bool colon) {
+    struct hal_timer_info timer;
+    if (!hal_timer_info(&timer)) { put(msg(M_TIMER_UNAVAILABLE)); return; }
+    put(timer.source); put(colon ? ": " : " "); number(timer.physical_hz, true); put(" Hz");
 }
 static void scheduler_summary(void) {
     struct scheduler_info s; scheduler_snapshot(&s);
-    put(msg(M_TEXT_SCHEDULER_PREEMPTIVE_ROUND_ROBIN_PIT_100_AAD48D)); number(s.quantum_ticks, true);
-    put(" ticks ("); number(s.quantum_ticks * 1000 / SCHEDULER_PIT_HZ, true);
+    put(msg(M_TEXT_SCHEDULER_PREEMPTIVE_ROUND_ROBIN_PIT_100_AAD48D)); timer_description(true); put("\nQuantum: "); number(s.quantum_ticks, true);
+    put(" ticks ("); number(hal_time_ticks_to_ms(s.quantum_ticks), true);
     put(msg(M_TEXT_MS_FIFO_READY_QUEUE_B42867)); number(s.ready, true);
     put(msg(M_TEXT_CONTEXT_SWITCHES_38E02A)); number(s.switches, true);
     put(msg(M_TEXT_PREEMPTIONS_618C4C)); number(s.preemptions, true);
@@ -418,14 +425,14 @@ static void command(char *line, const char *bootloader, const char *boot_version
     } else if (equal(name, "clear")) clear_screen();
     else if (equal(name, "version")) put("NexusOS " NEXUS_VERSION " (x86_64)\n");
     else if (equal(name, "uptime")) {
-        uint64_t ticks = timer_ticks();
-        put("Uptime: "); number(ticks / 100, true); put(".");
-        if (ticks % 100 < 10) put("0");
-        number(ticks % 100, true); put("s\n");
+        uint64_t centiseconds = hal_time_monotonic_ns() / 10000000;
+        put("Uptime: "); number(centiseconds / 100, true); put(".");
+        if (centiseconds % 100 < 10) put("0");
+        number(centiseconds % 100, true); put("s\n");
     } else if (equal(name, "sysinfo")) {
         put(msg(M_SYSTEM_LABEL));put("NexusOS " NEXUS_VERSION);put(msg(M_ARCH_BOOT));
         put(bootloader); put(" "); put(boot_version);
-        put(msg(M_TEXT_TIMER_PIT_100_HZ_KEYBOARD_PS_2_CDF170)); put(keyboard_layout_name(keyboard_get_layout())); put(msg(M_TEXT_IRQ1_DROPPED_KEYBOARD_EVENTS_78C4BE));
+        put(msg(M_TEXT_TIMER_PIT_100_HZ_KEYBOARD_PS_2_CDF170)); timer_description(false); put(msg(M_KEYBOARD_PS2_LABEL)); put(keyboard_layout_name(keyboard_get_layout())); put(msg(M_TEXT_IRQ1_DROPPED_KEYBOARD_EVENTS_78C4BE));
         number(keyboard_dropped(), true); put("\n");
         put(msg(M_TEXT_USABLE_MEMORY_91E6FA)); number(memory_get_stats()->bytes[MEMORY_USABLE] / (1024 * 1024), true);
         put(" MiB\n");

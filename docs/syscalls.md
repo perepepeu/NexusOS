@@ -17,7 +17,7 @@ um retorno negativo e o proprio erro.
 | 1 | yield | — | — | — | 0 |
 | 2 | getpid | — | — | — | PID atual |
 | 3 | gettid | — | — | — | TID atual (extensao existente) |
-| 4 | ticks | — | — | — | Ticks do PIT, 100 Hz (extensao existente) |
+| 4 | ticks | — | — | — | Ticks logicos, 100 Hz (extensao existente) |
 | 5 | write | fd (1/2 ou arquivo) | buffer fonte | bytes | Bytes escritos |
 | 6 | read | fd (0 ou arquivo) | buffer destino | bytes | Bytes lidos; 0 no EOF de arquivo |
 | 7 | sleep | milissegundos | — | — | 0 |
@@ -53,8 +53,9 @@ sem terminador NUL obrigatorio; strings nao sao formatos de log.
 
 sleep aceita 0..INT64_MAX milissegundos. Valores positivos sao arredondados
 para cima a ticks de 10 ms, com um tick extra para cobrir a fase corrente do
-PIT, sem overflow na soma. Zero equivale a yield.
-O prazo usa o PIT; a tarefa bloqueia e outras tarefas continuam executando.
+relogio logico, sem overflow na soma. Zero equivale a yield.
+O prazo usa a HAL de tempo; a tarefa bloqueia e outras tarefas continuam executando.
+A fonte atual continua sendo o PIT de 100 Hz. Veja [temporizadores e calendario](hal-time.md).
 
 read no fd 0 usa o teclado PS/2 compartilhado com o terminal, sem edicao de linha nem
 eco automatico. Deve aguardar pelo menos um byte de texto de tecla pressionada e

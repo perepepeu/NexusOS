@@ -1,3 +1,4 @@
+#include <hal/time.h>
 #include <arch/interrupt_frame.h>
 #include <syscall.h>
 #include <process.h>
@@ -8,7 +9,7 @@ int64_t syscall_dispatch(struct address_space *space, const struct interrupt_fra
         case USER_SYSCALL_YIELD: return sys_yield();
         case USER_SYSCALL_GETPID: return sys_getpid();
         case USER_SYSCALL_GETTID: return (int64_t)thread_current_tid();
-        case USER_SYSCALL_TICKS: return (int64_t)timer_ticks();
+        case USER_SYSCALL_TICKS: return (int64_t)hal_time_ticks();
         case USER_SYSCALL_WRITE: return sys_write(space, frame->rdi, frame->rsi, frame->rdx);
         case USER_SYSCALL_READ: return sys_read(space, frame->rdi, frame->rsi, frame->rdx);
         case USER_SYSCALL_SLEEP: return sys_sleep(frame->rdi);

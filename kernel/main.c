@@ -1,3 +1,6 @@
+#include <timer.h>
+#include <hal/time.h>
+#include <hal/timer.h>
 #include <stdint.h>
 #include <boot/context.h>
 #include <hal/selftest.h>
@@ -111,7 +114,7 @@ void kmain(void) {
     interrupts_init(boot.hhdm->offset, boot.executable_address->physical_base,
         boot.executable_address->virtual_base);
     timer_wait(3);
-    log_info("irq", "Timer IRQ0 confirmado: ticks=%u", (unsigned int)timer_ticks());
+    log_info("irq", "Timer IRQ0 confirmado: ticks=%u", (unsigned int)hal_time_ticks());
     enum memory_error memory_error = memory_detect(boot.memory_map);
     if (memory_error != MEMORY_OK) PANIC(ERR_MEMORY_MAP, memory_error_name(memory_error));
     const struct memory_stats *ram = memory_get_stats();
@@ -172,7 +175,10 @@ void kmain(void) {
 
     if (!process_init()) PANIC(ERR_PROCESS, "Nao foi possivel iniciar o gerenciador de processos.");
     log_info("process", "Gerenciador pronto: PID 1, Idle PID 0; 32 PCBs/64 TCBs em ring 0.");
-    log_info("sched", "Round Robin preemptivo: PIT 100 Hz, quantum 5 ticks (50 ms).");
+    struct hal_timer_info timer; KASSERT(hal_timer_info(&timer));
+    log_info("sched", "Round Robin preemptivo: %s %u Hz, quantum %u ticks (%llu ms).",
+        timer.source, timer.physical_hz, (unsigned int)SCHEDULER_QUANTUM_TICKS,
+        (unsigned long long)hal_time_ticks_to_ms(SCHEDULER_QUANTUM_TICKS));
     struct pmm_stats process_pages; struct vmm_stats process_maps;
     pmm_get_stats(&process_pages); vmm_get_stats(&process_maps);
     log_info("process", "Base: alocadas=%llu mapeadas=%llu tabelas=%llu",
