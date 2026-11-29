@@ -1,9 +1,9 @@
 bits 64
 %include "syscall_abi.inc"
 section .text
-global user_mode_enter
+global x86_user_mode_enter
 ; RDI=RIP, RSI=RSP de usuario, RDX=argumento escalar. Nunca retorna.
-user_mode_enter:
+x86_user_mode_enter:
     cli
     mov ax, 0x33
     mov ds, ax

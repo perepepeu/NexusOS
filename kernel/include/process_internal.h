@@ -1,17 +1,19 @@
 #ifndef NEXUS_PROCESS_INTERNAL_H
 #define NEXUS_PROCESS_INTERNAL_H
 #include <process.h>
+#include <hal/context.h>
 struct address_space;
 struct process_control_block {
     struct process_info info;
     bool used, system;
     struct address_space *space;
-    uint64_t user_entry, user_stack, user_argument;
+    struct hal_user_context user;
 };
 struct thread_control_block {
     struct thread_info info;
     uint64_t sleep_start, sleep_ticks, waiting_for;
-    uintptr_t context, stack;
+    struct hal_execution_context context;
+    uintptr_t stack;
     void (*entry)(void *);
     void *argument;
     bool system;

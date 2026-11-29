@@ -8,7 +8,8 @@ DISPLAY_BACKEND ?= gtk
 KERNEL_OBJECTS := build/kernel/entry.o build/kernel/main.o build/kernel/console.o build/kernel/serial.o build/kernel/log.o build/kernel/panic.o build/kernel/interrupts.o build/kernel/interrupt_stubs.o build/kernel/keyboard.o build/kernel/terminal.o build/kernel/power.o build/kernel/acpi_s5.o build/kernel/memory.o build/kernel/pmm_core.o build/kernel/pmm.o build/kernel/vmm_core.o build/kernel/vmm.o build/kernel/heap_core.o build/kernel/heap.o
 
 KERNEL_OBJECTS += build/kernel/memtest.o
-KERNEL_OBJECTS += build/kernel/process_core.o build/kernel/process.o build/kernel/process_switch.o
+KERNEL_OBJECTS += build/kernel/process_core.o build/kernel/process_runtime.o build/kernel/process_switch.o
+KERNEL_OBJECTS += build/kernel/context.o build/kernel/context_core.o build/kernel/hal_context.o build/kernel/process_selftest.o
 KERNEL_OBJECTS += build/kernel/runtime.o
 KERNEL_OBJECTS += build/kernel/keyboard_scan.o build/kernel/keyboard_layout.o
 KERNEL_OBJECTS += build/kernel/utf8.o build/kernel/keyboard_text.o
@@ -482,7 +483,20 @@ build/kernel/interrupts.o: arch/x86_64/interrupts.c toolchain.mk Makefile build/
 	mkdir -p $(@D)
 	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/kernel/process.o: arch/x86_64/process.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+# Separate object name also leaves stale stage-6 process.d prerequisites unused.
+build/kernel/process_runtime.o: kernel/process.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel/context.o: arch/x86_64/context.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel/context_core.o: arch/x86_64/context_core.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel/process_selftest.o: arch/x86_64/process_selftest.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
 	mkdir -p $(@D)
 	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
@@ -554,7 +568,7 @@ build/kernel/platform_pci.o: platform/pc/pci.c toolchain.mk Makefile build/inclu
 	mkdir -p $(@D)
 	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/kernel/interrupts.o build/kernel/process.o build/kernel/vmm.o build/kernel/vmm_core.o build/kernel/address_space.o build/kernel/address_space_core.o build/kernel/panic.o build/kernel/hal_io.o build/kernel/syscall_dispatch.o build/kernel/boot_selftest.o: KERNEL_CFLAGS += -Iarch/x86_64/include
+build/kernel/interrupts.o build/kernel/context.o build/kernel/context_core.o build/kernel/process_selftest.o build/kernel/vmm.o build/kernel/vmm_core.o build/kernel/address_space.o build/kernel/address_space_core.o build/kernel/panic.o build/kernel/hal_io.o build/kernel/syscall_dispatch.o build/kernel/boot_selftest.o: KERNEL_CFLAGS += -Iarch/x86_64/include
 
 
 # Stage 4: CPU tables, controller and generic IRQ dispatch.
@@ -656,3 +670,11 @@ check-hal-memory-unit:
 	gcc -std=c11 -Wall -Wextra -Werror -O2 -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iarch/x86_64/include tests/hal_memory_test.c arch/x86_64/mm/address_space_core.c kernel/hal_memory.c tests/host/memory_interrupts.c -o build/tests/hal-memory
 	build/tests/hal-memory
 check-release: check-hal-memory-unit
+
+.PHONY: check-hal-context-unit
+check-hal-context-unit:
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -g -O2 -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iarch/x86_64/include tests/context_test.c arch/x86_64/context_core.c kernel/hal_context.c -o build/tests/context
+	build/tests/context
+
+check-release: check-hal-context-unit

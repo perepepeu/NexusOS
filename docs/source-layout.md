@@ -5,10 +5,10 @@ A versão executável permanece 0.4.5 até a etapa de publicação.
 
 | Diretório | Responsabilidade |
 | --- | --- |
-| `kernel/` | Políticas e subsistemas compartilhados: PMM, heap, processos core, VFS, FAT32, shell, texto, fontes, renderizador e internacionalização. |
+| `kernel/` | Políticas e subsistemas compartilhados: PMM, heap, runtime de processos e Round Robin, VFS, FAT32, shell, texto, fontes, renderizador e internacionalização. |
 | `kernel/include/` | Interfaces compartilhadas; `io.h` é um adaptador de inclusão para a HAL. |
 | `hal/include/hal/` | Contratos públicos de I/O, estado de interrupções, espera e injeção controlada de falhas. Nenhuma instrução privilegiada inline. |
-| `arch/x86_64/` | Implementação de CPU, interrupções, diagnóstico, runtime de processos e despacho da ABI. |
+| `arch/x86_64/` | Implementação de CPU, interrupções, diagnóstico, mecanismo de contexto, autotestes nativos e despacho da ABI. |
 | `arch/x86_64/asm/` | Entrada, stubs, troca de contexto e probes de modo usuário do kernel. |
 | `arch/x86_64/mm/` | Paginação e espaços de endereçamento dependentes das tabelas x86-64. |
 | `arch/x86_64/include/arch/` | Estruturas privadas, incluindo o layout binário do frame de interrupção. |
@@ -40,6 +40,7 @@ A versão executável permanece 0.4.5 até a etapa de publicação.
   Registro de IRQs, controladores e exceções estão descritos em `hal-interrupts.md`.
   Fontes periódicas, tempo lógico e calendário estão descritos em `hal-time.md`.
   Frames, paginas, permissoes e espacos opacos estao descritos em `hal-memory.md`.
+  Pilhas, contextos e transicoes de usuario estao descritos em [HAL de contexto](hal-context.md).
 - Injeções de falha usam `hal/selftest.h` somente para diagnóstico confiável.
   Consultas de IF antes duplicadas no VFS, FAT32 e armazenamento usam a mesma HAL.
 
@@ -50,14 +51,17 @@ usa a barreira de compilador da HAL.
 
 ## Limites desta etapa
 
-A separação preserva o backend atual. A política de processos e o mecanismo de
-troca ainda coexistem no runtime x86. GDT/IDT, PIC/APIC, despacho de IRQs,
-temporizador e calendário já têm módulos próprios. Os contratos restantes serão
-separados nas etapas 7–10. A memoria usa geometria publica e espacos opacos;
+A separação preserva o backend atual. A politica e o runtime de processos sao
+genericos; a troca fisica e as transicoes de usuario ficam no backend. GDT/IDT,
+PIC/APIC, despacho de IRQs, temporizador e calendario ja tem modulos proprios.
+Os contratos restantes serao separados nas etapas 8–10. A memoria usa geometria publica e espacos opacos;
 respostas Limine no adaptador de boot e a ABI publica x86 existente permanecem
 ate suas etapas especificas. Isso nao comprova portabilidade atual para outra CPU.
 
-Os caminhos dos artefatos e a ordem de link foram preservados. As novas fontes
+Os caminhos publicos dos artefatos foram preservados. As novas fontes
 têm regras explícitas no Makefile; seleção geral por ARCH, linker scripts e
 artefatos por arquitetura pertencem à etapa 13. Unicode, fontes e catálogos
 de idiomas mantêm seus diretórios e geradores.
+
+O runtime generico de processos gera `process_runtime.o`; o nome distinto evita
+que dependencias `.d` da etapa anterior exijam a antiga fonte x86 removida.

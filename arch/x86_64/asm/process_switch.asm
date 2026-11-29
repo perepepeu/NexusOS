@@ -1,10 +1,10 @@
 bits 64
 section .text
-global process_context_switch
+global x86_context_switch
 ; SysV: RDI = endereco do RSP salvo do anterior, RSI = novo RSP.
 ; Chamador mantem IRQs desabilitadas durante a troca. Em preempcao o frame
 ; completo do interrupt_common fica abaixo deste contexto e retorna por IRETQ.
-process_context_switch:
+x86_context_switch:
     push rbp
     push rbx
     push r12

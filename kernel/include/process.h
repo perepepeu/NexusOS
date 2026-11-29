@@ -27,7 +27,7 @@ struct thread_info {
     int exit_status;
     char name[PROCESS_NAME];
 };
-/* Processos ring 0 preemptivos; API fora de IRQ/NMI, em uma CPU.
+/* Processos de kernel preemptivos; API fora de IRQ/NMI, em uma CPU.
  * Entry/argumento devem continuar validos ate a execucao terminar. */
 bool process_init(void);
 uint64_t process_create(const char *name, void (*entry)(void *), void *argument);

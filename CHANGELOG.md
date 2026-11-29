@@ -2,6 +2,15 @@
 
 ## 0.5 - em desenvolvimento
 
+### Etapa 7 - Processos, threads e escalonador
+
+- Runtime de processos movido para o kernel generico, separado do Round Robin puro e do mecanismo fisico x86-64; PCB/TCB, PID/TID, estados e APIs preservados.
+- Contexto de execucao opaco no TCB, criacao do frame inicial pela HAL e salvamento/restauracao nativos isolados; pilhas com guardas e rollback de OOM.
+- Preparacao de pilha e contexto de usuario pela HAL, com Ring 0/Ring 3, TSS, INT80, seletores e validacao de retorno privados no backend.
+- Bloqueio, despertar, join, espera, suspensao, preempcao apos EOI e limpeza de memoria/descritores mantidos; falhas recebidas pelo runtime como informacoes genericas.
+- Autotestes nativos separados do runtime e teste unitario de contexto com ASan/UBSan; requisitos futuros de FPU/SIMD e SMP documentados.
+- Trinta e cinco alvos do host e 12 suites QEMU aprovados; preempcao validada com 128, 512 e 5120 MiB em BIOS/UEFI, incluindo GPRs/RFLAGS, guardas, Ring 3, syscalls, ELF, arquivos e NMI. As 26 suites de release foram preservadas; regressao final completa pendente.
+
 ### Etapa 6 - Memoria fisica e virtual
 
 - PMM consome regioes genericas; tipos Limine ficam no adaptador de boot e estruturas PML4/PDPT/PD/PT ficam em header privado x86-64.

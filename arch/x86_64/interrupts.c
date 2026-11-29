@@ -1,6 +1,7 @@
 #include <timer.h>
 #include <arch/cpu.h>
 #include <arch/interrupts.h>
+#include <arch/context.h>
 #include <platform/interrupt_controller.h>
 #include <platform/timer.h>
 #include <hal/timer.h>
@@ -21,11 +22,11 @@ static void scheduler_tick(uint64_t now, void *context) {
     (void)context; process_on_tick(now);
 }
 static bool user_page_fault(const struct hal_fault_info *fault, void *context) {
-    return process_user_fault(context, fault->address);
+    return x86_process_user_fault(context, fault->address);
 }
 void interrupt_dispatch(struct interrupt_frame *frame) {
     if (frame->vector == 255) return; /* Spurious LAPIC: no EOI. */
-    if (frame->vector == 0x80 && process_user_syscall(frame)) return;
+    if (frame->vector == 0x80 && x86_process_user_syscall(frame)) return;
     if (frame->vector >= 32 && frame->vector < 48) {
         unsigned int line = frame->vector - 32;
         bool accepted = hal_irq_dispatch(line);
@@ -36,7 +37,7 @@ void interrupt_dispatch(struct interrupt_frame *frame) {
     x86_fault_decode(frame, x86_read_cr2(), &fault);
     if (fault.kind == HAL_FAULT_PAGE) {
         if (hal_memory_page_fault_dispatch(&fault, user_page_fault, frame)) return;
-    } else if (frame->vector < 32 && !fault.critical && process_user_fault(frame, fault.address)) return;
+    } else if (frame->vector < 32 && !fault.critical && x86_process_user_fault(frame, fault.address)) return;
     if (frame->vector == 3) {
         ++breakpoints;
         log_info("idt", "Breakpoint INT3 tratado; retornando por IRETQ.");

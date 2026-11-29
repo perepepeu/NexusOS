@@ -11,7 +11,7 @@ cores e scrollback, autocompletar e ajuda centralizada. Veja as
 
 ## v0.5 em desenvolvimento - HAL e portabilidade
 
-As etapas 1 a 6 estao concluidas. `VERSION` permanece em **0.4.5** ate a
+As etapas 1 a 7 estao concluidas. `VERSION` permanece em **0.4.5** ate a
 publicacao da v0.5; as entregas em desenvolvimento ficam registradas no
 [CHANGELOG.md](CHANGELOG.md#05---em-desenvolvimento).
 
@@ -23,8 +23,9 @@ publicacao da v0.5; as entregas em desenvolvimento ficam registradas no
 | 4 - Interrupcoes | GDT/TSS/IDT, PIC/APIC, handlers, mascaramento, EOI e informacoes genericas de falha; IST de NMI/Double Fault preservada. | [HAL de interrupcoes](docs/hal-interrupts.md) |
 | 5 - Tempo | PIT isolado, ticks logicos de 100 Hz, tempo monotono e calendario generico com adaptacao FAT32. | [HAL de tempo](docs/hal-time.md) |
 | 6 - Memoria | PMM desacoplado do boot, paginas e permissoes genericas, espacos opacos, TLB e politica de page fault. | [HAL de memoria](docs/hal-memory.md) |
+| 7 - Processos | Runtime generico, contexto de execucao opaco, pilhas e transicoes de usuario pela HAL; Round Robin e limpeza preservados. | [HAL de contexto](docs/hal-context.md) |
 
-A etapa seguinte sera processos, threads e escalonador. A reorganizacao atual
+A etapa seguinte sera syscalls e executaveis. A reorganizacao atual
 continua executando em x86-64/PC com uma CPU; portes e SMP nao foram implementados.
 
 No WSL, as verificacoes das interfaces novas estao disponiveis por:
@@ -35,15 +36,20 @@ make check-hal-cpu-unit
 make check-hal-interrupts-unit
 make check-hal-time-unit
 make check-hal-memory-unit
+make check-hal-context-unit
+make check-processes
+make check-scheduler
 make check-interrupts
 make check-nmi
 make check-time
 ```
 
-A etapa 6 passou por 34 alvos do host e 13 suites QEMU, incluindo PMM com
-5 GiB em BIOS/UEFI, permissoes, isolamento e liberacao de recursos. A configuracao
+A etapa 7 passou por 35 alvos do host e 12 suites QEMU, incluindo preempcao
+com 5 GiB em BIOS/UEFI, registradores, Ring 3 e limpeza de recursos. A configuracao
 atual de `make check-release` inclui 26 suites, preservando as 23 anteriores
-e acrescentando NMI, tempo e memoria HAL. A regressao completa da v0.5 ainda nao foi executada.
+e acrescentando NMI, tempo e memoria HAL. As suites de processos/escalonador
+validam o contexto da HAL, que tambem tem teste unitario. A regressao completa
+da v0.5 ainda nao foi executada.
 
 ## Recursos das versoes anteriores
 

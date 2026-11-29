@@ -653,6 +653,8 @@ def boot(mode, scenario, image, firmware, ram_mib=256):
         if len(faults) != 1: raise RuntimeError(f"run fault falhou; consulte {log}")
         required += [b"Processo coletado: " + faults[0] + b" status=-270"]
         if b"[FATAL]" in text: raise RuntimeError(f"Falha de app derrubou kernel; consulte {log}")
+    if scenario == "processes":
+        required += [b"HAL contexto: pilhas, troca opaca, bloqueio e limpeza OK."]
     if scenario in ("processes","diagnostics"):
         headers={b" ".join(line.split()) for line in text.splitlines()}
         wanted=([b"PID PPID ESTADO THREADS TICKS SAIDA MODO NOME",b"TID PID ESTADO TICKS SAIDA NOME"]
