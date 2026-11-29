@@ -18,7 +18,7 @@ static struct worker { unsigned int index; int fd; } workers[2];
 static struct writer { struct worker *worker; unsigned int tag; } writers[4];
 static void spin(uint64_t ticks) {
     uint64_t start=timer_ticks();
-    while(timer_ticks()-start<ticks) __asm__ volatile("pause" : : : "memory");
+    while(timer_ticks()-start<ticks) hal_cpu_relax();
 }
 static struct vfs_io slow_write(struct vfs_node *node,uint64_t offset,const void *b,size_t bytes) {
     if(delays) {

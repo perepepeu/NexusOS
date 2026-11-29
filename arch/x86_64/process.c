@@ -1,3 +1,4 @@
+#include <arch/interrupt_frame.h>
 #include <process_internal.h>
 #include <interrupts.h>
 #include <io.h>

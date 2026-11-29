@@ -1,3 +1,4 @@
+#include <platform/pci.h>
 #include <i18n.h>
 #include <ata.h>
 #include <io.h>
@@ -17,9 +18,9 @@ static uint16_t read16(void *p,uint16_t port) { (void)p; return inw(port); }
 static void write8(void *p,uint16_t port,uint8_t value) { (void)p; outb(port,value); }
 static void write16(void *p,uint16_t port,uint16_t value) { (void)p; outw(port,value); }
 static uint64_t ticks(void *p) { (void)p; return timer_ticks(); }
-static void relax(void *p) { (void)p; __asm__ volatile("hlt" : : : "memory"); }
+static void relax(void *p) { (void)p; hal_wait_interrupt(); }
 static bool enabled(void) {
-    uint64_t flags; __asm__ volatile("pushfq; pop %0":"=r"(flags)); return flags&(1u<<9);
+    return hal_interrupts_enabled();
 }
 /* Single CPU: IRQs keep the PIT running while preemption protects the channel.
  * Never call this synchronous API from an IRQ handler or with IF cleared. */
@@ -35,16 +36,6 @@ static struct block_result operate(void *context,uint64_t lba,uint32_t count,voi
 static struct block_result read_blocks(void *p,uint64_t l,uint32_t n,void *b) { return operate(p,l,n,b,0); }
 static struct block_result write_blocks(void *p,uint64_t l,uint32_t n,const void *b) { return operate(p,l,n,(void *)b,1); }
 static struct block_result flush_blocks(void *p) { return operate(p,0,0,0,2); }
-static uint32_t pci_address(unsigned int bus,unsigned int slot,unsigned int fn,unsigned int reg) {
-    return 0x80000000u|(bus<<16)|(slot<<11)|(fn<<8)|(reg&0xfc);
-}
-static uint32_t pci_read(unsigned int b,unsigned int s,unsigned int f,unsigned int reg) {
-    uint64_t flags=irq_save(); outl(0xcf8,pci_address(b,s,f,reg)); uint32_t value=inl(0xcfc); irq_restore(flags); return value;
-}
-static void pci_enable_io(unsigned int b,unsigned int s,unsigned int f) {
-    uint64_t flags=irq_save(); outl(0xcf8,pci_address(b,s,f,4)); uint16_t command=inw(0xcfc);
-    outw(0xcfc,command|1); irq_restore(flags); /* Do not write PCI status W1C bits. */
-}
 static void probe_channel(uint16_t command,uint16_t control) {
     for(unsigned int i=0;i<channel_count;++i) if(channels[i].command==command) return;
     if(channel_count==4) { log_warn("ata",msg(M_TEXT_IDE_CHANNEL_LIMIT_REACHED_F05DF6)); return; }
@@ -72,19 +63,19 @@ void storage_init(void) {
     if(initialized) return;
     initialized=true;
     for(unsigned int b=0;b<256;++b) for(unsigned int s=0;s<32;++s) {
-        if((pci_read(b,s,0,0)&0xffff)==0xffff) continue;
-        unsigned int functions=(pci_read(b,s,0,12)&0x800000) ? 8:1;
+        if((platform_pci_read(b,s,0,0)&0xffff)==0xffff) continue;
+        unsigned int functions=(platform_pci_read(b,s,0,12)&0x800000) ? 8:1;
         for(unsigned int f=0;f<functions;++f) {
-            uint32_t id=pci_read(b,s,f,0); if((id&0xffff)==0xffff) continue;
-            uint32_t kind=pci_read(b,s,f,8); if((kind>>24)!=1) continue;
+            uint32_t id=platform_pci_read(b,s,f,0); if((id&0xffff)==0xffff) continue;
+            uint32_t kind=platform_pci_read(b,s,f,8); if((kind>>24)!=1) continue;
             unsigned int subclass=(kind>>16)&255, interface=(kind>>8)&255;
             log_info("pci",msg(M_TEXT_STORAGE_U_U_U_ID_X_CLASS_01_X_618889),b,s,f,id,subclass);
             if(subclass!=1) { log_warn("ata",msg(M_TEXT_CONTROLLER_HAS_NO_ATA_PIO_INTERFACE_IGNO_A4A82B)); continue; }
-            pci_enable_io(b,s,f);
+            platform_pci_enable_io(b,s,f);
             for(unsigned int n=0;n<2;++n) {
                 uint16_t command=n ? 0x170:0x1f0, control=n ? 0x376:0x3f6;
                 if(interface&(1u<<(n*2))) {
-                    uint32_t cb=pci_read(b,s,f,16+n*8), ct=pci_read(b,s,f,20+n*8);
+                    uint32_t cb=platform_pci_read(b,s,f,16+n*8), ct=platform_pci_read(b,s,f,20+n*8);
                     if(!(cb&1) || !(ct&1) || !(cb&~3u) || !(ct&~3u) || (cb&~3u)>0xfff8 || (ct&~3u)>0xfffc) {
                         log_warn("ata",msg(M_TEXT_INVALID_NATIVE_IDE_BARS_OR_MMIO_CHANNEL__C5C639)); continue;
                     }

@@ -1,3 +1,4 @@
+#include <arch/interrupt_frame.h>
 #include <log.h>
 #include <panic.h>
 #include <serial.h>

@@ -20,8 +20,7 @@ bool fat32_runtime_range(const struct vfs_volume *volume,bool writable,uint64_t 
 enum vfs_error fat32_mount_runtime(const struct block_device *d,const char *path,uint64_t start,uint64_t length,
     bool writable,struct fat32 **selected,enum fat32_error *detail) {
     *selected=0; *detail=FAT32_OK;
-    uint64_t flags; __asm__ volatile("pushfq; pop %0":"=r"(flags));
-    if(!(flags&(1u<<9))) return VFS_CONTEXT;
+    if(!hal_interrupts_enabled()) return VFS_CONTEXT;
     if(!d || !length || start>=d->sectors || length>d->sectors-start) { *detail=FAT32_ARGUMENT; return VFS_INVALID; }
     process_preempt_disable();
     enum vfs_error result=VFS_BUSY;

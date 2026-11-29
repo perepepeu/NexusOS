@@ -16,7 +16,7 @@ static struct keyboard_text text;
 static bool wait_input(void) {
     for (unsigned int i = 0; i < WAIT_LIMIT; ++i) {
         if (!(inb(0x64) & 2)) return true;
-        __asm__ volatile ("pause");
+        hal_cpu_relax();
     }
     return false;
 }
@@ -40,7 +40,7 @@ static bool receive(uint8_t *value) {
             *value = byte;
             return true;
         }
-        __asm__ volatile ("pause");
+        hal_cpu_relax();
     }
     return false;
 }
@@ -129,7 +129,7 @@ void keyboard_wait(struct key_event *event) {
         if (keyboard_read(event)) { irq_restore(flags); return; }
         if (process_keyboard_block()) { irq_restore(flags); continue; }
         /* STI e HLT adjacentes eliminam a janela de perda de wakeup. */
-        __asm__ volatile ("sti; hlt" : : : "memory");
+        hal_enable_and_wait();
     }
 }
 
@@ -154,6 +154,6 @@ void keyboard_wait_byte(uint8_t *out) {
         process_yield(); uint64_t flags=irq_save(); KASSERT(flags&(1u<<9));
         if(keyboard_read_byte(out)) { irq_restore(flags); return; }
         if(process_keyboard_block()) { irq_restore(flags); continue; }
-        __asm__ volatile("sti; hlt":::"memory");
+        hal_enable_and_wait();
     }
 }

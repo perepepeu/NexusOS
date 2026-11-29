@@ -3,7 +3,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
-#include <limine.h>
+#include <boot/limine.h>
 #include <renderer.h>
 
 bool console_init(struct limine_framebuffer_response *response);

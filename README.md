@@ -127,7 +127,7 @@ Ao terminar, a CPU aguarda com `sti; hlt`, acordando nas interrupcoes do timer.
 Falhas fatais usam `cli; hlt`. Apos o boot, um terminal executa comandos internos.
 A saida do kernel
 aparece na tela e no terminal serial dos comandos `make run` e `make run-uefi`.
-O header oficial do protocolo e versionado em `kernel/include/limine.h`, com
+O header oficial do protocolo e versionado em `boot/limine/include/boot/limine.h`, com
 licenca e commit de origem preservados. Falhas no protocolo imprimem PANIC e
 interrompem a inicializacao.
 

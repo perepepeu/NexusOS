@@ -27,13 +27,13 @@ KERNEL_OBJECTS += build/kernel/completion.o
 .PHONY: check-settings-unit
 check-settings-unit: build/include/messages.h build/include/unicode.inc
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ibuild/include tests/settings_test.c kernel/settings_core.c kernel/table_format.c kernel/grapheme.c kernel/utf8.c -o build/tests/settings
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include -Ibuild/include tests/settings_test.c kernel/settings_core.c kernel/table_format.c kernel/grapheme.c kernel/utf8.c -o build/tests/settings
 	build/tests/settings
 
 .PHONY: check-renderer-unit
 check-renderer-unit: build/include/terminus_font.inc build/include/unicode.inc
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ibuild/include tests/renderer_test.c kernel/renderer.c kernel/psf2.c kernel/font.c kernel/grapheme.c kernel/utf8.c -o build/tests/renderer
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include -Ibuild/include tests/renderer_test.c kernel/renderer.c kernel/psf2.c kernel/font.c kernel/grapheme.c kernel/utf8.c -o build/tests/renderer
 	build/tests/renderer
 
 build/include/unicode.inc: unicode/17.0.0/*.txt scripts/gen-unicode.py
@@ -42,7 +42,7 @@ build/kernel/grapheme.o: build/include/unicode.inc
 .PHONY: check-grapheme-unit
 check-grapheme-unit: build/include/unicode.inc
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ibuild/include tests/grapheme_test.c kernel/grapheme.c kernel/utf8.c -o build/tests/grapheme
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include -Ibuild/include tests/grapheme_test.c kernel/grapheme.c kernel/utf8.c -o build/tests/grapheme
 	build/tests/grapheme
 
 build/include/messages.h build/include/messages.inc build/include/commands.inc &: locales/en-US.json locales/pt-BR.json locales/commands.tsv locales/options.tsv scripts/gen-catalog.py
@@ -53,7 +53,7 @@ $(KERNEL_OBJECTS): build/include/messages.h
 .PHONY: check-shell-unit
 check-shell-unit: build/include/messages.h build/include/messages.inc build/include/commands.inc
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ibuild/include tests/shell_test.c kernel/shell.c kernel/i18n.c -o build/tests/shell
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include -Ibuild/include tests/shell_test.c kernel/shell.c kernel/i18n.c -o build/tests/shell
 	build/tests/shell
 
 build/include/terminus_font.inc: fonts/terminus/ter-u16n.bdf scripts/gen-font.py
@@ -81,6 +81,7 @@ KERNEL_OBJECTS += build/kernel/fat32_write.o
 KERNEL_OBJECTS += build/kernel/fat32_runtime.o
 KERNEL_OBJECTS += build/kernel/fat32_clock.o
 KERNEL_OBJECTS += build/kernel/fat32_write_selftest.o
+KERNEL_OBJECTS += build/kernel/hal_io.o build/kernel/syscall_dispatch.o build/kernel/boot_requests.o build/kernel/boot_selftest.o build/kernel/platform_pci.o
 
 .PHONY: check-toolchain
 check-toolchain:
@@ -90,9 +91,9 @@ check-toolchain:
 setup-limine:
 	bash scripts/setup-limine.sh
 
-KERNEL_CFLAGS := $(CFLAGS) -mcmodel=kernel -fno-asynchronous-unwind-tables -fno-unwind-tables -O2 -Ikernel/include -Ibuild/include -MMD -MP
+KERNEL_CFLAGS := $(CFLAGS) -mcmodel=kernel -fno-asynchronous-unwind-tables -fno-unwind-tables -O2 -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include -Ibuild/include -MMD -MP
 
-kernel: build/kernel.elf
+kernel: check-source-layout build/kernel.elf
 
 check-kernel-arch:
 	@test "$(ARCH)" = x86_64 || { echo "O kernel inicial suporta apenas ARCH=x86_64."; exit 1; }
@@ -105,15 +106,15 @@ build/kernel/%.o: kernel/%.c toolchain.mk Makefile build/include/version.h | che
 	mkdir -p $(@D)
 	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/kernel/entry.o: kernel/entry.asm toolchain.mk Makefile | check-kernel-arch
+build/kernel/entry.o: arch/x86_64/asm/entry.asm toolchain.mk Makefile | check-kernel-arch
 	mkdir -p $(@D)
 	$(AS) $(ASFLAGS) $< -o $@
 
-build/kernel/interrupt_stubs.o: kernel/interrupts.asm toolchain.mk Makefile | check-kernel-arch
+build/kernel/interrupt_stubs.o: arch/x86_64/asm/interrupts.asm toolchain.mk Makefile | check-kernel-arch
 	mkdir -p $(@D)
 	$(AS) $(ASFLAGS) $< -o $@
 
-build/kernel/process_switch.o: kernel/process_switch.asm toolchain.mk Makefile | check-kernel-arch
+build/kernel/process_switch.o: arch/x86_64/asm/process_switch.asm toolchain.mk Makefile | check-kernel-arch
 	mkdir -p $(@D)
 	$(AS) $(ASFLAGS) $< -o $@
 
@@ -121,13 +122,13 @@ build/include/syscall_abi.inc: kernel/include/syscall_abi.h scripts/gen-syscall-
 	mkdir -p $(@D)
 	python3 scripts/gen-syscall-abi.py $< $@
 
-USER_CFLAGS := -std=c11 -ffreestanding -fno-stack-protector -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -m64 -mno-red-zone -mgeneral-regs-only -Os -Wall -Wextra -Werror -Iuser/include -Ikernel/include
+USER_CFLAGS := -std=c11 -ffreestanding -fno-stack-protector -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -m64 -mno-red-zone -mgeneral-regs-only -Os -Wall -Wextra -Werror -Iuser/include -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include
 
 build/user/%.o: user/%.c user/include/syscall.h kernel/include/syscall_abi.h Makefile
 	mkdir -p $(@D)
 	$(CC) $(USER_CFLAGS) -c $< -o $@
 
-build/user/elf_start.o: user/elf_start.asm build/include/syscall_abi.inc Makefile
+build/user/elf_start.o: user/arch/x86_64/asm/elf_start.asm build/include/syscall_abi.inc Makefile
 	mkdir -p $(@D)
 	$(AS) $(ASFLAGS) -Ibuild/include/ $< -o $@
 
@@ -154,7 +155,7 @@ build/user/hold.elf: build/user/elf_fshold.o build/user/elf_start.o user/elf_lin
 build/user/fsfault.elf: build/user/elf_fsfault.o build/user/elf_start.o user/elf_linker.ld
 	$(LD) -nostdlib -m elf_x86_64 -z max-page-size=0x1000 -T user/elf_linker.ld build/user/elf_start.o build/user/elf_fsfault.o -o $@
 
-build/user/syscall_registers.o: user/syscall_registers.asm build/include/syscall_abi.inc Makefile
+build/user/syscall_registers.o: user/arch/x86_64/asm/syscall_registers.asm build/include/syscall_abi.inc Makefile
 	mkdir -p $(@D)
 	$(AS) $(ASFLAGS) -Ibuild/include/ $< -o $@
 
@@ -170,7 +171,7 @@ build/user/read-test.elf: build/user/read_test.o user/linker.ld
 build/user/read-test.bin: build/user/read-test.elf
 	objcopy -O binary $< $@
 
-build/kernel/user_mode.o: kernel/user_mode.asm toolchain.mk Makefile build/include/syscall_abi.inc build/user/syscall-test.bin build/user/read-test.bin | check-kernel-arch
+build/kernel/user_mode.o: arch/x86_64/asm/user_mode.asm toolchain.mk Makefile build/include/syscall_abi.inc build/user/syscall-test.bin build/user/read-test.bin | check-kernel-arch
 	mkdir -p $(@D)
 	$(AS) $(ASFLAGS) -Ibuild/include/ $< -o $@
 
@@ -214,13 +215,13 @@ check-keyboard: iso check-keyboard-unit
 .PHONY: check-keyboard-unit
 check-keyboard-unit: build/include/unicode.inc
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ibuild/include tests/keyboard_test.c kernel/grapheme.c kernel/keyboard_scan.c kernel/keyboard_layout.c kernel/keyboard_text.c kernel/utf8.c -o build/tests/keyboard
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include -Ibuild/include tests/keyboard_test.c kernel/grapheme.c kernel/keyboard_scan.c kernel/keyboard_layout.c kernel/keyboard_text.c kernel/utf8.c -o build/tests/keyboard
 	build/tests/keyboard
 
 .PHONY: check-utf8-unit
 check-utf8-unit:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/utf8_test.c kernel/utf8.c -o build/tests/utf8
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include tests/utf8_test.c kernel/utf8.c -o build/tests/utf8
 	build/tests/utf8
 
 .PHONY: check-keyboard-layouts
@@ -234,7 +235,7 @@ check-terminal: iso check-console-unit check-terminal-view-unit check-table-unit
 .PHONY: check-power check-acpi
 check-acpi:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/acpi_s5_test.c kernel/acpi_s5.c -o build/tests/acpi-s5
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include tests/acpi_s5_test.c platform/pc/acpi_s5.c -o build/tests/acpi-s5
 	build/tests/acpi-s5
 
 check-power: iso check-acpi
@@ -243,7 +244,7 @@ check-power: iso check-acpi
 .PHONY: check-memory check-memory-unit
 check-memory-unit:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/memory_test.c kernel/memory.c -o build/tests/memory
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include tests/memory_test.c kernel/memory.c -o build/tests/memory
 	build/tests/memory
 
 check-memory: iso check-memory-unit
@@ -252,7 +253,7 @@ check-memory: iso check-memory-unit
 .PHONY: check-pmm check-pmm-unit
 check-pmm-unit:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/pmm_test.c kernel/pmm_core.c kernel/memory.c -o build/tests/pmm
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include tests/pmm_test.c kernel/pmm_core.c kernel/memory.c -o build/tests/pmm
 	build/tests/pmm
 
 check-pmm: iso check-pmm-unit
@@ -261,7 +262,7 @@ check-pmm: iso check-pmm-unit
 .PHONY: check-vmm check-vmm-unit
 check-vmm-unit:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/vmm_test.c kernel/vmm_core.c -o build/tests/vmm
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include tests/vmm_test.c arch/x86_64/mm/vmm_core.c -o build/tests/vmm
 	build/tests/vmm
 
 check-vmm: iso check-vmm-unit
@@ -270,7 +271,7 @@ check-vmm: iso check-vmm-unit
 .PHONY: check-heap check-heap-unit
 check-heap-unit:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/heap_test.c kernel/heap_core.c -o build/tests/heap
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include tests/heap_test.c kernel/heap_core.c -o build/tests/heap
 	build/tests/heap
 
 check-heap: iso check-heap-unit
@@ -287,7 +288,7 @@ check-memtest: iso
 .PHONY: check-processes check-processes-unit
 check-processes-unit:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/process_test.c kernel/process_core.c -o build/tests/process
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include tests/process_test.c kernel/process_core.c -o build/tests/process
 	build/tests/process
 
 check-processes: iso check-processes-unit check-resources-unit
@@ -296,13 +297,13 @@ check-processes: iso check-processes-unit check-resources-unit
 .PHONY: check-resources-unit
 check-resources-unit:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/resource_test.c kernel/resource_core.c -o build/tests/resources
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include tests/resource_test.c kernel/resource_core.c -o build/tests/resources
 	build/tests/resources
 
 .PHONY: check-scheduler check-scheduler-unit
 check-scheduler-unit:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/scheduler_test.c kernel/process_core.c -o build/tests/scheduler
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include tests/scheduler_test.c kernel/process_core.c -o build/tests/scheduler
 	build/tests/scheduler
 
 check-scheduler: iso check-scheduler-unit check-processes-unit check-resources-unit
@@ -311,7 +312,7 @@ check-scheduler: iso check-scheduler-unit check-processes-unit check-resources-u
 .PHONY: check-address-space-unit
 check-address-space-unit:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/address_space_test.c kernel/address_space_core.c -o build/tests/address-space
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include tests/address_space_test.c arch/x86_64/mm/address_space_core.c -o build/tests/address-space
 	build/tests/address-space
 
 .PHONY: check-user
@@ -325,7 +326,7 @@ check-syscalls: iso check-address-space-unit
 .PHONY: check-elf-unit
 check-elf-unit:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/elf64_test.c kernel/elf64.c kernel/address_space_core.c -o build/tests/elf64
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include tests/elf64_test.c kernel/elf64.c arch/x86_64/mm/address_space_core.c -o build/tests/elf64
 	build/tests/elf64
 
 .PHONY: check-elf
@@ -335,19 +336,19 @@ check-elf: iso check-elf-unit
 .PHONY: check-monitor-unit
 check-monitor-unit:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/monitor_test.c kernel/monitor.c -o build/tests/monitor
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include tests/monitor_test.c kernel/monitor.c -o build/tests/monitor
 	build/tests/monitor
 
 .PHONY: check-table-unit
 check-table-unit: build/include/unicode.inc
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ibuild/include tests/table_test.c kernel/table_format.c kernel/grapheme.c kernel/utf8.c -o build/tests/table
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include -Ibuild/include tests/table_test.c kernel/table_format.c kernel/grapheme.c kernel/utf8.c -o build/tests/table
 	build/tests/table
 
 .PHONY: check-terminal-view-unit
 check-terminal-view-unit: build/include/unicode.inc
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ibuild/include tests/terminal_view_test.c kernel/terminal_view.c kernel/grapheme.c kernel/utf8.c -o build/tests/terminal-view
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include -Ibuild/include tests/terminal_view_test.c kernel/terminal_view.c kernel/grapheme.c kernel/utf8.c -o build/tests/terminal-view
 	build/tests/terminal-view
 
 .PHONY: check-terminal-ui
@@ -357,7 +358,7 @@ check-terminal-ui: iso check-console-unit check-table-unit check-terminal-view-u
 .PHONY: check-runtime-unit
 check-runtime-unit:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -fno-builtin -Ikernel/include -Dmemset=nexus_memset -Dmemcpy=nexus_memcpy -Dmemmove=nexus_memmove -Dmemcmp=nexus_memcmp -Dstrlen=nexus_strlen -Dstrcmp=nexus_strcmp -Dstrncmp=nexus_strncmp -Dstrcpy=nexus_strcpy -Dstrncpy=nexus_strncpy tests/runtime_test.c kernel/runtime.c -o build/tests/runtime
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -fno-builtin -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include -Dmemset=nexus_memset -Dmemcpy=nexus_memcpy -Dmemmove=nexus_memmove -Dmemcmp=nexus_memcmp -Dstrlen=nexus_strlen -Dstrcmp=nexus_strcmp -Dstrncmp=nexus_strncmp -Dstrcpy=nexus_strcpy -Dstrncpy=nexus_strncpy tests/runtime_test.c kernel/runtime.c -o build/tests/runtime
 	build/tests/runtime
 
 .PHONY: check-fs-syscalls
@@ -371,7 +372,7 @@ check-fs-integration: iso build/user/fsio.elf build/user/hold.elf build/user/fsf
 .PHONY: check-fat32-write-unit
 check-fat32-write-unit:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/fat32_write_test.c kernel/fat32.c kernel/fat32_write.c kernel/vfs_core.c kernel/block.c -o build/tests/fat32-write
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include tests/fat32_write_test.c kernel/fat32.c kernel/fat32_write.c kernel/vfs_core.c kernel/block.c -o build/tests/fat32-write
 	build/tests/fat32-write
 
 .PHONY: check-fat32-write
@@ -381,7 +382,7 @@ check-fat32-write: iso check-fat32-write-unit check-fat32-unit check-vfs-unit
 .PHONY: check-fat32-unit
 check-fat32-unit:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/fat32_test.c kernel/fat32.c kernel/fat32_write.c kernel/vfs_core.c kernel/block.c -o build/tests/fat32
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include tests/fat32_test.c kernel/fat32.c kernel/fat32_write.c kernel/vfs_core.c kernel/block.c -o build/tests/fat32
 	build/tests/fat32
 
 .PHONY: check-fat32
@@ -391,13 +392,13 @@ check-fat32: iso check-fat32-unit
 .PHONY: check-ramfs-unit
 check-ramfs-unit:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/ramfs_boot_test.c kernel/vfs_core.c kernel/ramfs.c -o build/tests/ramfs-boot
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include tests/ramfs_boot_test.c kernel/vfs_core.c kernel/ramfs.c -o build/tests/ramfs-boot
 	build/tests/ramfs-boot
 
 .PHONY: check-bootfs-unit
 check-bootfs-unit:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/bootfs_test.c kernel/bootfs_core.c kernel/vfs_core.c kernel/ramfs.c -o build/tests/bootfs
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include tests/bootfs_test.c kernel/bootfs_core.c kernel/vfs_core.c kernel/ramfs.c -o build/tests/bootfs
 	build/tests/bootfs
 
 .PHONY: check-ramfs
@@ -407,7 +408,7 @@ check-ramfs: iso check-ramfs-unit check-bootfs-unit check-vfs-unit
 .PHONY: check-vfs-unit
 check-vfs-unit:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/vfs_test.c kernel/vfs_core.c kernel/ramfs.c -o build/tests/vfs
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include tests/vfs_test.c kernel/vfs_core.c kernel/ramfs.c -o build/tests/vfs
 	build/tests/vfs
 
 .PHONY: check-vfs
@@ -417,13 +418,13 @@ check-vfs: iso check-vfs-unit
 .PHONY: check-block-unit
 check-block-unit:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/block_test.c kernel/block.c -o build/tests/block
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include tests/block_test.c kernel/block.c -o build/tests/block
 	build/tests/block
 
 .PHONY: check-ata-unit
 check-ata-unit:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include tests/ata_test.c kernel/ata_core.c -o build/tests/ata
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include tests/ata_test.c drivers/storage/ata_pio.c -o build/tests/ata
 	build/tests/ata
 
 .PHONY: check-storage
@@ -433,7 +434,7 @@ check-storage: iso check-block-unit check-ata-unit
 .PHONY: check-console-unit
 check-console-unit: build/include/terminus_font.inc build/include/unicode.inc
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Itests/host -Ikernel/include -Ibuild/include tests/console_test.c kernel/console.c kernel/utf8.c kernel/font.c kernel/psf2.c kernel/renderer.c kernel/grapheme.c kernel/terminal_view.c -o build/tests/console
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Itests/host -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include -Ibuild/include tests/console_test.c kernel/console.c kernel/utf8.c kernel/font.c kernel/psf2.c kernel/renderer.c kernel/grapheme.c kernel/terminal_view.c -o build/tests/console
 	build/tests/console
 
 .PHONY: check-basics check-soak
@@ -460,13 +461,93 @@ run-bootloader: run
 run-bootloader-uefi: run-uefi
 check-bootloader: check-kernel
 
+
+# Stage 2: explicit source locations; preserve existing artifact paths.
+build/kernel/interrupts.o: arch/x86_64/interrupts.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel/process.o: arch/x86_64/process.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel/vmm.o: arch/x86_64/mm/vmm.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel/vmm_core.o: arch/x86_64/mm/vmm_core.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel/address_space.o: arch/x86_64/mm/address_space.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel/address_space_core.o: arch/x86_64/mm/address_space_core.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel/panic.o: arch/x86_64/panic.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel/serial.o: drivers/serial/uart16550.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel/keyboard.o: drivers/keyboard/ps2.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel/ata_core.o: drivers/storage/ata_pio.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel/storage.o: drivers/storage/ata_runtime.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel/power.o: platform/pc/power.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel/acpi_s5.o: platform/pc/acpi_s5.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel/fat32_clock.o: drivers/rtc/cmos.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel/hal_io.o: arch/x86_64/io.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel/syscall_dispatch.o: arch/x86_64/syscall_dispatch.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel/boot_requests.o: boot/limine/requests.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel/boot_selftest.o: arch/x86_64/boot_selftest.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel/platform_pci.o: platform/pc/pci.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel/interrupts.o build/kernel/process.o build/kernel/vmm.o build/kernel/vmm_core.o build/kernel/address_space.o build/kernel/address_space_core.o build/kernel/panic.o build/kernel/hal_io.o build/kernel/syscall_dispatch.o build/kernel/boot_selftest.o: KERNEL_CFLAGS += -Iarch/x86_64/include
+
 -include $(wildcard build/kernel/*.d)
 $(KERNEL_OBJECTS): build/include/messages.h
 
 .PHONY: check-completion-unit
 check-completion-unit: build/include/messages.h
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ibuild/include tests/completion_test.c kernel/completion.c -o build/tests/completion
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include -Ibuild/include tests/completion_test.c kernel/completion.c -o build/tests/completion
 	build/tests/completion
 
 .PHONY: check-terminal-modern check-terminal-settings
@@ -478,3 +559,7 @@ check-terminal-settings: iso check-settings-unit check-renderer-unit
 .PHONY: check-terminal-prompt-unit
 check-terminal-prompt-unit:
 	python3 tests/terminal_prompt_test.py
+
+.PHONY: check-source-layout
+check-source-layout:
+	python3 scripts/check-source-layout.py

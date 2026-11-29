@@ -427,7 +427,7 @@ def boot(mode, scenario, image, firmware, ram_mib=256):
         required += [f"[FATAL] [panic] KERNEL PANIC codigo={code}:".encode(), marker]
         if (b"kernel inicial pronto" in text or
                 (scenario not in exceptions and not re.search(
-                    rb"Origem: kernel/heap.c:\d+" if scenario in heap_errors else rb"Origem: kernel/main.c:\d+", text))):
+                    rb"Origem: kernel/heap.c:\d+" if scenario in heap_errors else rb"Origem: (?:kernel/main|arch/x86_64/boot_selftest).c:\d+", text))):
             raise RuntimeError(f"Panic sem origem ou boot continuou; consulte {log}")
         if scenario == "assert": required += [b"Assert falhou: false"]
         if scenario in exceptions:

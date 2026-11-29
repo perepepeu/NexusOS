@@ -8,8 +8,7 @@ static struct vfs state;
 static struct ramfs rootfs,tmpfs;
 static bool locked;
 static bool enter(void) {
-    uint64_t flags; __asm__ volatile("pushfq; pop %0":"=r"(flags));
-    if(!(flags&(1u<<9)) || !state.ready) return false;
+    if(!hal_interrupts_enabled() || !state.ready) return false;
     process_preempt_disable();
     if(locked) { process_preempt_enable(); return false; }
     locked=true; return true;

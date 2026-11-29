@@ -1,0 +1,59 @@
+# Organização do código-fonte
+
+A etapa 2 da v0.5 estabelece fronteiras de diretórios para o kernel existente.
+A versão executável permanece 0.4.5 até a etapa de publicação.
+
+| Diretório | Responsabilidade |
+| --- | --- |
+| `kernel/` | Políticas e subsistemas compartilhados: PMM, heap, processos core, VFS, FAT32, shell, texto, fontes, renderizador e internacionalização. |
+| `kernel/include/` | Interfaces compartilhadas; `io.h` é um adaptador de inclusão para a HAL. |
+| `hal/include/hal/` | Contratos públicos de I/O, estado de interrupções, espera e injeção controlada de falhas. Nenhuma instrução privilegiada inline. |
+| `arch/x86_64/` | Implementação de CPU, interrupções, diagnóstico, runtime de processos e despacho da ABI. |
+| `arch/x86_64/asm/` | Entrada, stubs, troca de contexto e probes de modo usuário do kernel. |
+| `arch/x86_64/mm/` | Paginação e espaços de endereçamento dependentes das tabelas x86-64. |
+| `arch/x86_64/include/arch/` | Estruturas privadas, incluindo o layout binário do frame de interrupção. |
+| `platform/pc/` | Firmware ACPI, energia e mecanismo de configuração PCI da plataforma PC. |
+| `drivers/` | UART 16550, teclado PS/2, ATA PIO e RTC CMOS, organizados por classe. |
+| `boot/limine/` | Requests, validação, opções e respostas do bootloader; header oficial em `include/boot/limine.h`. |
+| `user/arch/x86_64/asm/` | Entrada e testes Assembly da ABI dos executáveis de usuário. |
+
+## Dependências
+
+- O kernel e os drivers consomem interfaces públicas da HAL, do boot e da
+  plataforma; não incluem `arch/*` nem recebem o diretório privado da arquitetura
+  nas flags de compilação. Apenas objetos da arquitetura recebem esse include.
+- Os backends de arquitetura implementam os contratos compartilhados. Podem
+  consumir serviços genéricos de memória, processos, logs e configuração.
+- O runtime ATA usa `platform_pci_read`/`platform_pci_enable_io`; endereçamento
+  e portas PCI ficam no backend PC. As operações de bloco continuam em `block.h`.
+- O frame público de interrupção é opaco. Somente arquitetura e dispatcher da
+  ABI acessam seus registradores. Os números e argumentos das syscalls continuam
+  iguais aos da v0.4.5.
+- O boot adapta o estado do Limine em `boot_prepare`; `kernel/main.c` mantém a
+  sequência de inicialização. O contexto ainda contém respostas Limine e não é
+  a futura estrutura BootInfo independente do protocolo.
+- `irq_save` mascara interrupções e retorna o estado anterior; `irq_restore`
+  só reabilita se IF estava ativo. Isso preserva o contrato de uma CPU.
+  `hal_wait_interrupt` exige IRQs habilitadas; `hal_enable_and_wait` habilita e
+  espera sem janela entre as duas instruções. Não há promessa de sincronização SMP.
+- Injeções de falha usam `hal/selftest.h` somente para diagnóstico confiável.
+  Consultas de IF antes duplicadas no VFS, FAT32 e armazenamento usam a mesma HAL.
+
+`make check-source-layout` impede includes privados de arquitetura e instruções
+Assembly de CPU nos diretórios compartilhados. Também rejeita arquivos `.asm`
+nesses diretórios. A verificação faz parte de `make kernel`; uma barreira vazia
+de compilador no produtor da fila de teclado é permitida.
+
+## Limites desta etapa
+
+A separação é estrutural e preserva o backend atual. A política de processos
+e o mecanismo de troca ainda coexistem no runtime x86; PIC/PIT/LAPIC ainda
+coexistem com as interrupções nesse backend. Os contratos completos serão
+separados nas etapas 3–10. Tipos legados de endereço/paginação, constantes de
+página, respostas Limine em interfaces e a ABI pública x86 existente também
+permanecem até suas etapas específicas. Eles não comprovam portabilidade atual.
+
+Os caminhos dos artefatos e a ordem de link foram preservados. As novas fontes
+têm regras explícitas no Makefile; seleção geral por ARCH, linker scripts e
+artefatos por arquitetura pertencem à etapa 13. Unicode, fontes e catálogos
+de idiomas mantêm seus diretórios e geradores.

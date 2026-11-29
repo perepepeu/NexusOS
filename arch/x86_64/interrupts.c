@@ -1,3 +1,4 @@
+#include <arch/interrupt_frame.h>
 #include <stddef.h>
 #include <stdbool.h>
 #include <interrupts.h>

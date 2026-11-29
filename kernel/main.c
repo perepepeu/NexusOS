@@ -1,5 +1,6 @@
 #include <stdint.h>
-#include <limine.h>
+#include <boot/context.h>
+#include <hal/selftest.h>
 #include <console.h>
 #include <log.h>
 #include <panic.h>
@@ -24,60 +25,6 @@
 
 volatile uint64_t boot_bss_probe[8];
 volatile uint64_t boot_data_probe = 0x4e455855534f5321ull;
-
-__attribute__((used, section(".limine_requests_start")))
-static volatile uint64_t requests_start[] = LIMINE_REQUESTS_START_MARKER;
-
-__attribute__((used, section(".limine_requests")))
-static volatile uint64_t base_revision[] = LIMINE_BASE_REVISION(6);
-
-__attribute__((used, section(".limine_requests")))
-static volatile struct limine_bootloader_info_request bootloader_info = {
-    .id = LIMINE_BOOTLOADER_INFO_REQUEST_ID,
-    .revision = 0,
-};
-
-__attribute__((used, section(".limine_requests")))
-static volatile struct limine_framebuffer_request framebuffer = {
-    .id = LIMINE_FRAMEBUFFER_REQUEST_ID,
-    .revision = 0,
-};
-
-__attribute__((used, section(".limine_requests")))
-static volatile struct limine_executable_cmdline_request command_line = {
-    .id = LIMINE_EXECUTABLE_CMDLINE_REQUEST_ID,
-    .revision = 0,
-};
-
-__attribute__((used, section(".limine_requests")))
-static volatile struct limine_hhdm_request hhdm = {.id = LIMINE_HHDM_REQUEST_ID};
-__attribute__((used, section(".limine_requests")))
-static volatile struct limine_executable_address_request executable_address = {
-    .id = LIMINE_EXECUTABLE_ADDRESS_REQUEST_ID,
-};
-__attribute__((used, section(".limine_requests")))
-static volatile struct limine_rsdp_request rsdp = {.id = LIMINE_RSDP_REQUEST_ID};
-__attribute__((used, section(".limine_requests")))
-static volatile struct limine_memmap_request memory_map = {.id = LIMINE_MEMMAP_REQUEST_ID};
-__attribute__((used, section(".limine_requests")))
-static volatile struct limine_module_request modules = {.id = LIMINE_MODULE_REQUEST_ID};
-
-__attribute__((used, section(".limine_requests_end")))
-static volatile uint64_t requests_end[] = LIMINE_REQUESTS_END_MARKER;
-
-static bool boot_option(const char *option) {
-    if (!command_line.response || !command_line.response->cmdline) return false;
-    const char *text = command_line.response->cmdline;
-    while (*text) {
-        while (*text == ' ' || *text == '\t') ++text;
-        const char *start = text;
-        while (*text && *text != ' ' && *text != '\t') ++text;
-        const char *expected = option;
-        while (start < text && *expected && *start == *expected) { ++start; ++expected; }
-        if (start == text && !*expected) return true;
-    }
-    return false;
-}
 
 static void echo(const char *text) {
     console_write(text);
@@ -137,21 +84,10 @@ void kmain(void) {
     KASSERT(boot_data_probe == 0x4e455855534f5321ull);
     log_info("boot", "Globais/BSS iniciais: OK; stack bootstrap alinhada a 16 bytes.");
 
-    /* Injecoes controladas de falhas do protocolo, apenas por cmdline de teste. */
-    if (boot_option("selftest=boot-bad-revision")) base_revision[2] = 1;
-    if (boot_option("selftest=boot-no-framebuffer")) framebuffer.response = 0;
-    if (boot_option("selftest=boot-no-info")) bootloader_info.response = 0;
-    if (boot_option("selftest=boot-no-hhdm")) hhdm.response = 0;
-    if (boot_option("selftest=boot-no-address")) executable_address.response = 0;
-    if (boot_option("selftest=boot-no-memory")) memory_map.response = 0;
-    if (boot_option("selftest=boot-no-rsdp")) rsdp.response = 0;
-    if (boot_option("selftest=boot-no-modules")) modules.response = 0;
-    if (boot_option("selftest=boot-no-cmdline")) command_line.response = 0;
+    struct boot_context boot;
+    boot_prepare(&boot);
 
-    if (!LIMINE_BASE_REVISION_SUPPORTED(base_revision)) {
-        PANIC(ERR_BOOT_PROTOCOL, "Revisao do protocolo Limine nao suportada.");
-    }
-    if (console_init(framebuffer.response)) {
+    if (console_init(boot.framebuffer)) {
         console_write("NexusOS\n\n");
         log_info("video", "Tela: framebuffer pronto.");
         struct console_info video; KASSERT(console_info(&video));
@@ -162,7 +98,7 @@ void kmain(void) {
     } else {
         log_warn("video", "Framebuffer RGB de 32 bits indisponivel; usando serial.");
     }
-    struct limine_bootloader_info_response *info = bootloader_info.response;
+    struct limine_bootloader_info_response *info = boot.bootloader_info;
     if (info == 0 || info->name == 0 || info->version == 0) {
         PANIC(ERR_BOOT_INFO, "Resposta de identificacao do bootloader ausente.");
     }
@@ -171,33 +107,33 @@ void kmain(void) {
     log_info("boot", "Protocolo Limine: OK");
     if (boot_option("log=debug")) log_set_level(LOG_DEBUG);
     log_debug("boot", "Diagnostico detalhado habilitado.");
-    KASSERT(hhdm.response && executable_address.response);
-    interrupts_init(hhdm.response->offset, executable_address.response->physical_base,
-        executable_address.response->virtual_base);
+    KASSERT(boot.hhdm && boot.executable_address);
+    interrupts_init(boot.hhdm->offset, boot.executable_address->physical_base,
+        boot.executable_address->virtual_base);
     timer_wait(3);
     log_info("irq", "Timer IRQ0 confirmado: ticks=%u", (unsigned int)timer_ticks());
-    enum memory_error memory_error = memory_detect(memory_map.response);
+    enum memory_error memory_error = memory_detect(boot.memory_map);
     if (memory_error != MEMORY_OK) PANIC(ERR_MEMORY_MAP, memory_error_name(memory_error));
     const struct memory_stats *ram = memory_get_stats();
     log_info("memory", "Mapa fisico: %u regioes. Utilizavel: %llu bytes; paginas 4KiB: %llu.",
         ram->region_count, (unsigned long long)ram->bytes[MEMORY_USABLE], (unsigned long long)ram->usable_pages);
-    if (pmm_init(hhdm.response->offset) != PMM_OK)
+    if (pmm_init(boot.hhdm->offset) != PMM_OK)
         PANIC(ERR_PAGE_ALLOCATOR, "Nao foi possivel iniciar o alocador de paginas.");
     struct pmm_stats pages;
     pmm_get_stats(&pages);
     log_info("pmm", "Alocador pronto: %llu paginas livres; metadados=%llu paginas.",
         (unsigned long long)pages.free_pages, (unsigned long long)pages.metadata_pages);
-    if (boot_option("selftest=pmm")) pmm_selftest(hhdm.response->offset);
-    if (vmm_init(hhdm.response->offset) != VMM_OK)
+    if (boot_option("selftest=pmm")) pmm_selftest(boot.hhdm->offset);
+    if (vmm_init(boot.hhdm->offset) != VMM_OK)
         PANIC(ERR_VIRTUAL_MEMORY, "Nao foi possivel iniciar a memoria virtual.");
     struct vmm_stats virtual_memory;
     vmm_get_stats(&virtual_memory);
     log_info("vmm", "VMM pronto: CR3=%p janela=%p. NX e WP habilitados.",
         (void *)(uintptr_t)virtual_memory.root_address, (void *)(uintptr_t)virtual_memory.window_base);
-    if (boot_option("selftest=vmm")) vmm_selftest(hhdm.response->offset, 0);
-    if (boot_option("selftest=vmm-unmapped")) vmm_selftest(hhdm.response->offset, 1);
-    if (boot_option("selftest=vmm-readonly")) vmm_selftest(hhdm.response->offset, 2);
-    if (boot_option("selftest=vmm-nx")) vmm_selftest(hhdm.response->offset, 3);
+    if (boot_option("selftest=vmm")) vmm_selftest(boot.hhdm->offset, 0);
+    if (boot_option("selftest=vmm-unmapped")) vmm_selftest(boot.hhdm->offset, 1);
+    if (boot_option("selftest=vmm-readonly")) vmm_selftest(boot.hhdm->offset, 2);
+    if (boot_option("selftest=vmm-nx")) vmm_selftest(boot.hhdm->offset, 3);
     if (!heap_init()) PANIC(ERR_HEAP, "Nao foi possivel iniciar o heap do kernel.");
     log_info("heap", "Heap pronto: alinhamento 16 bytes; limite virtual 64 MiB, sob demanda.");
     log_info("heap", "Protecao: guardas de arena, redzones e veneno de blocos livres ativos.");
@@ -215,20 +151,7 @@ void kmain(void) {
 
     if (boot_option("selftest=interrupts")) interrupts_selftest();
     if (boot_option("selftest=doublefault")) interrupts_test_double_fault();
-    if (boot_option("selftest=divide")) {
-        __asm__ volatile ("xor %%edx, %%edx; mov $1, %%eax; xor %%ecx, %%ecx; div %%ecx"
-            : : : "rax", "rcx", "rdx", "cc");
-        PANIC(ERR_SELFTEST, "Divisao por zero nao gerou excecao.");
-    }
-    if (boot_option("selftest=opcode")) __asm__ volatile ("ud2");
-    if (boot_option("selftest=pagefault")) {
-        (void)*(volatile uint64_t *)(uintptr_t)0x400000000000;
-        PANIC(ERR_SELFTEST, "Endereco de teste deveria estar ausente.");
-    }
-    if (boot_option("selftest=protection")) {
-        __asm__ volatile ("mov $0xfff8, %%ax; mov %%ax, %%ds" : : : "rax");
-        PANIC(ERR_SELFTEST, "Seletor invalido nao gerou excecao.");
-    }
+    hal_boot_fault_tests();
 
     if (boot_option("selftest=logs")) {
         log_debug("test", "DEBUG oculto");
@@ -257,7 +180,7 @@ void kmain(void) {
         (unsigned long long)process_maps.table_pages);
     storage_init();
     if(!vfs_init()) PANIC(ERR_VFS,"Nao foi possivel iniciar o VFS.");
-    if(!bootfs_init(modules.response)) PANIC(ERR_VFS,"Nao foi possivel montar os modulos de inicializacao.");
+    if(!bootfs_init(boot.modules)) PANIC(ERR_VFS,"Nao foi possivel montar os modulos de inicializacao.");
     if(boot_option("selftest=bootfs")) bootfs_selftest();
     if(boot_option("selftest=fat32")) fat32_selftest(false,0,0);
     if(boot_option("selftest=fat32-invalid")) fat32_selftest(true,0,0);
@@ -272,7 +195,7 @@ void kmain(void) {
     if(boot_option("selftest=storage-error-read")) storage_error_selftest(1);
     if(boot_option("selftest=storage-error-write")) storage_error_selftest(2);
     if(boot_option("selftest=storage-error-flush")) storage_error_selftest(3);
-    programs_init(modules.response);
+    programs_init(boot.modules);
     if(boot_option("selftest=fs-syscalls")) fs_syscall_selftest();
     if(boot_option("selftest=fs-disk")) fs_disk_selftest();
     if(boot_option("selftest=fs-persist")) fs_disk_persist_selftest();
@@ -288,8 +211,8 @@ void kmain(void) {
     if (boot_option("selftest=syscalls")) syscall_selftest();
     if (boot_option("selftest=process-guard")) process_selftest(true);
     log_info("boot", "NexusOS: kernel inicial pronto. CPU em espera.");
-    power_init(rsdp.response && !boot_option("selftest=power-fallback") ? rsdp.response->address : 0,
-        hhdm.response->offset, memory_map.response);
+    power_init(boot.rsdp && !boot_option("selftest=power-fallback") ? boot.rsdp->address : 0,
+        boot.hhdm->offset, boot.memory_map);
     if (keyboard_init()) {
         if (boot_option("selftest=sysread")) syscall_read_selftest();
         if (boot_option("selftest=keyboard") || boot_option("selftest=keyboard-echo"))

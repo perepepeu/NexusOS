@@ -2,7 +2,7 @@
 #define NEXUS_MEMORY_H
 #include <stdbool.h>
 #include <stdint.h>
-#include <limine.h>
+#include <boot/limine.h>
 
 enum { MEMORY_MAX_REGIONS = 1024, MEMORY_PAGE_SIZE = 4096 };
 enum memory_class {

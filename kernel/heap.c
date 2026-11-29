@@ -1,3 +1,4 @@
+#include <hal/selftest.h>
 #include <heap_internal.h>
 #include <vmm.h>
 #include <pmm.h>
@@ -96,7 +97,7 @@ void kfree(void *pointer) {
 void heap_access_selftest(unsigned int scenario) {
     if (scenario == 1) {
         log_info("test", "Acesso invalido em %p", (void *)0);
-        __asm__ volatile ("movb (%0), %%al" : : "r"((uintptr_t)0) : "rax", "memory");
+        hal_test_read_byte(0);
     }
     volatile unsigned char *a = kmalloc(31);
     KASSERT(a);
@@ -106,8 +107,8 @@ void heap_access_selftest(unsigned int scenario) {
     if (scenario == 4) { fault = (uintptr_t)a; kfree((void *)a); }
     if (fault) {
         log_info("test", "Acesso invalido em %p", (void *)(uintptr_t)fault);
-        if (scenario == 4) __asm__ volatile ("movb (%0), %%al" : : "r"(fault) : "rax", "memory");
-        else __asm__ volatile ("movb $1, (%0)" : : "r"(fault) : "memory");
+        if (scenario == 4) hal_test_read_byte(fault);
+        else hal_test_write_byte(fault);
     }
     if (scenario == 5) { a[31] = 0; kfree((void *)a); }
     if (scenario == 6) { a[-1] = 0; heap_check(); }

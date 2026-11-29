@@ -1,0 +1,34 @@
+"""Enforce the stage-2 boundary between generic sources and x86 internals."""
+from pathlib import Path
+import re
+
+root = Path(__file__).resolve().parents[1]
+errors = []
+private = root / "arch/x86_64/include"
+public_roots = [root / name for name in (
+    "kernel/include", "hal/include", "boot/limine/include", "platform/pc/include"
+)]
+for folder in ("kernel", "hal", "drivers", "platform", "boot"):
+    for path in (root / folder).rglob("*"):
+        if path.suffix not in (".c", ".h", ".asm") or path.name == "limine.h":
+            continue
+        relative = path.relative_to(root)
+        if path.suffix == ".asm":
+            errors.append(f"{relative}: Assembly must live under arch/")
+        for number, line in enumerate(path.read_text().splitlines(), 1):
+            match = re.match(r'\s*#\s*include\s*[<"]([^>"]+)', line)
+            if match:
+                name = match[1]
+                include_path = Path(name)
+                suspicious = include_path.is_absolute() or ".." in include_path.parts
+                candidates = [path.parent / name, *(base / name for base in public_roots)]
+                if name.startswith("arch/") or (suspicious and any(
+                    p.resolve().is_relative_to(private) for p in candidates
+                )):
+                    errors.append(f"{relative}:{number}: private architecture include: {name}")
+            # Empty inline asm is a compiler barrier, not a CPU instruction.
+            if re.search(r'\b(?:__asm__|__asm|asm)\b\s*(?:volatile\s*)?\(\s*"[^"\s]', line):
+                errors.append(f"{relative}:{number}: CPU instructions must live under arch/")
+if errors:
+    raise SystemExit("\n".join(errors))
+print("OK: generic sources have no private x86 includes or inline CPU instructions.")
