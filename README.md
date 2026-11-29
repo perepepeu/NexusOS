@@ -9,28 +9,28 @@ A v0.4.5 inclui layouts e idiomas persistentes, grafemas Unicode, fontes PSF2,
 cores e scrollback, autocompletar e ajuda centralizada. Veja as
 [notas da versão](docs/releases/v0.4.5.md) e o [guia de uso](docs/terminal-modern.md).
 
-## v0.5 em desenvolvimento - HAL e portabilidade
+## HAL e portabilidade
 
-As etapas 1 a 9 estao concluidas. `VERSION` permanece em **0.4.5** ate a
-publicacao da v0.5; as entregas em desenvolvimento ficam registradas no
-[CHANGELOG.md](CHANGELOG.md#05---em-desenvolvimento).
+A v0.5 esta em desenvolvimento. A versao publicada e `VERSION` permanecem em
+**0.4.5**; as novas entregas ficam em [Em desenvolvimento](CHANGELOG.md#em-desenvolvimento).
 
-| Etapa | Entrega | Documentacao |
-| --- | --- | --- |
-| 1 - Auditoria | Dependencias arquiteturais mapeadas e referencia da v0.4.5 validada antes da reorganizacao. | — |
-| 2 - Organizacao | Arquitetura, plataforma PC, drivers, boot e interfaces HAL separados; verificacao das fronteiras de includes. | [Organizacao do codigo](docs/source-layout.md) |
-| 3 - CPU | Identificacao/capacidades, inicializacao, espera, atomics, barreiras e spinlocks; uma CPU preservada. | [HAL de CPU](docs/hal-cpu.md) |
-| 4 - Interrupcoes | GDT/TSS/IDT, PIC/APIC, handlers, mascaramento, EOI e informacoes genericas de falha; IST de NMI/Double Fault preservada. | [HAL de interrupcoes](docs/hal-interrupts.md) |
-| 5 - Tempo | PIT isolado, ticks logicos de 100 Hz, tempo monotono e calendario generico com adaptacao FAT32. | [HAL de tempo](docs/hal-time.md) |
-| 6 - Memoria | PMM desacoplado do boot, paginas e permissoes genericas, espacos opacos, TLB e politica de page fault. | [HAL de memoria](docs/hal-memory.md) |
-| 7 - Processos | Runtime generico, contexto de execucao opaco, pilhas e transicoes de usuario pela HAL; Round Robin e limpeza preservados. | [HAL de contexto](docs/hal-context.md) |
-| 8 - Syscalls/ELF | Despacho por argumentos/resultados genericos, ABI x86 isolada, parser ELF separado da validacao e stack de arquitetura; VFS preservado. | [API, ABI e executaveis](docs/syscall-elf-boundary.md) |
-| 9 - Boot/plataforma | BootInfo generico, conversao Limine, descoberta ACPI isolada e inicializacao de CPU separada de PIC/PIT; BIOS/UEFI preservados. | [BootInfo e plataforma](docs/boot-platform.md) |
+A [organizacao do codigo](docs/source-layout.md) separa kernel generico,
+arquitetura x86-64, plataforma PC, drivers e boot. A HAL fornece interfaces de
+[CPU e sincronizacao](docs/hal-cpu.md), [interrupcoes](docs/hal-interrupts.md)
+e [tempo e calendario](docs/hal-time.md).
 
-A etapa seguinte sera drivers e gerenciamento de dispositivos. A reorganizacao atual
-continua executando em x86-64/PC com uma CPU; portes e SMP nao foram implementados.
+O gerenciamento de [memoria](docs/hal-memory.md) usa paginas, permissoes e
+espacos de enderecamento genericos. O [contexto de execucao](docs/hal-context.md)
+separa processos e Round Robin da troca fisica de registradores. As fronteiras
+entre [API, ABI e executaveis](docs/syscall-elf-boundary.md) preservam as syscalls
+e a execucao de ELF pelo VFS.
 
-No WSL, as verificacoes das interfaces novas estao disponiveis por:
+O [BootInfo e a plataforma](docs/boot-platform.md) isolam respostas Limine e
+descoberta ACPI dos consumidores genericos, preservando BIOS/UEFI. O sistema
+continua em x86-64/PC com uma CPU, sem novos portes ou SMP. O proximo trabalho
+e a separacao dos drivers e do gerenciamento de dispositivos.
+
+No WSL, as verificacoes dessas interfaces estao disponiveis por:
 
 ```sh
 make check-source-layout
@@ -51,16 +51,10 @@ make check-nmi
 make check-time
 ```
 
-A etapa 9 passou por 38 alvos do host e 13 suites QEMU: 28 cenarios basicos
-de boot/video, memoria e PMM com 5 GiB, modulos, ACPI/energia e VFS em BIOS/UEFI. A configuracao
-atual de `make check-release` inclui 26 suites, preservando as 23 anteriores
-e acrescentando NMI, tempo e memoria HAL. As suites de processos/escalonador
-validam o contexto da HAL; syscalls/ELF exigem os novos marcadores de ABI e
-executavel. O boot exige BootInfo e firmware correto; os testes unitarios cobrem
-conversao e descoberta ACPI. A regressao completa
-da v0.5 ainda nao foi executada.
-
-## Recursos das versoes anteriores
+A configuracao atual de `make check-release` inclui 26 suites: as 23 anteriores
+mais NMI, tempo e memoria HAL. Os resultados das verificacoes parciais ficam no
+[CHANGELOG.md](CHANGELOG.md#em-desenvolvimento). A regressao completa da ISO final
+da v0.5 ainda esta pendente.
 
 A v0.4 inclui o [driver de armazenamento ATA PIO](docs/storage.md).
 Use `disks` no terminal para listar os dispositivos e `make check-storage` no

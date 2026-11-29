@@ -1,8 +1,6 @@
 # Historico de versoes
 
-## 0.5 - em desenvolvimento
-
-### Etapa 9 - Bootloader e plataformas
+## Em desenvolvimento
 
 - BootInfo generico com mapa, framebuffer, modulos, cmdline, enderecos e firmware; metadados Limine convertidos em snapshot do kernel, com limites e posse documentados.
 - Kernel, console, PMM, catalogo ELF, bootfs e energia consomem descritores genericos. Tipos/cabecalhos do protocolo removidos dos consumidores e bloqueados pelo checker.
@@ -11,8 +9,6 @@
 - Interface opaca para futuro Device Tree preparada sem parsing ou novo porte. Ausencia de respostas e firmware desconhecido cobertos por testes, preservando boot BIOS/UEFI.
 - Trinta e oito alvos do host e 13 suites QEMU aprovados: 28 cenarios basicos, memoria/PMM com 128, 512 e 5120 MiB, modulos, ACPI/shutdown/reboot/fallback, IRQs, ELF e VFS em BIOS/UEFI. As 26 suites de release foram preservadas; regressao final completa pendente.
 
-### Etapa 8 - Syscalls e executaveis
-
 - Dispatcher generico recebe numero, tres argumentos de 64 bits e resultado com sinal; conversao de registradores e transporte INT80 isolados no backend x86-64 do kernel e de usuario.
 - Numeracao 0..17, estruturas e comportamento da ABI v1 preservados; servicos usam diretamente a HAL para validacao e copia de buffers de usuario.
 - Parser ELF64 little-endian decodifica campos explicitamente e produz permissoes HAL; validacao de e_machine, OSABI e e_flags delegada ao backend de executaveis.
@@ -20,16 +16,12 @@
 - Testes de roteamento/retorno das 18 syscalls com ASan/UBSan, rejeicao de maquinas estrangeiras e limites da pilha/argv; documentadas as fronteiras entre API publica e ABI.
 - Trinta e seis alvos do host e 12 suites QEMU aprovados; syscalls e ELF validados com 128, 512 e 5120 MiB em BIOS/UEFI, incluindo buffers, registradores, VFS, persistencia e recuperacao. Release conserva 26 suites; regressao completa final pendente.
 
-### Etapa 7 - Processos, threads e escalonador
-
 - Runtime de processos movido para o kernel generico, separado do Round Robin puro e do mecanismo fisico x86-64; PCB/TCB, PID/TID, estados e APIs preservados.
 - Contexto de execucao opaco no TCB, criacao do frame inicial pela HAL e salvamento/restauracao nativos isolados; pilhas com guardas e rollback de OOM.
 - Preparacao de pilha e contexto de usuario pela HAL, com Ring 0/Ring 3, TSS, INT80, seletores e validacao de retorno privados no backend.
 - Bloqueio, despertar, join, espera, suspensao, preempcao apos EOI e limpeza de memoria/descritores mantidos; falhas recebidas pelo runtime como informacoes genericas.
 - Autotestes nativos separados do runtime e teste unitario de contexto com ASan/UBSan; requisitos futuros de FPU/SIMD e SMP documentados.
 - Trinta e cinco alvos do host e 12 suites QEMU aprovados; preempcao validada com 128, 512 e 5120 MiB em BIOS/UEFI, incluindo GPRs/RFLAGS, guardas, Ring 3, syscalls, ELF, arquivos e NMI. As 26 suites de release foram preservadas; regressao final completa pendente.
-
-### Etapa 6 - Memoria fisica e virtual
 
 - PMM consome regioes genericas; tipos Limine ficam no adaptador de boot e estruturas PML4/PDPT/PD/PT ficam em header privado x86-64.
 - HAL de paginas, permissoes READ/WRITE/EXECUTE/USER, consultas, mapeamento, protecao, desmapeamento, TLB e espacos de enderecamento opacos.
@@ -39,8 +31,6 @@
 - Heap, recursos e ELF usam a HAL; geometria de paginas selecionada pela arquitetura. Suite memory-hal adicionada como 26a suite de release.
 - Trinta e quatro alvos do host e 13 suites QEMU aprovados, incluindo PMM com 5 GiB em BIOS/UEFI, NX/WP, guardas, processos, ELF, arquivos e NMI. A regressao completa da v0.5 continua pendente.
 
-### Etapa 5 - Temporizador e relogio
-
 - PIT separado do PIC, com configuracao de frequencia e registro da fonte periodica pela HAL.
 - Ticks fisicos separados do relogio logico de 100 Hz, tempo monotono em nanossegundos, conversoes com tratamento de overflow e espera de bootstrap/energia.
 - Uptime, sleep, syscall de ticks, top, preempcao e timeouts ATA usam a unidade logica; fonte atual preservada em PIT de 100 Hz e divisor 11931.
@@ -48,15 +38,11 @@
 - Identificacao da fonte em sched/sysinfo obtida pela HAL, com saida preservada em pt-BR/en-US.
 - Oito alvos do host e nove suites QEMU aprovados, incluindo tempo, ATA, FAT32 e energia em BIOS/UEFI. Suite de release ampliada para 25 suites; a regressao completa desta versao ainda esta pendente.
 
-### Etapa 4 - Interrupcoes e excecoes
-
 - GDT/TSS/IDT, estado de interrupcoes, roteamento LAPIC e controlador PIC separados em modulos proprios.
 - Registro/remocao de handlers, mascaramento, reconhecimento de IRQs espurias e EOI mediados pela HAL; preempcao continua depois do EOI.
 - Informacoes genericas de falha com frame nativo privado; preservados panic, diagnostico de registradores e encerramento de processos com falhas em Ring 3.
 - Double Fault e NMI mantem pilhas IST dedicadas, com validacao do frame e tratamento fatal de falhas criticas.
 - Nove alvos do host e nove suites QEMU aprovados, incluindo NMI real via QMP em BIOS/UEFI. NMI adicionada como 24a suite de release.
-
-### Etapa 3 - CPU e operacoes fundamentais
 
 - Interfaces HAL de identificacao, capacidades, inicializacao e espera/parada da CPU, com a politica de privilegios existente preservada.
 - Tipos de endereco fisico/virtual, atomics lock-free de 32/64 bits, barreiras e spinlocks, incluindo variantes com preservacao do estado de IRQ.
@@ -64,15 +50,11 @@
 - Identidade logica e contratos preparados para evolucao, mantendo uma CPU e sem implementar SMP ou contexto FPU/SIMD.
 - Oito alvos do host e oito suites QEMU aprovados; testes de concorrencia no host e autoteste real da HAL em BIOS/UEFI.
 
-### Etapa 2 - Organizacao do codigo-fonte
-
 - Separacao de arquitetura x86-64, plataforma PC, drivers, boot Limine e interfaces publicas da HAL.
 - Assembly e frame de interrupcao isolados da parte generica; requests de boot, acesso PCI e despacho da ABI extraidos para seus modulos.
 - Checagem de dependencias impede includes privados x86-64 e instrucoes de CPU inline nos diretorios compartilhados.
 - Unicode, fontes, internacionalizacao, caminhos dos artefatos e ABI de usuario preservados.
 - Trinta alvos do host e dez suites QEMU aprovados, incluindo boot, GDB, interrupcoes, memoria, processos e arquivos.
-
-### Etapa 1 - Auditoria da arquitetura atual
 
 - Mapeamento das dependencias de CPU, plataforma e boot; referencia de memoria/desempenho da v0.4.5 e regressao inicial de 23 suites QEMU aprovadas antes da reorganizacao.
 
