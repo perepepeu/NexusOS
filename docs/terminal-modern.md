@@ -1,6 +1,6 @@
 # Terminal, fontes e internacionalização
 
-O terminal usa um registro único de 56 comandos em `locales/commands.tsv`.
+O terminal usa um registro único de 57 comandos em `locales/commands.tsv`.
 `help COMANDO` e `COMANDO --help` consultam a mesma descrição, sintaxe e exemplo.
 As opções específicas ficam em `locales/options.tsv`. A ajuda é processada antes
 de executar o comando, inclusive em comandos como `shutdown` e `rm`.
@@ -9,6 +9,9 @@ de executar o comando, inclusive em comandos como `shutdown` e `rm`.
 
 ```text
 help font
+help devices
+devices
+devices 1
 font --help
 keymap abnt2
 lang en-US
@@ -165,6 +168,7 @@ make check-shell-unit check-completion-unit check-settings-unit
 make check-keyboard-unit check-grapheme-unit check-renderer-unit
 make check-console-unit check-table-unit check-terminal-view-unit
 make check-terminal-modern
+make check-devices
 make check-terminal-settings
 make check-release
 ```
@@ -173,14 +177,14 @@ Os testes unitários usam AddressSanitizer e UndefinedBehaviorSanitizer. Os veto
 do teclado foram obtidos independentemente do driver a partir de xkeyboard-config
 2.41, usando libxkbcommon 1.6.0. Os dados Unicode oficiais estão fixados por SHA256.
 
-Os testes QEMU usam discos temporários próprios. Verificam ajuda dos 56 comandos
+Os testes QEMU usam discos temporários próprios. Verificam ajuda dos 57 comandos
 nos dois idiomas, conclusão de caminhos com espaços, edição e aspas, scrollback,
 troca de idioma/layout, PSF2 inválido, recarga de fonte sem vazamento, cores e escala,
 persistência após reboot, recusa de escrita em volume somente leitura sem alterar
 o disco, recuperação da geração anterior e identidade de duas partições MBR.
 
-`make check-release` executa essas duas suítes e as 19 suítes anteriores, além de fundamentos e GDB, com no
-máximo duas VMs simultâneas. O resultado fica em `build/release-check.json`, associado
+`make check-release` reúne 27 suítes, incluindo terminal, dispositivos, fundamentos
+e GDB, com no máximo duas VMs simultâneas. O resultado fica em `build/release-check.json`, associado
 ao SHA256 da ISO efetivamente testada. Capturas de framebuffer ficam em
 `build/terminal-modern-{bios,uefi}.ppm` e `build/terminal-font-{bios,uefi}.ppm`.
 

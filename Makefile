@@ -5,7 +5,7 @@ QEMU := qemu-system-x86_64
 QEMUFLAGS := -machine q35 -accel tcg -m 256M -boot d -net none
 OVMF ?= /usr/share/OVMF/OVMF_CODE_4M.fd
 DISPLAY_BACKEND ?= gtk
-KERNEL_OBJECTS := build/kernel/entry.o build/kernel/main.o build/kernel/console.o build/kernel/serial.o build/kernel/log.o build/kernel/panic.o build/kernel/interrupts.o build/kernel/interrupt_stubs.o build/kernel/keyboard.o build/kernel/terminal.o build/kernel/power.o build/kernel/acpi_s5.o build/kernel/memory.o build/kernel/pmm_core.o build/kernel/pmm.o build/kernel/vmm_core.o build/kernel/vmm.o build/kernel/heap_core.o build/kernel/heap.o build/kernel/power_policy.o build/kernel/hal_power.o build/kernel/machine_reset.o build/kernel/power_s5.o
+KERNEL_OBJECTS := build/kernel/entry.o build/kernel/main.o build/kernel/console.o build/kernel/serial.o build/kernel/log.o build/kernel/panic.o build/kernel/interrupts.o build/kernel/interrupt_stubs.o build/kernel/keyboard.o build/kernel/terminal.o build/kernel/power.o build/kernel/acpi_s5.o build/kernel/memory.o build/kernel/pmm_core.o build/kernel/pmm.o build/kernel/vmm_core.o build/kernel/vmm.o build/kernel/heap_core.o build/kernel/heap.o build/kernel/devices.o build/kernel/power_policy.o build/kernel/hal_power.o build/kernel/machine_reset.o build/kernel/power_s5.o
 
 KERNEL_OBJECTS += build/kernel/memtest.o
 KERNEL_OBJECTS += build/kernel/process_core.o build/kernel/process_runtime.o build/kernel/process_switch.o
@@ -787,3 +787,12 @@ check-power-policy-unit: build/include/messages.h
 	gcc -std=c11 -Wall -Wextra -Werror -g -O2 -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iplatform/pc/include -Ibuild/include tests/power_policy_test.c kernel/power.c kernel/hal_power.c tests/host/memory_interrupts.c -o build/tests/power-policy
 	build/tests/power-policy
 check-release: check-hal-power-unit check-power-machine-unit check-power-policy-unit
+
+.PHONY: check-devices-unit check-devices
+check-devices-unit: build/include/messages.h build/include/commands.inc build/include/unicode.inc
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -O2 -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Ibuild/include tests/devices_test.c kernel/devices.c kernel/hal_device.c tests/host/memory_interrupts.c kernel/shell.c kernel/i18n.c kernel/table_format.c kernel/grapheme.c kernel/utf8.c -o build/tests/devices
+	build/tests/devices
+check-devices: iso check-devices-unit
+	python3 scripts/check-devices.py
+check-release: check-devices-unit

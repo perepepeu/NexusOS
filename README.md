@@ -13,6 +13,7 @@ cores e scrollback, autocompletar e ajuda centralizada. Veja as
 
 A v0.5 esta em desenvolvimento. A versao publicada e `VERSION` permanecem em
 **0.4.5**; as novas entregas ficam em [Em desenvolvimento](CHANGELOG.md#em-desenvolvimento).
+O [roadmap](docs/roadmap.md) descreve as entregas e o escopo planejado.
 
 A [organizacao do codigo](docs/source-layout.md) separa kernel generico,
 arquitetura x86-64, plataforma PC, drivers e boot. A HAL fornece interfaces de
@@ -50,8 +51,8 @@ make check-nmi
 make check-time
 ```
 
-A configuracao atual de `make check-release` inclui 26 suites: as 23 anteriores
-mais NMI, tempo e memoria HAL. Os resultados das verificacoes parciais ficam no
+A configuracao atual de `make check-release` inclui 27 suites: as 26 anteriores
+mais a consulta de dispositivos no terminal. Os resultados das verificacoes parciais ficam no
 [CHANGELOG.md](CHANGELOG.md#em-desenvolvimento). A regressao completa da ISO final
 da v0.5 ainda esta pendente.
 
@@ -60,6 +61,22 @@ da v0.5 ainda esta pendente.
 O [catalogo de dispositivos](docs/devices.md) informa inicializacao, disponibilidade
 e falhas dos drivers. Portas e MMIO passam pela HAL, e a plataforma PC cuida da
 descoberta PCI. ATA PIO, PS/2 e UART mantem suas interfaces de uso existentes.
+
+Use `devices` para listar ID, nome, classe, barramento e estado dos dispositivos
+registrados. `devices 1` mostra os detalhes e o ultimo erro do ID informado;
+consulte os IDs na lista, pois pertencem ao boot atual. `help devices` e
+`devices --help` exibem a sintaxe em portugues ou ingles, conforme `lang`.
+
+```text
+devices
+devices 1
+lang en-US
+devices 1
+lang pt-BR
+```
+
+A consulta nao altera dispositivos nem procura hardware adicional. Testes:
+`make check-devices` em BIOS/UEFI. Veja os [campos e limites](docs/devices.md#consulta-no-terminal).
 
 O console recebe um modo de video generico, separado dos descritores de boot.
 RGB/BGR, fontes e Unicode continuam disponiveis; sem framebuffer valido, a saida

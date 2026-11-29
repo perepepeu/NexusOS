@@ -33,6 +33,49 @@ Os logs mostram os estados reais. Storage ready indica que a descoberta encontro
 discos; um disco pode posteriormente ficar failed quando seu canal e isolado.
 Um controlador AHCI sem ATA PIO utilizavel nao e anunciado como disco suportado.
 
+## Consulta no terminal
+
+`devices` mostra uma tabela com ID decimal, nome do registro, classe, barramento
+e estado atual. Inclui entradas prontas, indisponiveis, com falha ou ainda em
+inicializacao. Um catalogo vazio recebe uma mensagem propria.
+
+```text
+devices
+devices 1
+help devices
+devices --help
+lang en-US
+devices 1
+lang pt-BR
+```
+
+Use um ID da lista no boot atual: `devices ID` mostra todos os campos, o codigo
+numerico e a descricao do ultimo erro registrado. Erro zero significa sem erro.
+O catalogo conserva somente esse erro de estado, sem historico ou registradores
+de diagnostico; erros transitorios nao registrados pelo driver nao aparecem aqui.
+
+IDs sao inteiros decimais positivos; zero, sinais, hexadecimal, texto e overflow
+sao rejeitados. Um ID valido sem registro recebe "Dispositivo nao encontrado"
+ou "Device not found". Mais de um argumento exibe a sintaxe. Zeros iniciais sao
+aceitos. Os IDs sao estaveis durante o boot, sem garantir a mesma atribuicao em
+outra inicializacao. Nomes permanecem os identificadores originais dos drivers.
+
+Rotulos, classes, barramentos, estados, erros e ajuda seguem `lang pt-BR` ou
+`lang en-US`. O nome do comando e os IDs nao mudam com o idioma. `Tab` completa
+`devices` pelo registro central; nao ha autocompletar de IDs.
+
+A tabela usa o formatador Unicode existente e pode abreviar nomes em terminais
+estreitos; os detalhes exibem o nome completo. Cada consulta copia metadados da
+HAL, preservando IRQs e sem alterar estado, inicializar ou sondar dispositivos.
+A lista cobre somente registros existentes: nao e um inventario de todo hardware
+PCI e nao acrescenta drivers USB, NVMe ou GPU.
+
+`make check-devices-unit` cobre catalogo vazio/cheio, todos os estados, classes,
+barramentos e erros, traducoes, validacao de IDs e consultas sem mutacao, com
+ASan/UBSan. `make check-devices` verifica listagem e detalhes em BIOS/UEFI com e
+sem disco ATA, erros de ausencia, pt-BR/en-US, ajuda e conclusao por Tab. Discos
+virtuais sao descartaveis. A suite `devices` tambem integra `make check-release`.
+
 ## Portas, MMIO e PCI
 
 `hal/io.h` continua abstraindo portas de 8/16/32 bits. As instrucoes ficam no
@@ -118,6 +161,5 @@ As unidades novas usam ASan/UBSan com otimizacao para validar estados, IRQs,
 limites/canarios MMIO, PCI command/status, ACK/resend e transmissoes UART parciais.
 Os testes de console continuam cobrindo framebuffer e tambem validam selecao e
 copia do modo. QEMU verifica estados no boot, discos presentes/ausentes/falhos,
-persistencia, layouts, leitura bloqueante e renderizacao. A release conserva suas
-26 suites e inclui os novos alvos unitarios; a regressao final completa permanece
+persistencia, layouts, leitura bloqueante e renderizacao. A release inclui 27 suites com a consulta de dispositivos e os alvos unitarios; a regressao final completa permanece
 para a verificacao da ISO final.

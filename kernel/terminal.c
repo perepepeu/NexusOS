@@ -21,6 +21,7 @@
 #include <programs.h>
 #include <monitor.h>
 #include <ata.h>
+#include <devices.h>
 #include <vfs.h>
 #include <fat32.h>
 #include <utf8.h>
@@ -408,6 +409,7 @@ static void command(char *line, const char *bootloader, const char *boot_version
         else put(msg(M_TEXT_FAILED_TO_CREATE_PROCESS_INSUFFICIENT_ME_52F721));
     }
     else if (equal(name, "disks")) storage_list();
+    else if (equal(name, "devices")) devices_command(words.argc,words.argv);
     else if (equal(name, "memory") || equal(name, "meminfo")) memory_summary();
     else if (equal(name, "memtest")) {
         put(msg(M_TEXT_MEMTEST_LIMITED_TO_64_OWNED_PAGES_AND_TE_B53E84));

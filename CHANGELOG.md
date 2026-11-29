@@ -2,6 +2,11 @@
 
 ## Em desenvolvimento
 
+- Comando devices lista ID, nome, classe, barramento e estado do catalogo existente; devices ID mostra detalhes completos, codigo e descricao do ultimo erro registrado.
+- Campos, classes, barramentos, estados, erros e ajuda traduzidos em pt-BR/en-US; IDs decimais positivos validados, com mensagens para catalogo vazio e ID inexistente. Registro central ampliado para 57 comandos, preservando ajuda e autocompletar.
+- Roadmap atualizado com a consulta de dispositivos entre energia e preservacao dos subsistemas. Consulta somente de leitura, sem novos drivers ou sondagem de hardware; guia de uso e suite devices acrescentados.
+- Validacao: cinco alvos unitarios com ASan/UBSan e checker de fronteiras aprovados; quatro cenarios QEMU de devices em BIOS/UEFI, com e sem disco, e regressao terminal-modern em modo rapido no BIOS, incluindo ajuda dos 57 comandos nos dois idiomas. Release configurada com 27 suites; regressao completa ainda pendente.
+
 - Interfaces HAL de reboot e shutdown com capacidades, fontes e erros explicitos; politica de sincronizacao de volumes e exclusao de preempcao separada dos mecanismos de hardware.
 - Desligamento ACPI S5 isolado na plataforma PC e reset ACPI/PS2 no backend x86-64, preservando comandos, mensagens, BIOS/UEFI e terminal ativo quando S5 esta indisponivel.
 - Reentrada e chamadas com IRQs desabilitadas recusadas; operacoes que retornam restauram preempcao. Repouso e parada da CPU permanecem nas interfaces existentes da HAL, com contratos documentados.

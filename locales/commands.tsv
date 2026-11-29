@@ -27,6 +27,7 @@ sysdemo;core;0;0;0;sysdemo;Lê e escreve uma linha UTF-8 em Ring 3.;Reads and wr
 programs;core;0;0;0;programs;Lista programas fornecidos pelo bootloader.;Lists programs supplied by the bootloader.;programs
 run;core;1;1;1;run NOME_OU_CAMINHO;Executa um programa ELF64 do catálogo ou do VFS.;Runs an ELF64 program from the catalog or VFS.;run /mnt/APP.ELF
 elfdemo;core;0;0;0;elfdemo;Executa dois programas independentes.;Runs two independent programs.;elfdemo
+devices;core;0;1;0;devices [ID];Lista dispositivos registrados ou detalha um ID e seu erro.;Lists registered devices or shows details and error for an ID.;devices 1
 disks;core;0;0;0;disks;Lista dispositivos de bloco e capacidades.;Lists block devices and capacities.;disks
 keymap;ui;0;1;0;keymap [us/abnt2];Consulta ou escolhe o layout do teclado.;Shows or selects the keyboard layout.;keymap abnt2
 lang;ui;0;1;0;lang [pt-BR/en-US];Consulta ou altera o idioma em execução.;Shows or changes the language at runtime.;lang en-US

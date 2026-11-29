@@ -15,6 +15,7 @@ options=parser.parse_args()
 suites = [
     ("gdb", ["scripts/check-gdb.py"]),
     ("basics", ["scripts/check-basics.py"]),
+    ("devices", ["scripts/check-devices.py"]),
     ("terminal-modern", ["scripts/check-terminal-modern.py"]),
     ("terminal-settings", ["scripts/check-terminal-settings.py"]),
     ("terminal-ui", ["scripts/check-terminal-ui.py"]),
