@@ -10,6 +10,7 @@ from threading import Lock
 
 parser=argparse.ArgumentParser()
 parser.add_argument("--resume",action="store_true",help="Reuse completed suites only for the same ISO and unchanged test inputs")
+parser.add_argument("--jobs",type=int,choices=(1,2),default=2,help="Maximum simultaneous QEMU suites")
 options=parser.parse_args()
 
 suites = [
@@ -49,7 +50,12 @@ image = Path("build/nexusos.iso")
 image_hash = hashlib.sha256(image.read_bytes()).hexdigest()
 version = Path("VERSION").read_text().strip()
 checkpoint=Path("build/release-progress.json")
-identity={"version":version,"iso_sha256":image_hash}
+artifact_paths=[Path("build/kernel.elf"),image,Path("build/x86_64/kernel.elf"),Path("build/x86_64/nexusos.iso"),*sorted(Path("build/user").glob("*.elf")),*sorted(Path("build/x86_64/user").glob("*.elf"))]
+artifacts={str(path):hashlib.sha256(path.read_bytes()).hexdigest() for path in artifact_paths}
+for native in [Path("build/x86_64/kernel.elf"),Path("build/x86_64/nexusos.iso"),*Path("build/x86_64/user").glob("*.elf")]:
+    public=Path("build")/native.relative_to("build/x86_64")
+    if artifacts[str(native)]!=artifacts.get(str(public)):raise RuntimeError(f"Native/public artifacts differ: {native}")
+identity={"version":version,"iso_sha256":image_hash,"artifacts":artifacts}
 completed={};checkpoint_lock=Lock()
 if options.resume and checkpoint.exists():
     saved=json.loads(checkpoint.read_text())
@@ -74,7 +80,7 @@ def run_suite(item):
     signature=fingerprint(args)
     with checkpoint_lock:
         previous=completed.get(name)
-        if previous and previous.get("fingerprint")==signature and log.exists():
+        if previous and previous.get("fingerprint")==signature and log.exists() and previous.get("log_sha256")==hashlib.sha256(log.read_bytes()).hexdigest():
             print(f"OK: release/{name} (same tested artifact)",flush=True)
             return previous
     print(f"INICIANDO: {name}; log: {log}", flush=True)
@@ -83,7 +89,7 @@ def run_suite(item):
     if result.returncode:
         raise RuntimeError(f"Suite {name} falhou; consulte {log}")
     if fingerprint(args)!=signature:raise RuntimeError(f"Test inputs changed during suite {name}")
-    record={"suite":name,"command":args,"log":str(log),"passed":True,"fingerprint":signature}
+    record={"suite":name,"command":args,"log":str(log),"passed":True,"fingerprint":signature,"log_sha256":hashlib.sha256(log.read_bytes()).hexdigest()}
     with checkpoint_lock:
         completed[name]=record
         temporary=checkpoint.with_suffix(".tmp")
@@ -93,15 +99,15 @@ def run_suite(item):
     return record
 
 results = []
-with ThreadPoolExecutor(max_workers=2) as pool:
+with ThreadPoolExecutor(max_workers=options.jobs) as pool:
     pending = [pool.submit(run_suite, item) for item in suites]
     try:
         for future in as_completed(pending): results.append(future.result())
     except Exception:
         for future in pending: future.cancel()
         raise
-if hashlib.sha256(image.read_bytes()).hexdigest() != image_hash or Path("VERSION").read_text().strip() != version:
+if {str(path):hashlib.sha256(path.read_bytes()).hexdigest() for path in artifact_paths} != artifacts or Path("VERSION").read_text().strip() != version:
     raise RuntimeError("ISO/VERSION alterados durante a validacao")
-report.write_text(json.dumps({"version": version, "iso_sha256": image_hash,
+report.write_text(json.dumps({**identity,"jobs":options.jobs,
     "suites": sorted(results, key=lambda item: item["suite"])}, indent=2) + "\n")
 print(f"OK: release {version}; SHA256 da ISO: {image_hash}; resultado: {report}", flush=True)

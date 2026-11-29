@@ -2,6 +2,12 @@
 
 ## Em desenvolvimento
 
+- ISO reconstruida depois da regressao: 14 arquivos de payload identicos a imagem de controle preservada e boot BIOS/UEFI revalidado. A execucao das 27 suites continua vinculada ao SHA anterior; hashes e limites registrados no guia.
+- Validacao concluida: 49 alvos locais, auditoria de 115 objetos e todas as 27 suites QEMU aprovados na ISO candidata; estabilidade BIOS de 615.1 segundos com 16 ciclos positivos de memtest/heap. Comparacao com a tag v0.4.5 concluida em 12 boots BIOS/UEFI; hashes e limites da medicao registrados no guia. VERSION permanece 0.4.5; a ISO de publicacao exige validacao correspondente.
+- Auditoria do codigo de maquina dos objetos do kernel confirma isolamento de instrucoes privilegiadas em arch, com testes que compilam e inspecionam opcodes sem executa-los no host.
+- Regressao preserva as 27 suites e permite limitar concorrencia a uma ou duas VMs; checkpoints incluem identidade de artefatos e hash dos logs antes de reutilizar resultados. Codigo e dados de teclado/Unicode exigem os 384 vetores e 766 casos oficiais.
+- Comparacao reproduzivel com a tag v0.4.5 mede inicializacao, RAM/heap, cadencia/fairness do escalonador e copia FAT32 com sync. Estabilidade prolongada confirma memtest e integridade do heap em cada ciclo, verificando tambem a identidade dos artefatos.
+
 - Compilacao seleciona fontes, flags e plataforma por ARCH, com x86_64 como padrao e toolchain GCC separada. i686 permanece restrito ao probe de compilador; arquiteturas e toolchains nao implementadas recebem erro explicito.
 - Objetos e dependencias isolados em build/x86_64, com nomes derivados dos caminhos das fontes. Kernel, programas e ISO canonicos ficam no mesmo diretorio; copias publicas preservam os caminhos usados por QEMU, GDB e testes.
 - Linker scripts movidos para os backends x86-64 com layouts preservados; NASM incorpora os binarios nativos selecionados. Configuracao de compilacao registrada por build, recompilando ao mudar ferramentas ou flags; validacao ELF recusa entradas incompatíveis antes do link.

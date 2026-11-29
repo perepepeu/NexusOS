@@ -3,6 +3,7 @@
 """
 from pathlib import Path
 import argparse
+import hashlib
 import importlib.util
 import json
 import os
@@ -39,7 +40,9 @@ def run(mode,label,option="",resolution=None,fatal=None,controls=False,soak=0):
     built=subprocess.run(["bash","scripts/build-iso.sh",str(config),str(image)],stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     if built.returncode: raise RuntimeError(built.stdout.decode(errors="replace"))
     log=Path(f"build/basics-{label}-{mode}.log")
-    result={"case":label,"mode":mode,"passed":False}
+    artifact_paths=[image,Path("build/x86_64/kernel.elf")]
+    artifact_hashes={str(path):hashlib.sha256(path.read_bytes()).hexdigest() for path in artifact_paths}
+    result={"case":label,"mode":mode,"passed":False,"artifacts":artifact_hashes}
     with tempfile.TemporaryDirectory(prefix="nexus-basics-") as directory:
         sock=Path(directory)/"qmp.sock"
         command=["qemu-system-x86_64","-machine","q35","-accel","tcg","-m","256M","-cdrom",str(image),
@@ -137,10 +140,13 @@ def run(mode,label,option="",resolution=None,fatal=None,controls=False,soak=0):
                     if soak:
                         started=time.monotonic(); iteration=0
                         while time.monotonic()-started < soak:
-                            iteration+=1
+                            iteration+=1;iteration_start=len(log.read_bytes())
                             for cmd in ("memtest","ps","pmm","vmm","heap",f"echo soak-{iteration}"): monitor.type_command(cmd)
                             wait(lambda:f"\r\nsoak-{iteration}\r\n".encode() in log.read_bytes(),"heartbeat soak")
                             assert log.read_bytes().count(READY)==1 and b"KERNEL PANIC" not in log.read_bytes()
+                            current=re.sub(rb"\x1b\[[0-?]*[ -/]*[@-~]",b"",log.read_bytes()[iteration_start:])
+                            assert b"Memtest: PMM, VMM e heap OK; sem vazamentos." in current
+                            assert b"Integridade do heap: OK." in current
                             assert b"Memtest: FALHOU" not in log.read_bytes()
                             assert not any(e.get("event") in ("RESET","SHUTDOWN") for e in monitor.events)
                             progress={"mode":mode,"elapsed_seconds":time.monotonic()-started,"required_seconds":soak,"iterations":iteration,"complete":False}
@@ -152,6 +158,7 @@ def run(mode,label,option="",resolution=None,fatal=None,controls=False,soak=0):
                         assert process.poll() is None and monitor.execute("query-status")["running"]
                         assert not any(e.get("event") in ("RESET","SHUTDOWN") for e in monitor.events)
                     assert b"KERNEL PANIC" not in log.read_bytes()
+                assert artifact_hashes=={str(path):hashlib.sha256(path.read_bytes()).hexdigest() for path in artifact_paths}
                 result["passed"]=True; results.append(result)
                 print(f"OK: basics/{label}/{mode}; {log}",flush=True)
                 Path(f"build/basics-{label}-{mode}-result.json").write_text(json.dumps(result,indent=2)+"\n")

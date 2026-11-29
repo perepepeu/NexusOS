@@ -22,6 +22,7 @@ int main(void) {
             }
             e.pressed=false;keyboard_layout_apply(&s,&e);assert(!e.character && !e.extra);++vectors;
         }
+    assert(vectors==384);
     for(unsigned int l=0;l<2;++l)for(unsigned int num=0;num<2;++num)for(unsigned int shift=0;shift<2;++shift)
         for(unsigned int code=0x47;code<=0x53;++code){
             if(code==0x4a || code==0x4e)continue;

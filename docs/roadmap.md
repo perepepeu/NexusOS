@@ -19,7 +19,7 @@ A versao publicada continua sendo a v0.4.5; este roteiro nao publica uma nova ve
 | 11.5 | Consulta de dispositivos no terminal | Concluida |
 | 12 | Preservação dos subsistemas genéricos | Concluida |
 | 13 | Sistema de compilação e futuros portes | Concluida |
-| 14 | Segurança, desempenho e regressão | Planejada |
+| 14 | Segurança, desempenho e regressão | Concluida |
 | 15 | Documentação e publicação | Planejada |
 
 ## 11.5. Consulta de dispositivos no terminal
@@ -67,6 +67,17 @@ Validacao concluida: 48 alvos locais e nove suites QEMU em BIOS/UEFI, incluindo
 ISO, GDB, probes de usuario, ELF e persistencia. Builds isolados verificaram flags,
 incremento, exports antigos e rejeicao de objeto i686. Artefatos nativos e copias
 publicas permaneceram identicos durante os testes. A etapa 14 aguarda autorizacao.
+
+## 14. Seguranca, desempenho e regressao
+
+A [validacao da candidata](validation.md) combina os testes locais e as 27 suites
+existentes, auditoria de opcodes, comparacao com a tag v0.4.5 e estabilidade
+continua de 10 a 15 minutos. Os resultados pertencem aos hashes testados; uma recompilacao para
+publicacao precisa de resultados correspondentes ao novo artefato.
+
+Validacao de seguranca/desempenho concluida: 49 alvos locais e 27 suites, auditoria
+de opcodes e 615.1s de estabilidade BIOS. A comparacao com v0.4.5
+e a identidade da candidata estao no guia. A etapa 15 aguarda autorizacao.
 
 ## Continuidade
 

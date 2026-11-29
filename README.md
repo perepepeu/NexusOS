@@ -53,8 +53,9 @@ make check-time
 
 A configuracao atual de `make check-release` inclui 27 suites: as 26 anteriores
 mais a consulta de dispositivos no terminal. Os resultados das verificacoes parciais ficam no
-[CHANGELOG.md](CHANGELOG.md#em-desenvolvimento). A regressao completa da ISO final
-da v0.5 ainda esta pendente.
+[CHANGELOG.md](CHANGELOG.md#em-desenvolvimento). A candidata foi verificada nas 27 suites; os hashes e resultados estao no
+[guia de validacao](docs/validation.md). A ISO de publicacao exige resultado
+correspondente ao seu SHA256.
 
 ## Dispositivos e video
 
@@ -148,6 +149,23 @@ arquivos com ponteiros validados e descritores por PID, comandos `touch`, `cp`,
 `df` e listagem com `mount`. `run /mnt/PROGRAMA.ELF` executa um ELF64 do FAT32.
 Testes: `make check-fs-syscalls` e `make check-fs-integration`; incluem processos
 Ring 3, comandos, persistencia e recuperacao com fsck.fat externo apos corte.
+
+## Verificacao e estabilidade
+
+O [guia de validacao](docs/validation.md) descreve a regressao completa, os
+contratos HAL e a comparacao com a tag v0.4.5. Resultados sao associados ao SHA256
+da ISO; qualquer reconstrucao para publicacao exige validacao correspondente.
+
+```sh
+make check-release
+python3 scripts/check-stability.py --seconds 600 --mode bios
+make check-privileged
+```
+
+As 27 suites mantem sua cobertura de BIOS/UEFI. A estabilidade usa de 10 a 15 minutos
+continuos, com RAM/heap, armazenamento, syscalls e multitarefa em cada ciclo. A auditoria
+inspeciona o codigo de maquina dos objetos para conferir o isolamento de
+instrucoes privilegiadas, alem das verificacoes de fronteiras no fonte.
 
 ## Compilador C e Assembly
 

@@ -638,3 +638,10 @@ print-build-config:
 check-build-unit: build/include/messages.h build/include/commands.inc build/include/unicode.inc build/include/terminus_font.inc
 	python3 tests/build_test.py
 check-release: check-build-unit
+
+.PHONY: check-privileged check-privileged-unit
+check-privileged: kernel
+	python3 scripts/check-privileged.py
+check-privileged-unit:
+	python3 tests/privileged_test.py
+check-release: check-privileged check-privileged-unit

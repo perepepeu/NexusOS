@@ -20,7 +20,7 @@ int main(void) {
         for(size_t i=count-1;i>0;--i) assert(grapheme_prev(text,expected[i])==expected[i-1]);
         assert(grapheme_columns(text,bytes)==count-1);++cases;
     }
-    fclose(f);assert(cases>700);
+    fclose(f);assert(cases==766);
     assert(unicode_compose('e',0x301)==0xe9 && unicode_compose(0x1100,0x1161)==0xac00 && unicode_compose(0xac00,0x11a8)==0xac01);
     assert(unicode_mark(0x1e8d0) && unicode_mark(0x301) && !unicode_mark('a'));
     printf("OK: Unicode 17, %u official grapheme cases, reverse navigation and composition.\n",cases);
