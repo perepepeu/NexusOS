@@ -1,5 +1,44 @@
 # Historico de versoes
 
+## 0.5 - em desenvolvimento
+
+### Etapa 5 - Temporizador e relogio
+
+- PIT separado do PIC, com configuracao de frequencia e registro da fonte periodica pela HAL.
+- Ticks fisicos separados do relogio logico de 100 Hz, tempo monotono em nanossegundos, conversoes com tratamento de overflow e espera de bootstrap/energia.
+- Uptime, sleep, syscall de ticks, top, preempcao e timeouts ATA usam a unidade logica; fonte atual preservada em PIT de 100 Hz e divisor 11931.
+- Calendario generico com validacao gregoriana; CMOS separado da conversao de timestamps FAT32, mantendo BCD/binario, 12/24 horas e fallback quando indisponivel.
+- Identificacao da fonte em sched/sysinfo obtida pela HAL, com saida preservada em pt-BR/en-US.
+- Oito alvos do host e nove suites QEMU aprovados, incluindo tempo, ATA, FAT32 e energia em BIOS/UEFI. Suite de release ampliada para 25 suites; a regressao completa desta versao ainda esta pendente.
+
+### Etapa 4 - Interrupcoes e excecoes
+
+- GDT/TSS/IDT, estado de interrupcoes, roteamento LAPIC e controlador PIC separados em modulos proprios.
+- Registro/remocao de handlers, mascaramento, reconhecimento de IRQs espurias e EOI mediados pela HAL; preempcao continua depois do EOI.
+- Informacoes genericas de falha com frame nativo privado; preservados panic, diagnostico de registradores e encerramento de processos com falhas em Ring 3.
+- Double Fault e NMI mantem pilhas IST dedicadas, com validacao do frame e tratamento fatal de falhas criticas.
+- Nove alvos do host e nove suites QEMU aprovados, incluindo NMI real via QMP em BIOS/UEFI. NMI adicionada como 24a suite de release.
+
+### Etapa 3 - CPU e operacoes fundamentais
+
+- Interfaces HAL de identificacao, capacidades, inicializacao e espera/parada da CPU, com a politica de privilegios existente preservada.
+- Tipos de endereco fisico/virtual, atomics lock-free de 32/64 bits, barreiras e spinlocks, incluindo variantes com preservacao do estado de IRQ.
+- Acesso a CPUID, CR0/CR2/CR3/CR4, MSRs e TLB centralizado no backend x86-64.
+- Identidade logica e contratos preparados para evolucao, mantendo uma CPU e sem implementar SMP ou contexto FPU/SIMD.
+- Oito alvos do host e oito suites QEMU aprovados; testes de concorrencia no host e autoteste real da HAL em BIOS/UEFI.
+
+### Etapa 2 - Organizacao do codigo-fonte
+
+- Separacao de arquitetura x86-64, plataforma PC, drivers, boot Limine e interfaces publicas da HAL.
+- Assembly e frame de interrupcao isolados da parte generica; requests de boot, acesso PCI e despacho da ABI extraidos para seus modulos.
+- Checagem de dependencias impede includes privados x86-64 e instrucoes de CPU inline nos diretorios compartilhados.
+- Unicode, fontes, internacionalizacao, caminhos dos artefatos e ABI de usuario preservados.
+- Trinta alvos do host e dez suites QEMU aprovados, incluindo boot, GDB, interrupcoes, memoria, processos e arquivos.
+
+### Etapa 1 - Auditoria da arquitetura atual
+
+- Mapeamento das dependencias de CPU, plataforma e boot; referencia de memoria/desempenho da v0.4.5 e regressao inicial de 23 suites QEMU aprovadas antes da reorganizacao.
+
 ## 0.4.5 - 2026-11-28
 
 - Preferências de layout, idioma, fonte, escala, espaçamento e cores persistidas em FAT32, com gerações alternadas, checksum e recuperação pela cópia anterior.

@@ -9,6 +9,41 @@ A v0.4.5 inclui layouts e idiomas persistentes, grafemas Unicode, fontes PSF2,
 cores e scrollback, autocompletar e ajuda centralizada. Veja as
 [notas da versão](docs/releases/v0.4.5.md) e o [guia de uso](docs/terminal-modern.md).
 
+## v0.5 em desenvolvimento - HAL e portabilidade
+
+As etapas 1 a 5 estao concluidas. `VERSION` permanece em **0.4.5** ate a
+publicacao da v0.5; as entregas em desenvolvimento ficam registradas no
+[CHANGELOG.md](CHANGELOG.md#05---em-desenvolvimento).
+
+| Etapa | Entrega | Documentacao |
+| --- | --- | --- |
+| 1 - Auditoria | Dependencias arquiteturais mapeadas e referencia da v0.4.5 validada antes da reorganizacao. | — |
+| 2 - Organizacao | Arquitetura, plataforma PC, drivers, boot e interfaces HAL separados; verificacao das fronteiras de includes. | [Organizacao do codigo](docs/source-layout.md) |
+| 3 - CPU | Identificacao/capacidades, inicializacao, espera, atomics, barreiras e spinlocks; uma CPU preservada. | [HAL de CPU](docs/hal-cpu.md) |
+| 4 - Interrupcoes | GDT/TSS/IDT, PIC/APIC, handlers, mascaramento, EOI e informacoes genericas de falha; IST de NMI/Double Fault preservada. | [HAL de interrupcoes](docs/hal-interrupts.md) |
+| 5 - Tempo | PIT isolado, ticks logicos de 100 Hz, tempo monotono e calendario generico com adaptacao FAT32. | [HAL de tempo](docs/hal-time.md) |
+
+A proxima etapa e a HAL de memoria fisica e virtual. A reorganizacao atual
+continua executando em x86-64/PC com uma CPU; portes e SMP nao foram implementados.
+
+No WSL, as verificacoes das interfaces novas estao disponiveis por:
+
+```sh
+make check-source-layout
+make check-hal-cpu-unit
+make check-hal-interrupts-unit
+make check-hal-time-unit
+make check-interrupts
+make check-nmi
+make check-time
+```
+
+A etapa 5 passou por oito alvos do host e nove suites QEMU. A configuracao
+atual de `make check-release` inclui 25 suites, preservando as 23 anteriores
+e acrescentando NMI e tempo. A regressao completa da v0.5 ainda nao foi executada.
+
+## Recursos das versoes anteriores
+
 A v0.4 inclui o [driver de armazenamento ATA PIO](docs/storage.md).
 Use `disks` no terminal para listar os dispositivos e `make check-storage` no
 WSL para testar leitura/escrita em discos virtuais descartaveis.
