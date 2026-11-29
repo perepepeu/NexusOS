@@ -1,3 +1,4 @@
+#include <arch/cpu.h>
 #include <arch/interrupt_frame.h>
 #include <stddef.h>
 #include <stdbool.h>
@@ -79,47 +80,20 @@ static void pic_write(uint16_t port, uint8_t value) {
     outb(0x80, 0); /* Espera de I/O durante a inicializacao do PIC. */
 }
 
-static uint64_t read_msr(uint32_t index) {
-    uint32_t low, high;
-    __asm__ volatile ("rdmsr" : "=a"(low), "=d"(high) : "c"(index));
-    return ((uint64_t)high << 32) | low;
-}
-
-static void write_msr(uint32_t index, uint64_t value) {
-    __asm__ volatile ("wrmsr" : : "a"((uint32_t)value), "d"((uint32_t)(value >> 32)),
-        "c"(index) : "memory");
-}
-static void user_cpu_policy(void) {
-    /* INT 0x80 e a unica entrada implementada. Impede atalhos nao configurados
-     * e uso de estado FPU/TLS que o escalonador ainda nao salva. */
-    write_msr(0xc0000080u, read_msr(0xc0000080u) & ~1ull); /* EFER.SCE=0. */
-    write_msr(0xc0000100u, 0); write_msr(0xc0000101u, 0); write_msr(0xc0000102u, 0);
-    uint32_t a, b, c, d;
-    __asm__ volatile ("cpuid" : "=a"(a), "=b"(b), "=c"(c), "=d"(d) : "a"(1), "c"(0));
-    if (d & (1u << 11)) write_msr(0x174, 0); /* SYSENTER_CS=0. */
-    uint64_t cr0, cr4;
-    __asm__ volatile ("mov %%cr0, %0; mov %%cr4, %1" : "=r"(cr0), "=r"(cr4));
-    cr0 |= 1u << 3; /* TS: #NM em vez de compartilhar FPU/SIMD entre processos. */
-    cr4 &= ~((1ull << 16) | (1ull << 8)); /* Sem FSGSBASE/RDPMC em CPL3. */
-    __asm__ volatile ("mov %0, %%cr0; mov %1, %%cr4" : : "r"(cr0), "r"(cr4) : "memory");
-}
-
 static void legacy_route(uint64_t hhdm, uint64_t physical, uint64_t virtual) {
     /* PIC em virtual wire: o LAPIC encaminha ExtINT; as IRQs continuam no PIC. */
-    uint32_t a, b, c, d;
-    __asm__ volatile ("cpuid" : "=a"(a), "=b"(b), "=c"(c), "=d"(d) : "a"(1), "c"(0));
-    if (d & (1u << 9)) {
-        uint64_t base = read_msr(0x1b);
+    if (hal_cpu_get_info()->capabilities & HAL_CPU_APIC) {
+        uint64_t base = x86_read_msr(0x1b);
         if (base & (1u << 10)) {
-            write_msr(0x808, 0);
-            write_msr(0x80f, 0x1ff);
-            write_msr(0x835, 0x700);
-            write_msr(0x836, 0x400);
+            x86_write_msr(0x808, 0);
+            x86_write_msr(0x80f, 0x1ff);
+            x86_write_msr(0x835, 0x700);
+            x86_write_msr(0x836, 0x400);
         } else {
             KASSERT(base & (1u << 11));
             uintptr_t cr3, cr4;
-            __asm__ volatile ("mov %%cr3, %0" : "=r"(cr3));
-            __asm__ volatile ("mov %%cr4, %0" : "=r"(cr4));
+            cr3 = x86_read_cr3();
+            cr4 = x86_read_cr4();
             KASSERT(!(cr4 & (1u << 12))); /* Esta pagina usa tabelas de 4 niveis. */
             uint64_t *pml4 = (uint64_t *)(hhdm + (cr3 & 0x000ffffffffff000ull));
             const uintptr_t mmio = 0xfffffe0000000000ull;
@@ -129,7 +103,7 @@ static void legacy_route(uint64_t hhdm, uint64_t physical, uint64_t virtual) {
             apic_pd[0] = ((uintptr_t)apic_pt - virtual + physical) | 3;
             apic_pdpt[0] = ((uintptr_t)apic_pd - virtual + physical) | 3;
             pml4[slot] = ((uintptr_t)apic_pdpt - virtual + physical) | 3;
-            __asm__ volatile ("invlpg (%0)" : : "r"(mmio) : "memory");
+            x86_invalidate_page(mmio);
             volatile uint32_t *lapic = (volatile uint32_t *)mmio;
             lapic[0x80 / 4] = 0;
             lapic[0xf0 / 4] = 0x1ff;
@@ -180,7 +154,7 @@ void interrupt_dispatch(struct interrupt_frame *frame) {
         return;
     }
     uintptr_t cr2;
-    __asm__ volatile ("mov %%cr2, %0" : "=r"(cr2));
+    cr2 = x86_read_cr2();
     /* NMI, double fault e machine check continuam fatais mesmo durante Ring 3. */
     if (frame->vector < 32 && frame->vector != 2 && frame->vector != 8 && frame->vector != 18 &&
         process_user_fault(frame, cr2)) return;
@@ -214,7 +188,7 @@ void interrupts_init(uint64_t hhdm, uint64_t physical, uint64_t virtual) {
     __asm__ volatile ("cli" : : : "memory");
     gdt_init();
     idt_init();
-    user_cpu_policy();
+    KASSERT(hal_cpu_init());
     legacy_route(hhdm, physical, virtual);
     pic_init();
     __asm__ volatile ("sti" : : : "memory");
@@ -249,10 +223,12 @@ void interrupts_disable_irq(unsigned int irq) {
 
 void timer_wait(unsigned int count) {
     uint64_t start = ticks;
-    while (ticks - start < count) __asm__ volatile ("hlt" : : : "memory");
+    while (ticks - start < count) hal_wait_interrupt();
 }
 
+extern void hal_cpu_selftest(void);
 void interrupts_selftest(void) {
+    hal_cpu_selftest();
     struct descriptor_pointer gdtr, idtr;
     uint16_t cs, ds, tr;
     __asm__ volatile ("sgdt %0" : "=m"(gdtr));
@@ -282,7 +258,7 @@ void interrupts_selftest(void) {
 }
 
 __attribute__((noreturn)) void interrupts_idle(void) {
-    for (;;) __asm__ volatile ("sti; hlt" : : : "memory");
+    for (;;) hal_enable_and_wait();
 }
 
 __attribute__((noreturn)) void interrupts_test_double_fault(void) {

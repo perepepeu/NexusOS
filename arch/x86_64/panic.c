@@ -6,11 +6,12 @@
 #include <heap.h>
 #include <process.h>
 #include <interrupts.h>
+#include <hal/cpu.h>
 
 static volatile unsigned int panicking;
 
 __attribute__((noreturn)) void kernel_halt(void) {
-    for (;;) __asm__ volatile ("cli; hlt" : : : "memory");
+    hal_cpu_halt();
 }
 
 static void panic_begin(void) {

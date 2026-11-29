@@ -105,7 +105,7 @@ static void idle_entry(void *argument) {
     (void)argument;
     for (;;) {
         uint64_t flags = irq_save();
-        if (!process_core_has_ready(&manager)) __asm__ volatile ("sti; hlt; cli" : : : "memory");
+        if (!process_core_has_ready(&manager)) hal_idle_wait();
         irq_restore(flags); process_yield();
     }
 }
@@ -853,7 +853,7 @@ extern unsigned int process_preempt_register_test(uintptr_t second);
 static void preempt_spin(void *argument) { KASSERT(process_preempt_register_test((uintptr_t)argument)); }
 static void spin_ticks(uint64_t ticks) {
     uint64_t start = timer_ticks();
-    while (timer_ticks() - start < ticks) __asm__ volatile ("pause" : : : "memory");
+    while (timer_ticks() - start < ticks) hal_cpu_relax();
 }
 static void concurrent_memory(void *argument) {
     uintptr_t value = (uintptr_t)argument;

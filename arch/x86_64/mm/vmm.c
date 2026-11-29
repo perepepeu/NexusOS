@@ -1,3 +1,4 @@
+#include <arch/cpu.h>
 #include <vmm_internal.h>
 #include <pmm.h>
 #include <io.h>
@@ -20,45 +21,30 @@ static uint64_t *table(void *context, uint64_t physical) {
 static bool allocated(void *context, uint64_t physical) { (void)context; return pmm_page_allocated(physical); }
 static void invalidate(void *context, uint64_t va) {
     (void)context;
-    __asm__ volatile ("invlpg (%0)" : : "r"(va) : "memory");
+    x86_invalidate_page(va);
 }
 static void flush(void *context) {
     (void)context;
-    uint64_t root;
-    __asm__ volatile ("mov %%cr3, %0; mov %0, %%cr3" : "=r"(root) : : "memory");
+    x86_write_cr3(x86_read_cr3());
 }
 
 enum vmm_result vmm_init(uint64_t hhdm) {
     if (manager.stats.ready) return VMM_ALREADY_INITIALIZED;
-    uint32_t a, b, c, d;
-    __asm__ volatile ("cpuid" : "=a"(a), "=b"(b), "=c"(c), "=d"(d) : "a"(0x80000000u), "c"(0));
-    uint32_t maximum = a;
-    if (maximum < 0x80000001u) return VMM_UNSUPPORTED;
-    __asm__ volatile ("cpuid" : "=a"(a), "=b"(b), "=c"(c), "=d"(d) : "a"(0x80000001u), "c"(0));
-    if (!(d & (1u << 20))) return VMM_UNSUPPORTED;
-    unsigned int bits = 36;
-    if (maximum >= 0x80000008u) {
-        __asm__ volatile ("cpuid" : "=a"(a), "=b"(b), "=c"(c), "=d"(d) : "a"(0x80000008u), "c"(0));
-        bits = a & 255;
-    }
+    const struct hal_cpu_info *cpu = hal_cpu_get_info();
+    if (!cpu || !(cpu->capabilities & HAL_CPU_NX)) return VMM_UNSUPPORTED;
+    unsigned int bits = cpu->physical_address_bits;
     uint64_t flags = irq_save(), cr3, cr4;
-    __asm__ volatile ("mov %%cr3, %0" : "=r"(cr3));
-    __asm__ volatile ("mov %%cr4, %0" : "=r"(cr4));
+    cr3 = x86_read_cr3();
+    cr4 = x86_read_cr4();
     if (cr4 & ((1u << 12) | (1u << 17))) { irq_restore(flags); return VMM_UNSUPPORTED; }
     direct_map = hhdm;
     struct vmm_ops ops = {allocate, release, table, allocated, invalidate, flush};
     enum vmm_result result = vmm_core_init(&manager, &ops, 0, cr3 & 0x000ffffffffff000ull, bits);
     if (result == VMM_OK) {
-        uint32_t low, high;
-        __asm__ volatile ("rdmsr" : "=a"(low), "=d"(high) : "c"(0xc0000080u));
-        low |= 1u << 11;
-        __asm__ volatile ("wrmsr" : : "a"(low), "d"(high), "c"(0xc0000080u) : "memory");
-        uint64_t cr0;
-        __asm__ volatile ("mov %%cr0, %0" : "=r"(cr0));
-        cr0 |= 1u << 16;
-        __asm__ volatile ("mov %0, %%cr0" : : "r"(cr0) : "memory");
+        x86_write_msr(0xc0000080u, x86_read_msr(0xc0000080u) | (1u << 11));
+        x86_write_cr0(x86_read_cr0() | (1u << 16));
         uint64_t root = manager.stats.root_address | (cr3 & 0x18);
-        __asm__ volatile ("mov %0, %%cr3" : : "r"(root) : "memory");
+        x86_write_cr3(root);
     }
     irq_restore(flags);
     return result;

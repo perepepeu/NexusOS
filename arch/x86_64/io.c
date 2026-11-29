@@ -39,9 +39,6 @@ bool hal_interrupts_enabled(void) {
     uint64_t flags; __asm__ volatile ("pushfq; pop %0" : "=r"(flags));
     return (flags & (1u << 9)) != 0;
 }
-void hal_cpu_relax(void) { __asm__ volatile ("pause" : : : "memory"); }
-void hal_wait_interrupt(void) { __asm__ volatile ("hlt" : : : "memory"); }
-void hal_enable_and_wait(void) { __asm__ volatile ("sti; hlt" : : : "memory"); }
 void hal_test_read_byte(uint64_t address) {
     __asm__ volatile ("movb (%0), %%al" : : "r"(address) : "rax", "memory");
 }

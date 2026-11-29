@@ -2,6 +2,7 @@
 #include <keyboard_core.h>
 #include <interrupts.h>
 #include <io.h>
+#include <hal/atomic.h>
 #include <log.h>
 #include <panic.h>
 #include <process.h>
@@ -95,7 +96,7 @@ static void decode(uint8_t byte) {
     if (next == tail) { ++dropped; layout.dead=0; return; }
     keyboard_layout_apply(&layout,&event);
     queue[head]=event;
-    __asm__ volatile ("" : : : "memory");
+    hal_compiler_barrier();
     head = next;
 }
 

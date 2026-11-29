@@ -81,6 +81,7 @@ KERNEL_OBJECTS += build/kernel/fat32_write.o
 KERNEL_OBJECTS += build/kernel/fat32_runtime.o
 KERNEL_OBJECTS += build/kernel/fat32_clock.o
 KERNEL_OBJECTS += build/kernel/fat32_write_selftest.o
+KERNEL_OBJECTS += build/kernel/hal_cpu.o build/kernel/hal_cpu_info.o build/kernel/hal_cpu_selftest.o
 KERNEL_OBJECTS += build/kernel/hal_io.o build/kernel/syscall_dispatch.o build/kernel/boot_requests.o build/kernel/boot_selftest.o build/kernel/platform_pci.o
 
 .PHONY: check-toolchain
@@ -462,6 +463,17 @@ run-bootloader-uefi: run-uefi
 check-bootloader: check-kernel
 
 
+build/kernel/hal_cpu.o: arch/x86_64/cpu.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+build/kernel/hal_cpu_info.o: arch/x86_64/cpu_info.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+build/kernel/hal_cpu_selftest.o: kernel/hal_cpu_selftest.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+build/kernel/hal_cpu.o build/kernel/hal_cpu_info.o: KERNEL_CFLAGS += -Iarch/x86_64/include
+
 # Stage 2: explicit source locations; preserve existing artifact paths.
 build/kernel/interrupts.o: arch/x86_64/interrupts.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
 	mkdir -p $(@D)
@@ -563,3 +575,10 @@ check-terminal-prompt-unit:
 .PHONY: check-source-layout
 check-source-layout:
 	python3 scripts/check-source-layout.py
+
+.PHONY: check-hal-cpu-unit
+check-hal-cpu-unit:
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -pthread -Ihal/include -Iarch/x86_64/include tests/hal_cpu_test.c arch/x86_64/cpu.c arch/x86_64/cpu_info.c -o build/tests/hal-cpu
+	build/tests/hal-cpu
+check-release: check-hal-cpu-unit

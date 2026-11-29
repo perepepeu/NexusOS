@@ -1,3 +1,4 @@
+#include <arch/cpu.h>
 #include <address_space.h>
 #include <io.h>
 #include <panic.h>
@@ -14,7 +15,7 @@ bool address_space_copy(struct address_space *s, uint64_t va, void *buffer, size
 }
 bool address_space_destroy(struct address_space *s) {
     uint64_t flags = irq_save(), active;
-    __asm__ volatile ("mov %%cr3, %0" : "=r"(active));
+    active = x86_read_cr3();
     bool ok = address_core_destroy(s, active & 0x000ffffffffff000ull); irq_restore(flags); return ok;
 }
 bool address_user_check(struct address_space *s, uint64_t va, size_t bytes, bool writable) {
@@ -31,7 +32,7 @@ void address_space_activate(uint64_t root) {
     uint64_t flags = irq_save(), current;
     if (!root) root = address_space_kernel_root();
     KASSERT(root && !(root & 4095));
-    __asm__ volatile ("mov %%cr3, %0" : "=r"(current));
-    if ((current & 0x000ffffffffff000ull) != root) __asm__ volatile ("mov %0, %%cr3" : : "r"(root) : "memory");
+    current = x86_read_cr3();
+    if ((current & 0x000ffffffffff000ull) != root) x86_write_cr3(root);
     irq_restore(flags);
 }
