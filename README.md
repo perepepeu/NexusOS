@@ -104,6 +104,22 @@ make check-hal-power-unit check-power-machine-unit check-power-policy-unit
 make check-power
 ```
 
+## Compatibilidade dos subsistemas
+
+O [guia de preservacao](docs/subsystems.md) relaciona os contratos de arquivos,
+executaveis, terminal, fontes, Unicode e configuracoes aos testes existentes.
+O registro central conserva os 57 comandos, incluindo `devices`, com ajuda
+individual em portugues e ingles e conclusao por Tab.
+
+```sh
+make check-subsystems
+```
+
+Esse alvo combina testes locais e 11 suites QEMU sobre a mesma ISO e executaveis.
+Os resultados ficam em `build/subsystems-check.json`, com hashes dos artefatos,
+assinatura das entradas e logs por suite. A regressao completa de release
+continua separada em `make check-release`.
+
 ## Armazenamento e arquivos
 
 A v0.4 inclui o [driver de armazenamento ATA PIO](docs/storage.md).

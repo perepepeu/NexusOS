@@ -52,7 +52,10 @@ A versão executável permanece 0.4.5 até a etapa de publicação.
 `make check-source-layout` impede includes privados de arquitetura e instruções
 Assembly de CPU nos diretórios compartilhados. Também rejeita arquivos `.asm`
 nesses diretórios. A verificação faz parte de `make kernel`. A fila do teclado
-usa a barreira de compilador da HAL.
+usa a barreira de compilador da HAL. A protecao de VFS, RAMFS, FAT32, texto,
+fontes, configuracoes e dispositivos tambem rejeita chamadas diretas a portas
+e MMIO; aliases de preservacao de IRQ permanecem publicos. Veja a
+[matriz de preservacao](subsystems.md) e `make check-subsystems`.
 
 ## Limites desta etapa
 

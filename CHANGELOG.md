@@ -2,6 +2,11 @@
 
 ## Em desenvolvimento
 
+- Alvo check-subsystems reune testes locais e 11 suites QEMU de arquivos, ELF, terminal, configuracoes, layouts e dispositivos, limitando a execucao a duas VMs e verificando a identidade de entradas, ISO e executaveis.
+- Contrato de compatibilidade dos 57 comandos preserva nomes, grupos, limites de argumentos, completamento de caminhos e metadados de ajuda em pt-BR/en-US. Novos comandos podem ser acrescentados sem remover o conjunto preservado.
+- Checker de fronteiras rejeita chamadas diretas a portas e MMIO nos subsistemas de arquivos, texto e configuracoes; matriz de verificacao e guia de uso adicionados.
+- Validacao: 47 alvos locais e 11 suites QEMU de subsistemas aprovados em BIOS/UEFI, com ELF em modo rapido; arquivos, persistencia/recuperacao, ajuda dos 57 comandos, layouts, Unicode, PSF2, configuracoes e dispositivos preservados. Checker validado tambem com chamadas de hardware rejeitadas em fixture isolada. Entradas e artefatos permaneceram identicos; a regressao completa das 27 suites de release continua pendente.
+
 - Comando devices lista ID, nome, classe, barramento e estado do catalogo existente; devices ID mostra detalhes completos, codigo e descricao do ultimo erro registrado.
 - Campos, classes, barramentos, estados, erros e ajuda traduzidos em pt-BR/en-US; IDs decimais positivos validados, com mensagens para catalogo vazio e ID inexistente. Registro central ampliado para 57 comandos, preservando ajuda e autocompletar.
 - Roadmap atualizado com a consulta de dispositivos entre energia e preservacao dos subsistemas. Consulta somente de leitura, sem novos drivers ou sondagem de hardware; guia de uso e suite devices acrescentados.

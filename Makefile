@@ -796,3 +796,10 @@ check-devices-unit: build/include/messages.h build/include/commands.inc build/in
 check-devices: iso check-devices-unit
 	python3 scripts/check-devices.py
 check-release: check-devices-unit
+
+.PHONY: check-subsystems
+check-subsystems: iso build/user/fsio.elf build/user/hold.elf build/user/fsfault.elf check-source-layout
+check-subsystems: check-shell-unit check-completion-unit check-keyboard-unit check-utf8-unit check-grapheme-unit check-renderer-unit check-console-unit check-table-unit check-terminal-view-unit check-terminal-prompt-unit check-settings-unit check-devices-unit
+check-subsystems: check-vfs-unit check-ramfs-unit check-bootfs-unit check-fat32-unit check-fat32-write-unit check-elf-unit check-address-space-unit
+	python3 scripts/check-subsystems.py
+check-shell-unit: tests/fixtures/commands-v0.5.txt
