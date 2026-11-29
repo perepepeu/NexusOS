@@ -2,6 +2,15 @@
 
 ## 0.5 - em desenvolvimento
 
+### Etapa 8 - Syscalls e executaveis
+
+- Dispatcher generico recebe numero, tres argumentos de 64 bits e resultado com sinal; conversao de registradores e transporte INT80 isolados no backend x86-64 do kernel e de usuario.
+- Numeracao 0..17, estruturas e comportamento da ABI v1 preservados; servicos usam diretamente a HAL para validacao e copia de buffers de usuario.
+- Parser ELF64 little-endian decodifica campos explicitamente e produz permissoes HAL; validacao de e_machine, OSABI e e_flags delegada ao backend de executaveis.
+- Layout inicial SysV AMD64 isolado, mantendo argc/argv/auxv, alinhamento, entrada, BSS, W^X, guardas e rollback. Execucao de ELF pelo VFS preservada.
+- Testes de roteamento/retorno das 18 syscalls com ASan/UBSan, rejeicao de maquinas estrangeiras e limites da pilha/argv; documentadas as fronteiras entre API publica e ABI.
+- Trinta e seis alvos do host e 12 suites QEMU aprovados; syscalls e ELF validados com 128, 512 e 5120 MiB em BIOS/UEFI, incluindo buffers, registradores, VFS, persistencia e recuperacao. Release conserva 26 suites; regressao completa final pendente.
+
 ### Etapa 7 - Processos, threads e escalonador
 
 - Runtime de processos movido para o kernel generico, separado do Round Robin puro e do mecanismo fisico x86-64; PCB/TCB, PID/TID, estados e APIs preservados.

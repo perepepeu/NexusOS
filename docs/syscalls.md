@@ -1,5 +1,8 @@
 # ABI de chamadas de sistema — v1
 
+A separacao interna da v0.5 esta descrita em [API, ABI e executaveis](syscall-elf-boundary.md).
+O contrato binario abaixo permanece preservado.
+
 Arquitetura x86_64, uma CPU. A entrada e `INT 0x80` em CPL3; a CPU muda para
 a pilha de kernel via TSS.RSP0. O retorno usa IRETQ com validacao dos seletores,
 enderecos de retorno e flags. O opcode `SYSCALL` nao e a entrada desta ABI.

@@ -19,7 +19,8 @@ struct elf64_phdr {
 };
 struct elf64_segment { uint64_t offset, vaddr, filesz, memsz, first, end; unsigned int permissions; };
 struct elf64_plan { uint64_t entry; size_t pages; unsigned int count; struct elf64_segment segments[ELF64_MAX_LOAD]; };
-/* Estatico ET_EXEC/SYSV/AMD64, sem interpretador, TLS ou relocacao dinamica.
+/* Parser ELF64 little-endian ET_EXEC; a HAL valida a arquitetura/ABI de destino.
+ * Sem interpretador, TLS ou relocacao dinamica. Permissoes do plano sao HAL.
  * Intervalos de PT_LOAD nao podem compartilhar paginas ou invadir a stack. */
 enum elf64_result elf64_validate(const void *image, size_t bytes, struct elf64_plan *out);
 /* Cria um espaco novo/inativo. Falhas liberam TODAS as paginas/tabelas.

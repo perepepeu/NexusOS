@@ -11,7 +11,7 @@ cores e scrollback, autocompletar e ajuda centralizada. Veja as
 
 ## v0.5 em desenvolvimento - HAL e portabilidade
 
-As etapas 1 a 7 estao concluidas. `VERSION` permanece em **0.4.5** ate a
+As etapas 1 a 8 estao concluidas. `VERSION` permanece em **0.4.5** ate a
 publicacao da v0.5; as entregas em desenvolvimento ficam registradas no
 [CHANGELOG.md](CHANGELOG.md#05---em-desenvolvimento).
 
@@ -24,8 +24,9 @@ publicacao da v0.5; as entregas em desenvolvimento ficam registradas no
 | 5 - Tempo | PIT isolado, ticks logicos de 100 Hz, tempo monotono e calendario generico com adaptacao FAT32. | [HAL de tempo](docs/hal-time.md) |
 | 6 - Memoria | PMM desacoplado do boot, paginas e permissoes genericas, espacos opacos, TLB e politica de page fault. | [HAL de memoria](docs/hal-memory.md) |
 | 7 - Processos | Runtime generico, contexto de execucao opaco, pilhas e transicoes de usuario pela HAL; Round Robin e limpeza preservados. | [HAL de contexto](docs/hal-context.md) |
+| 8 - Syscalls/ELF | Despacho por argumentos/resultados genericos, ABI x86 isolada, parser ELF separado da validacao e stack de arquitetura; VFS preservado. | [API, ABI e executaveis](docs/syscall-elf-boundary.md) |
 
-A etapa seguinte sera syscalls e executaveis. A reorganizacao atual
+A etapa seguinte sera bootloader e plataformas. A reorganizacao atual
 continua executando em x86-64/PC com uma CPU; portes e SMP nao foram implementados.
 
 No WSL, as verificacoes das interfaces novas estao disponiveis por:
@@ -37,6 +38,9 @@ make check-hal-interrupts-unit
 make check-hal-time-unit
 make check-hal-memory-unit
 make check-hal-context-unit
+make check-syscall-dispatch-unit
+make check-syscalls
+make check-elf
 make check-processes
 make check-scheduler
 make check-interrupts
@@ -44,11 +48,12 @@ make check-nmi
 make check-time
 ```
 
-A etapa 7 passou por 35 alvos do host e 12 suites QEMU, incluindo preempcao
-com 5 GiB em BIOS/UEFI, registradores, Ring 3 e limpeza de recursos. A configuracao
+A etapa 8 passou por 36 alvos do host e 12 suites QEMU, incluindo syscalls e
+ELF com 128, 512 e 5120 MiB em BIOS/UEFI, VFS e recuperacao de arquivos. A configuracao
 atual de `make check-release` inclui 26 suites, preservando as 23 anteriores
 e acrescentando NMI, tempo e memoria HAL. As suites de processos/escalonador
-validam o contexto da HAL, que tambem tem teste unitario. A regressao completa
+validam o contexto da HAL; syscalls/ELF exigem os novos marcadores de ABI e
+executavel. Os testes unitarios tambem cobrem o despacho generico. A regressao completa
 da v0.5 ainda nao foi executada.
 
 ## Recursos das versoes anteriores

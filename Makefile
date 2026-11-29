@@ -68,6 +68,7 @@ KERNEL_OBJECTS += build/kernel/syscall_fs.o
 KERNEL_OBJECTS += build/kernel/fs_syscall_test.o
 KERNEL_OBJECTS += build/kernel/fs_disk_test.o
 KERNEL_OBJECTS += build/kernel/elf64.o
+KERNEL_OBJECTS += build/kernel/syscall_services.o build/kernel/executable.o
 KERNEL_OBJECTS += build/kernel/elf_file.o
 KERNEL_OBJECTS += build/kernel/programs.o
 KERNEL_OBJECTS += build/kernel/monitor.o
@@ -127,9 +128,9 @@ build/include/syscall_abi.inc: kernel/include/syscall_abi.h scripts/gen-syscall-
 	mkdir -p $(@D)
 	python3 scripts/gen-syscall-abi.py $< $@
 
-USER_CFLAGS := -std=c11 -ffreestanding -fno-stack-protector -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -m64 -mno-red-zone -mgeneral-regs-only -Os -Wall -Wextra -Werror -Iuser/include -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include
+USER_CFLAGS := -std=c11 -ffreestanding -fno-stack-protector -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -m64 -mno-red-zone -mgeneral-regs-only -Os -Wall -Wextra -Werror -Iuser/include -Iuser/arch/x86_64/include -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include
 
-build/user/%.o: user/%.c user/include/syscall.h kernel/include/syscall_abi.h Makefile
+build/user/%.o: user/%.c user/include/syscall.h user/include/syscall_transport.h user/arch/x86_64/include/arch/syscall_transport.h kernel/include/syscall_abi.h Makefile
 	mkdir -p $(@D)
 	$(CC) $(USER_CFLAGS) -c $< -o $@
 
@@ -331,7 +332,7 @@ check-syscalls: iso check-address-space-unit
 .PHONY: check-elf-unit
 check-elf-unit:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include tests/elf64_test.c kernel/elf64.c arch/x86_64/mm/address_space_core.c kernel/hal_memory.c tests/host/memory_interrupts.c -Iarch/x86_64/include -o build/tests/elf64
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include tests/elf64_test.c kernel/elf64.c arch/x86_64/executable.c arch/x86_64/mm/address_space_core.c kernel/hal_memory.c tests/host/memory_interrupts.c -Iarch/x86_64/include -o build/tests/elf64
 	build/tests/elf64
 
 .PHONY: check-elf
@@ -556,6 +557,14 @@ build/kernel/syscall_dispatch.o: arch/x86_64/syscall_dispatch.c toolchain.mk Mak
 	mkdir -p $(@D)
 	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
+build/kernel/syscall_services.o: kernel/syscall_dispatch.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel/executable.o: arch/x86_64/executable.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
 build/kernel/boot_requests.o: boot/limine/requests.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
 	mkdir -p $(@D)
 	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
@@ -678,3 +687,11 @@ check-hal-context-unit:
 	build/tests/context
 
 check-release: check-hal-context-unit
+
+.PHONY: check-syscall-dispatch-unit
+check-syscall-dispatch-unit:
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -g -O2 -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iarch/x86_64/include tests/syscall_dispatch_test.c kernel/syscall_dispatch.c arch/x86_64/syscall_dispatch.c -o build/tests/syscall-dispatch
+	build/tests/syscall-dispatch
+
+check-release: check-syscall-dispatch-unit

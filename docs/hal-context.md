@@ -55,8 +55,8 @@ inativo, com acesso exclusivo do chamador. Em falha, desfaz somente os mapas que
 criou e devolve seus frames ao PMM do kernel; mapas preexistentes permanecem.
 O ponteiro de saida so muda no sucesso. `hal_context_user_stack_pointer` escolhe
 o SP inicial da imagem plana segundo o ABI da arquitetura (topo menos oito no
-x86-64). O layout argc/argv/auxv dos ELF existentes permanece no loader; sua
-separacao da validacao de arquitetura pertence a etapa 8.
+x86-64). Na etapa 8, o layout argc/argv/auxv dos ELF foi separado no backend de
+executaveis, conforme [API, ABI e executaveis](syscall-elf-boundary.md).
 
 Seletores Ring 0/Ring 3, INT80, frame nativo, validacao de retorno, TSS e IRETQ
 ficam privados. Antes de atender uma syscall, o backend confirma origem de

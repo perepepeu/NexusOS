@@ -10,12 +10,12 @@ int64_t sys_write(struct address_space *space, uint64_t fd, uint64_t buffer, uin
     if (fd != 1 && fd != 2) return -USER_EBADF;
     if (bytes > USER_IO_MAX) return -USER_EINVAL;
     if (!bytes) return 0;
-    if (!address_user_check(space, buffer, bytes, false)) return -USER_EFAULT;
+    if (!hal_memory_user_check(space, buffer, bytes, false)) return -USER_EFAULT;
     char bounce[256];
     for (uint64_t done = 0; done < bytes;) {
         size_t count = bytes - done;
         if (count > sizeof bounce) count = sizeof bounce;
-        if (!address_user_copy(space, buffer + done, bounce, count, false)) return done ? (int64_t)done : -USER_EFAULT;
+        if (!hal_memory_user_copy(space, buffer + done, bounce, count, false)) return done ? (int64_t)done : -USER_EFAULT;
         uint64_t flags = irq_save();
         console_write_n(bounce, count); serial_write_n(bounce, count);
         irq_restore(flags); done += count;
@@ -27,7 +27,7 @@ int64_t sys_read(struct address_space *space, uint64_t fd, uint64_t buffer, uint
     if (fd != 0) return -USER_EBADF;
     if (bytes > USER_IO_MAX) return -USER_EINVAL;
     if (!bytes) return 0;
-    if (!address_user_check(space, buffer, bytes, true)) return -USER_EFAULT;
+    if (!hal_memory_user_check(space, buffer, bytes, true)) return -USER_EFAULT;
     if (!keyboard_ready()) return -USER_ENODEV;
     char bounce[256]; size_t used = 1;
     /* Dorme ate haver um caractere; nao aguarda preencher todo o pedido. */
@@ -35,7 +35,7 @@ int64_t sys_read(struct address_space *space, uint64_t fd, uint64_t buffer, uint
     while (used < bytes && used < sizeof bounce && keyboard_read_byte((uint8_t *)bounce+used)) ++used;
     /* No modelo atual ha uma thread por PID e nenhuma syscall altera mapas;
      * o espaco continua vivo durante o bloqueio. Revalidar antes do copyout. */
-    if (!address_user_copy(space, buffer, bounce, used, true)) return -USER_EFAULT;
+    if (!hal_memory_user_copy(space, buffer, bounce, used, true)) return -USER_EFAULT;
     return (int64_t)used;
 }
 int64_t sys_sleep(uint64_t milliseconds) {

@@ -15,7 +15,7 @@ static int64_t error(enum vfs_error e) {
  * No VFS call (not even O_TRUNC) until the complete path has been validated. */
 static int64_t path_copy(struct address_space *space,uint64_t user,char out[VFS_PATH_MAX]) {
     for(size_t i=0;i<VFS_PATH_MAX;++i) {
-        if(!address_user_copy(space,user+i,out+i,1,false)) return -USER_EFAULT;
+        if(!hal_memory_user_copy(space,user+i,out+i,1,false)) return -USER_EFAULT;
         if(!out[i]) return i ? 0:-USER_ENOENT;
     }
     return -USER_ENAMETOOLONG;
@@ -26,13 +26,13 @@ int64_t syscall_file_io(struct address_space *space,uint64_t fd,uint64_t user,ui
     struct vfs_io probe=write ? vfs_write((int)fd,0,0):vfs_read((int)fd,0,0);
     int64_t result=error(probe.error);
     if(!result && bytes>USER_IO_MAX) result=-USER_EINVAL;
-    if(!result && bytes && !address_user_check(space,user,(size_t)bytes,!write)) result=-USER_EFAULT;
+    if(!result && bytes && !hal_memory_user_check(space,user,(size_t)bytes,!write)) result=-USER_EFAULT;
     if(!result && bytes) {
         unsigned char bounce[USER_IO_MAX];
-        if(write && !address_user_copy(space,user,bounce,(size_t)bytes,false)) result=-USER_EFAULT;
+        if(write && !hal_memory_user_copy(space,user,bounce,(size_t)bytes,false)) result=-USER_EFAULT;
         else {
             struct vfs_io r=write ? vfs_write((int)fd,bounce,(size_t)bytes):vfs_read((int)fd,bounce,(size_t)bytes);
-            if(!write && r.count && !address_user_copy(space,user,bounce,r.count,true)) result=-USER_EFAULT;
+            if(!write && r.count && !hal_memory_user_copy(space,user,bounce,r.count,true)) result=-USER_EFAULT;
             else result=r.count ? (int64_t)r.count:error(r.error);
         }
     }
@@ -54,13 +54,13 @@ int64_t sys_seek(uint64_t fd,int64_t offset,uint64_t whence) {
 }
 int64_t sys_stat(struct address_space *space,uint64_t user,uint64_t out) {
     process_preempt_disable(); int64_t result=0;
-    if(!address_user_check(space,out,sizeof(struct user_stat),true)) result=-USER_EFAULT;
+    if(!hal_memory_user_check(space,out,sizeof(struct user_stat),true)) result=-USER_EFAULT;
     char path[VFS_PATH_MAX]; if(!result) result=path_copy(space,user,path);
     if(!result) {
         struct vfs_stat st; enum vfs_error e=vfs_stat_path(path,&st); result=error(e);
         if(!e) {
             struct user_stat copy={.size=st.size,.type=st.type==VFS_DIRECTORY ? USER_DT_DIR:USER_DT_FILE};
-            if(!address_user_copy(space,out,&copy,sizeof copy,true)) result=-USER_EFAULT;
+            if(!hal_memory_user_copy(space,out,&copy,sizeof copy,true)) result=-USER_EFAULT;
         }
     }
     process_preempt_enable(); return result;
@@ -83,13 +83,13 @@ int64_t sys_sync(struct address_space *space,uint64_t path) { return path ? path
 int64_t sys_getcwd(struct address_space *space,uint64_t out,uint64_t bytes) {
     if(!bytes || bytes>USER_IO_MAX) return -USER_EINVAL;
     process_preempt_disable(); int64_t result=0;
-    if(!address_user_check(space,out,(size_t)bytes,true)) result=-USER_EFAULT;
+    if(!hal_memory_user_check(space,out,(size_t)bytes,true)) result=-USER_EFAULT;
     if(!result) {
         char path[VFS_PATH_MAX]; size_t capacity=bytes<sizeof path ? (size_t)bytes:sizeof path;
         enum vfs_error e=vfs_getcwd(path,capacity); result=error(e);
         if(!e) {
             size_t count=strlen(path)+1;
-            result=address_user_copy(space,out,path,count,true) ? (int64_t)count:-USER_EFAULT;
+            result=hal_memory_user_copy(space,out,path,count,true) ? (int64_t)count:-USER_EFAULT;
         }
     }
     process_preempt_enable(); return result;
@@ -97,7 +97,7 @@ int64_t sys_getcwd(struct address_space *space,uint64_t out,uint64_t bytes) {
 int64_t sys_readdir(struct address_space *space,uint64_t fd,uint64_t out) {
     if(fd<VFS_FIRST_FD || fd>=VFS_FDS) return -USER_EBADF;
     process_preempt_disable(); int64_t result=0;
-    if(!address_user_check(space,out,sizeof(struct user_dirent),true)) result=-USER_EFAULT;
+    if(!hal_memory_user_check(space,out,sizeof(struct user_dirent),true)) result=-USER_EFAULT;
     if(!result) {
         struct vfs_dirent entry; bool end; enum vfs_error e=vfs_readdir((int)fd,&entry,&end); result=error(e);
         if(!e && !end) {
@@ -106,7 +106,7 @@ int64_t sys_readdir(struct address_space *space,uint64_t fd,uint64_t out) {
             if(length==sizeof entry.name || (entry.type!=VFS_DIRECTORY && entry.type!=VFS_FILE)) result=-USER_EIO;
             else {
                 memcpy(copy.name,entry.name,length+1);
-                result=address_user_copy(space,out,&copy,sizeof copy,true) ? 1:-USER_EFAULT;
+                result=hal_memory_user_copy(space,out,&copy,sizeof copy,true) ? 1:-USER_EFAULT;
             }
         }
     }

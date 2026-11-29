@@ -606,7 +606,8 @@ def boot(mode, scenario, image, firmware, ram_mib=256):
         if len(ids) != 1: raise RuntimeError(f"spawnuser invalido; consulte {log}")
         required += [b"Processo coletado: " + ids[0] + b" status=42"]
     if scenario == "syscalls":
-        required += [b"Syscalls: programa C CPL3, write, exit/getpid/yield, sleep bloqueante, GPRs/flags e buffers OK.",
+        required += [b"HAL ABI: despacho generico, INT80 e copias de usuario OK.",
+                     b"Syscalls: programa C CPL3, write, exit/getpid/yield, sleep bloqueante, GPRs/flags e buffers OK.",
                      b"SYS-RO-TEXT", b"SYS-STDERR", b"SYS-BIN:\x00Z", b"X-PAGE", b"SYS-WRITE-SLEEP-ABI-OK",
                      b"Programa de syscalls: status=0", b"Alocacoes ativas: 0"] + memory_baseline
         if b"FORBIDDEN-PARTIAL" in text or b"[FATAL]" in text:
@@ -620,7 +621,8 @@ def boot(mode, scenario, image, firmware, ram_mib=256):
         if read_phase != 2 or b"[FATAL]" in text:
             raise RuntimeError(f"Entrada de sys_read incompleta; consulte {log}")
     if scenario == "elf":
-        required += [b"Modulo pronto: alpha ELF64", b"Modulo pronto: beta ELF64", b"Programas ELF64 (modulos Limine)",
+        required += [b"HAL executavel: arquitetura validada, argv/auxv e entrada preservados OK.",
+                     b"Modulo pronto: alpha ELF64", b"Modulo pronto: beta ELF64", b"Programas ELF64 (modulos Limine)",
                      b"ELF alpha: inicio CPL3, data/BSS OK", b"ELF beta: inicio CPL3, data/BSS OK",
                      b"ELF alpha: fim isolado", b"ELF beta: fim isolado", b"ELF demo: alpha=0 beta=0",
                      b"Uso: run NOME (um programa).", b"Programa nao encontrado. Digite programs.",

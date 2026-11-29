@@ -147,6 +147,10 @@ void elf_process_selftest(void) {
     struct elf64_header *h = (void *)copy, saved = *h;
     struct elf64_phdr *ph = (void *)(copy + h->phoff), saved_ph = *ph;
     h->ident[0] = 0; elf_reject(copy, a->bytes, ELF64_HEADER); *h = saved;
+    h->machine = 3; elf_reject(copy, a->bytes, ELF64_UNSUPPORTED); *h = saved;
+    h->machine = 183; elf_reject(copy, a->bytes, ELF64_UNSUPPORTED); *h = saved;
+    h->machine = 243; elf_reject(copy, a->bytes, ELF64_UNSUPPORTED); *h = saved;
+    h->flags = 1; elf_reject(copy, a->bytes, ELF64_UNSUPPORTED); *h = saved;
     h->phoff = UINT64_MAX; elf_reject(copy, a->bytes, ELF64_TRUNCATED); *h = saved;
     ph->flags = 7; elf_reject(copy, a->bytes, ELF64_PERMISSIONS); *ph = saved_ph;
     ph->vaddr = 0xffffffff80000000ull; elf_reject(copy, a->bytes, ELF64_SEGMENT); *ph = saved_ph;
@@ -221,6 +225,7 @@ void elf_process_selftest(void) {
     }
     kfree(fixture); elf_memory_same(&before, &vb);
     log_info("test", "ELF: 9 protecoes na CPU, kernel ativo e memoria restaurada OK.");
+    log_info("test", "HAL executavel: arquitetura validada, argv/auxv e entrada preservados OK.");
 }
 
 void process_diagnostic_selftest(void) {
@@ -324,6 +329,7 @@ static void syscall_run_test(bool reader) {
         vb.mapped_pages == va.mapped_pages && vb.table_pages == va.table_pages);
     if (reader) log_info("test", "Sys_read: buffers RW, teclas PS/2, leituras curtas, bloqueio/despertar e limpeza OK.");
     else log_info("test", "Syscalls: programa C CPL3, write, exit/getpid/yield, sleep bloqueante, GPRs/flags e buffers OK.");
+    log_info("test", "HAL ABI: despacho generico, INT80 e copias de usuario OK.");
 }
 void syscall_selftest(void) { syscall_run_test(false); }
 void syscall_read_selftest(void) { syscall_run_test(true); }

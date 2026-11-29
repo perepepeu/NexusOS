@@ -29,6 +29,10 @@ for folder in ("kernel", "hal", "drivers", "platform", "boot"):
             # Empty inline asm is a compiler barrier, not a CPU instruction.
             if re.search(r'\b(?:__asm__|__asm|asm)\b\s*(?:volatile\s*)?\(\s*"[^"\s]', line):
                 errors.append(f"{relative}:{number}: CPU instructions must live under arch/")
+for path in (root / "user/include").rglob("*.h"):
+    for number, line in enumerate(path.read_text().splitlines(), 1):
+        if re.search(r'\b(?:__asm__|__asm|asm)\b\s*(?:volatile\s*)?\(\s*"[^"\s]', line):
+            errors.append(f"{path.relative_to(root)}:{number}: userspace CPU instructions must live under user/arch/")
 if errors:
     raise SystemExit("\n".join(errors))
 print("OK: generic sources have no private x86 includes or inline CPU instructions.")

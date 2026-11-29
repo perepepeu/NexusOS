@@ -1,5 +1,6 @@
 #include <elf64.h>
 #include <hal/memory_backend.h>
+#include <hal/executable.h>
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -59,6 +60,8 @@ int main(void) {
     BAD(h.ident[6] = 0, ELF64_UNSUPPORTED); BAD(h.ident[7] = 3, ELF64_UNSUPPORTED);
     BAD(h.ident[8] = 1, ELF64_UNSUPPORTED); BAD(h.type = 3, ELF64_UNSUPPORTED);
     BAD(h.machine = 3, ELF64_UNSUPPORTED); BAD(h.version = 0, ELF64_UNSUPPORTED);
+    BAD(h.machine = 183, ELF64_UNSUPPORTED); BAD(h.machine = 243, ELF64_UNSUPPORTED);
+    BAD(h.machine = 0x3e00, ELF64_UNSUPPORTED);
     BAD(h.flags = 1, ELF64_UNSUPPORTED); BAD(h.ehsize = 63, ELF64_HEADER);
     BAD(h.phentsize = 55, ELF64_HEADER); BAD(h.phnum = 0, ELF64_HEADER);
     BAD(h.phnum = 33, ELF64_LIMIT); BAD(h.phoff = UINT64_MAX, ELF64_TRUNCATED);
@@ -88,6 +91,8 @@ int main(void) {
     BAD(p[1].type = 0x6474e551; p[1].flags = 1, ELF64_PERMISSIONS);
     reset(); struct elf64_plan plan;
     assert(elf64_validate(image, sizeof image, &plan) == ELF64_OK && plan.entry == h.entry && plan.count == 2 && plan.pages == 3);
+    assert(plan.segments[0].permissions == (HAL_MEMORY_READ | HAL_MEMORY_EXECUTE));
+    assert(plan.segments[1].permissions == (HAL_MEMORY_READ | HAL_MEMORY_WRITE));
     assert(elf64_validate(image, ELF64_MAX_FILE + 1, &plan) == ELF64_LIMIT);
     assert(elf64_validate(0, 0, &plan) == ELF64_ARGUMENT && elf64_validate(image, sizeof image, 0) == ELF64_ARGUMENT);
     const size_t cuts[] = {0,1,63,64,119,175,4095,4096,4112,8191,8192,8199,8200,sizeof image};
@@ -113,6 +118,14 @@ int main(void) {
     assert(hal_memory_space_copy(&a, stack, words, sizeof words, false));
     assert(words[0] == 1 && !words[2] && !words[3] && words[4] == 6 && words[5] == 4096 && words[6] == 9 && words[7] == entry && !words[8] && !words[9]);
     assert(hal_memory_space_copy(&a, words[1], name, sizeof name, false) && !strcmp(name, "alpha"));
+    uint64_t unchanged = 123;
+    assert(!hal_executable_stack_initialize(&a,entry,USER_STACK_BASE,0,"alpha",6,&unchanged));
+    assert(!hal_executable_stack_initialize(&a,entry,USER_STACK_BASE,4*HAL_PAGE_SIZE,"alpha",5,&unchanged));
+    assert(!hal_executable_stack_initialize(&a,USER_ADDRESS_END,USER_STACK_BASE,4*HAL_PAGE_SIZE,"alpha",6,&unchanged));
+    assert(hal_memory_space_protect(&a,USER_STACK_BASE,HAL_MEMORY_READ|HAL_MEMORY_USER));
+    assert(!hal_executable_stack_initialize(&a,entry,USER_STACK_BASE,4*HAL_PAGE_SIZE,"alpha",6,&unchanged));
+    assert(unchanged == 123);
+    assert(hal_memory_space_protect(&a,USER_STACK_BASE,HAL_MEMORY_READ|HAL_MEMORY_WRITE|HAL_MEMORY_USER));
     assert(hal_memory_space_query(&a, stack, &mapping) && mapping.permissions == (HAL_MEMORY_READ | HAL_MEMORY_USER | HAL_MEMORY_WRITE));
     assert(!hal_memory_space_query(&a, USER_STACK_BASE - 1, &mapping) && !hal_memory_space_query(&a, USER_STACK_TOP, &mapping));
     assert(!hal_memory_user_check(&a, entry, 1, true));
@@ -132,6 +145,14 @@ int main(void) {
         assert(count() == 2);
     }
     assert(success); budget = -1;
+    char longest[ELF64_ARG0_MAX+2]; memset(longest,'z',sizeof longest); longest[ELF64_ARG0_MAX]=0;
+    assert(elf64_build(&a,&context,image,sizeof image,longest,&entry,&stack)==ELF64_OK);
+    char returned_name[ELF64_ARG0_MAX+1];
+    assert(hal_memory_space_copy(&a,stack,words,sizeof words,false));
+    assert(hal_memory_space_copy(&a,words[1],returned_name,sizeof returned_name,false) && !strcmp(longest,returned_name));
+    assert(!(stack&15) && hal_memory_space_destroy_with(&a,4096));
+    longest[ELF64_ARG0_MAX]='z'; longest[ELF64_ARG0_MAX+1]=0;
+    assert(elf64_build(&a,&context,image,sizeof image,longest,&entry,&stack)==ELF64_ARGUMENT && count()==2);
     reset(); h.phnum = 3; seal();
     assert(elf64_build(&a, &context, image, sizeof image, "ro", &entry, &stack) == ELF64_OK);
     assert(hal_memory_space_query(&a, 0x602800, &mapping) && mapping.permissions == (HAL_MEMORY_READ | HAL_MEMORY_USER));

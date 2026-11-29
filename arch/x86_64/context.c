@@ -1,5 +1,6 @@
 #include <arch/context.h>
 #include <arch/interrupts.h>
+#include <arch/syscall.h>
 #include <process_runtime.h>
 #include <hal/interrupts.h>
 #include <interrupts.h>
@@ -34,8 +35,9 @@ bool x86_process_user_syscall(struct interrupt_frame *frame) {
     x86_process_user_return(frame);
     /* INT80 is an interrupt gate. Enable only after validating this task's
      * frame; blocking syscalls retain their own stack across nested IRQs. */
+    struct syscall_request request; x86_syscall_decode(frame, &request);
     hal_interrupt_enable();
-    frame->rax = (uint64_t)syscall_dispatch(current.space, frame);
+    x86_syscall_encode(frame, syscall_dispatch(current.space, &request));
     hal_interrupt_disable(); return true;
 }
 void x86_process_user_return(struct interrupt_frame *frame) {

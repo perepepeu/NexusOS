@@ -1,5 +1,8 @@
 # Executaveis ELF64
 
+Na v0.5, parser, compatibilidade de arquitetura e stack inicial tem fronteiras
+proprias: [API, ABI e executaveis](syscall-elf-boundary.md). O formato abaixo foi preservado.
+
 O loader aceita ELF64 little-endian, System V ABI 0, AMD64, ET_EXEC estatico.
 ET_DYN/PIE, PT_INTERP, PT_DYNAMIC, PT_TLS, relocacoes dinamicas e contagens
 estendidas nao sao suportados. Sections nao dirigem o carregamento; quando
