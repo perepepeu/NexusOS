@@ -1,4 +1,5 @@
 #include <elf64.h>
+#include <hal/memory_backend.h>
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -9,7 +10,7 @@ static struct elf64_phdr p[3];
 static uint64_t frames[180][512];
 static bool used[180];
 static int budget = -1;
-static const uint64_t mask = 0x000ffffffffff000ull;
+static struct hal_memory_context context;
 static unsigned int index_of(uint64_t pa) {
     if (pa >= 0x100000000ull) pa -= 0x100000000ull;
     return (pa & 4095) || pa / 4096 >= 180 ? 180 : (unsigned int)(pa / 4096);
@@ -26,9 +27,10 @@ static void release(void *ctx, uint64_t pa) {
     (void)ctx; unsigned int i = index_of(pa); assert(i >= 3 && i < 180 && used[i]); used[i] = false;
 }
 static uint64_t *table(void *ctx, uint64_t pa) { (void)ctx; unsigned int i = index_of(pa); return i < 180 && used[i] ? frames[i] : 0; }
+static void *access_frame(void *ctx, uint64_t address) { return table(ctx, address); }
 static void invalidate(void *ctx, uint64_t va) { (void)ctx; (void)va; }
 static void flush(void *ctx) { (void)ctx; }
-static struct vmm_ops ops = {.allocate = allocate, .release = release, .table = table, .invalidate = invalidate, .flush = flush};
+static struct hal_memory_ops ops = {.allocate = allocate, .release = release, .access = access_frame, .invalidate = invalidate, .flush = flush};
 static unsigned int count(void) { unsigned int n = 0; for (unsigned int i = 0; i < 180; ++i) n += used[i]; return n; }
 static void seal(void) { memcpy(image, &h, sizeof h); memcpy(image + sizeof h, p, h.phnum <= 3 ? h.phnum * sizeof *p : sizeof p); }
 static void reset(void) {
@@ -45,11 +47,12 @@ static void bad(enum elf64_result expected) {
     seal(); struct elf64_plan plan;
     assert(elf64_validate(image, sizeof image, &plan) == expected && !plan.count);
     struct address_space space = {0}; uint64_t entry = 1, stack = 1;
-    assert(elf64_build(&space, &ops, 0, 4096, mask, image, sizeof image, "test", &entry, &stack) == expected);
-    assert(!space.ready && !entry && !stack && count() == 2);
+    assert(elf64_build(&space, &context, image, sizeof image, "test", &entry, &stack) == expected);
+    assert(!hal_memory_space_ready(&space) && !entry && !stack && count() == 2);
 }
 #define BAD(change, expected) do { reset(); change; bad(expected); } while (0)
 int main(void) {
+    context = (struct hal_memory_context){ops, 0, 4096, 52};
     used[1] = used[2] = true; frames[1][511] = 0x2003; frames[2][0] = 0x83;
     BAD(h.ident[0] = 0, ELF64_HEADER);
     BAD(h.ident[4] = 1, ELF64_UNSUPPORTED); BAD(h.ident[5] = 2, ELF64_UNSUPPORTED);
@@ -95,49 +98,50 @@ int main(void) {
     }
     unsigned char unaligned[sizeof image + 1]; memcpy(unaligned + 1, image, sizeof image);
     assert(elf64_validate(unaligned + 1, sizeof image, &plan) == ELF64_OK);
+    struct hal_memory_space_stats stats;
     struct address_space a = {0}, b = {0}; uint64_t entry, stack;
-    assert(elf64_build(&a, &ops, 0, 4096, mask, image, sizeof image, "alpha", &entry, &stack) == ELF64_OK);
-    assert(entry == 0x401003 && !(stack & 15) && a.pages == 7);
-    struct vmm_mapping mapping, other;
-    assert(address_core_translate(&a, entry, &mapping) && mapping.flags == (VMM_USER | VMM_EXEC));
-    assert(address_core_translate(&a, 0x600000, &mapping) && mapping.flags == (VMM_USER | VMM_WRITE) && mapping.physical >= 0x100000000ull);
-    uint64_t data; assert(address_core_copy(&a, 0x600000, &data, sizeof data, false) && data == 0xabcdef0123456789ull);
+    assert(elf64_build(&a, &context, image, sizeof image, "alpha", &entry, &stack) == ELF64_OK);
+    assert(entry == 0x401003 && !(stack & 15) && (hal_memory_space_stats(&a, &stats), stats.pages == 7));
+    struct hal_memory_mapping mapping, other;
+    assert(hal_memory_space_query(&a, entry, &mapping) && mapping.permissions == (HAL_MEMORY_READ | HAL_MEMORY_USER | HAL_MEMORY_EXECUTE));
+    assert(hal_memory_space_query(&a, 0x600000, &mapping) && mapping.permissions == (HAL_MEMORY_READ | HAL_MEMORY_USER | HAL_MEMORY_WRITE) && mapping.physical >= 0x100000000ull);
+    uint64_t data; assert(hal_memory_space_copy(&a, 0x600000, &data, sizeof data, false) && data == 0xabcdef0123456789ull);
     unsigned char zero[8192 - 8]; memset(zero, 0xff, sizeof zero);
-    assert(address_core_copy(&a, 0x600008, zero, sizeof zero, false));
+    assert(hal_memory_space_copy(&a, 0x600008, zero, sizeof zero, false));
     for (size_t i = 0; i < sizeof zero; ++i) assert(!zero[i]);
     uint64_t words[10]; char name[6];
-    assert(address_core_copy(&a, stack, words, sizeof words, false));
+    assert(hal_memory_space_copy(&a, stack, words, sizeof words, false));
     assert(words[0] == 1 && !words[2] && !words[3] && words[4] == 6 && words[5] == 4096 && words[6] == 9 && words[7] == entry && !words[8] && !words[9]);
-    assert(address_core_copy(&a, words[1], name, sizeof name, false) && !strcmp(name, "alpha"));
-    assert(address_core_translate(&a, stack, &mapping) && mapping.flags == (VMM_USER | VMM_WRITE));
-    assert(!address_core_translate(&a, USER_STACK_BASE - 1, &mapping) && !address_core_translate(&a, USER_STACK_TOP, &mapping));
-    assert(!address_core_user_check(&a, entry, 1, true));
-    assert(elf64_build(&b, &ops, 0, 4096, mask, image, sizeof image, "beta", &entry, &stack) == ELF64_OK);
-    assert(a.root != b.root && address_core_translate(&a, 0x600000, &mapping) && address_core_translate(&b, 0x600000, &other) && mapping.physical != other.physical);
-    data = 17; assert(address_core_user_copy(&a, 0x600000, &data, sizeof data, true));
-    assert(address_core_user_copy(&b, 0x600000, &data, sizeof data, false) && data == 0xabcdef0123456789ull);
+    assert(hal_memory_space_copy(&a, words[1], name, sizeof name, false) && !strcmp(name, "alpha"));
+    assert(hal_memory_space_query(&a, stack, &mapping) && mapping.permissions == (HAL_MEMORY_READ | HAL_MEMORY_USER | HAL_MEMORY_WRITE));
+    assert(!hal_memory_space_query(&a, USER_STACK_BASE - 1, &mapping) && !hal_memory_space_query(&a, USER_STACK_TOP, &mapping));
+    assert(!hal_memory_user_check(&a, entry, 1, true));
+    assert(elf64_build(&b, &context, image, sizeof image, "beta", &entry, &stack) == ELF64_OK);
+    assert(hal_memory_space_id(&a) != hal_memory_space_id(&b) && hal_memory_space_query(&a, 0x600000, &mapping) && hal_memory_space_query(&b, 0x600000, &other) && mapping.physical != other.physical);
+    data = 17; assert(hal_memory_user_copy(&a, 0x600000, &data, sizeof data, true));
+    assert(hal_memory_user_copy(&b, 0x600000, &data, sizeof data, false) && data == 0xabcdef0123456789ull);
     unsigned int allocated = count();
-    assert(elf64_build(&a, &ops, 0, 4096, mask, image, sizeof image, "again", &entry, &stack) == ELF64_ARGUMENT && count() == allocated);
-    assert(address_core_destroy(&a, 4096) && address_core_destroy(&b, 4096) && count() == 2);
+    assert(elf64_build(&a, &context, image, sizeof image, "again", &entry, &stack) == ELF64_ARGUMENT && count() == allocated);
+    assert(hal_memory_space_destroy_with(&a, 4096) && hal_memory_space_destroy_with(&b, 4096) && count() == 2);
     /* Toda posicao de falha de alocacao antes do primeiro sucesso. */
     bool success = false;
     for (int i = 0; i < 40 && !success; ++i) {
-        budget = i; enum elf64_result result = elf64_build(&a, &ops, 0, 4096, mask, image, sizeof image, "oom", &entry, &stack);
-        if (result == ELF64_OK) { success = true; assert(address_core_destroy(&a, 4096)); }
-        else assert(result == ELF64_MEMORY && !a.ready && !entry && !stack);
+        budget = i; enum elf64_result result = elf64_build(&a, &context, image, sizeof image, "oom", &entry, &stack);
+        if (result == ELF64_OK) { success = true; assert(hal_memory_space_destroy_with(&a, 4096)); }
+        else assert(result == ELF64_MEMORY && !hal_memory_space_ready(&a) && !entry && !stack);
         assert(count() == 2);
     }
     assert(success); budget = -1;
     reset(); h.phnum = 3; seal();
-    assert(elf64_build(&a, &ops, 0, 4096, mask, image, sizeof image, "ro", &entry, &stack) == ELF64_OK);
-    assert(address_core_translate(&a, 0x602800, &mapping) && mapping.flags == VMM_USER);
-    assert(address_core_destroy(&a, 4096));
+    assert(elf64_build(&a, &context, image, sizeof image, "ro", &entry, &stack) == ELF64_OK);
+    assert(hal_memory_space_query(&a, 0x602800, &mapping) && mapping.permissions == (HAL_MEMORY_READ | HAL_MEMORY_USER));
+    assert(hal_memory_space_destroy_with(&a, 4096));
     reset(); p[0].vaddr += 3; p[0].offset += 3; p[0].align = 1; seal();
-    assert(elf64_build(&a, &ops, 0, 4096, mask, image, sizeof image, "unaligned", &entry, &stack) == ELF64_OK);
-    unsigned char prefix[3] = {1,1,1}; assert(address_core_copy(&a, 0x401000, prefix, sizeof prefix, false));
-    assert(!prefix[0] && !prefix[1] && !prefix[2] && address_core_destroy(&a, 4096));
+    assert(elf64_build(&a, &context, image, sizeof image, "unaligned", &entry, &stack) == ELF64_OK);
+    unsigned char prefix[3] = {1,1,1}; assert(hal_memory_space_copy(&a, 0x401000, prefix, sizeof prefix, false));
+    assert(!prefix[0] && !prefix[1] && !prefix[2] && hal_memory_space_destroy_with(&a, 4096));
     reset(); h.phnum = 1; p[0].vaddr = h.entry = USER_ADDRESS_END - 4096; seal();
-    assert(elf64_build(&a, &ops, 0, 4096, mask, image, sizeof image, "high", &entry, &stack) == ELF64_OK && address_core_destroy(&a, 4096));
+    assert(elf64_build(&a, &context, image, sizeof image, "high", &entry, &stack) == ELF64_OK && hal_memory_space_destroy_with(&a, 4096));
     reset(); uint32_t rng = 0xaca01234;
     for (unsigned int i = 0; i < 10000; ++i) {
         memcpy(unaligned, image, sizeof image);

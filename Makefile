@@ -81,6 +81,7 @@ KERNEL_OBJECTS += build/kernel/fat32_write.o
 KERNEL_OBJECTS += build/kernel/fat32_runtime.o
 KERNEL_OBJECTS += build/kernel/fat32_clock.o
 KERNEL_OBJECTS += build/kernel/fat32_write_selftest.o
+KERNEL_OBJECTS += build/kernel/hal_memory.o build/kernel/hal_memory_selftest.o
 KERNEL_OBJECTS += build/kernel/time_core.o build/kernel/hal_timer.o build/kernel/timer.o build/kernel/calendar.o build/kernel/hal_time_selftest.o build/kernel/pit.o build/kernel/cmos.o
 KERNEL_OBJECTS += build/kernel/hal_interrupts.o build/kernel/interrupt_state.o build/kernel/descriptors.o build/kernel/apic.o build/kernel/fault.o build/kernel/pic.o
 KERNEL_OBJECTS += build/kernel/hal_cpu.o build/kernel/hal_cpu_info.o build/kernel/hal_cpu_selftest.o
@@ -265,7 +266,7 @@ check-pmm: iso check-pmm-unit
 .PHONY: check-vmm check-vmm-unit
 check-vmm-unit:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include tests/vmm_test.c arch/x86_64/mm/vmm_core.c -o build/tests/vmm
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include -Iarch/x86_64/include tests/vmm_test.c arch/x86_64/mm/vmm_core.c -o build/tests/vmm
 	build/tests/vmm
 
 check-vmm: iso check-vmm-unit
@@ -315,7 +316,7 @@ check-scheduler: iso check-scheduler-unit check-processes-unit check-resources-u
 .PHONY: check-address-space-unit
 check-address-space-unit:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include tests/address_space_test.c arch/x86_64/mm/address_space_core.c -o build/tests/address-space
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include -Iarch/x86_64/include tests/address_space_test.c arch/x86_64/mm/address_space_core.c kernel/hal_memory.c tests/host/memory_interrupts.c -o build/tests/address-space
 	build/tests/address-space
 
 .PHONY: check-user
@@ -329,7 +330,7 @@ check-syscalls: iso check-address-space-unit
 .PHONY: check-elf-unit
 check-elf-unit:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include tests/elf64_test.c kernel/elf64.c arch/x86_64/mm/address_space_core.c -o build/tests/elf64
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include tests/elf64_test.c kernel/elf64.c arch/x86_64/mm/address_space_core.c kernel/hal_memory.c tests/host/memory_interrupts.c -Iarch/x86_64/include -o build/tests/elf64
 	build/tests/elf64
 
 .PHONY: check-elf
@@ -648,3 +649,10 @@ check-hal-time-unit:
 check-time: iso check-hal-time-unit
 	python3 scripts/check-time.py
 check-release: check-hal-time-unit
+
+.PHONY: check-hal-memory-unit
+check-hal-memory-unit:
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -O2 -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iarch/x86_64/include tests/hal_memory_test.c arch/x86_64/mm/address_space_core.c kernel/hal_memory.c tests/host/memory_interrupts.c -o build/tests/hal-memory
+	build/tests/hal-memory
+check-release: check-hal-memory-unit

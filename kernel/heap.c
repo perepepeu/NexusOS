@@ -1,6 +1,8 @@
+#include <hal/page.h>
 #include <hal/selftest.h>
 #include <heap_internal.h>
 #include <vmm.h>
+#include <hal/memory.h>
 #include <pmm.h>
 #include <io.h>
 #include <panic.h>
@@ -16,43 +18,43 @@ static unsigned char used[HEAP_PAGES];
 static int fail_after = -1;
 
 static void unmap_data(void *pointer, size_t bytes) {
-    size_t start = ((uintptr_t)pointer - base) / 4096, pages = bytes / 4096;
+    size_t start = ((uintptr_t)pointer - base) / HAL_PAGE_SIZE, pages = bytes / HAL_PAGE_SIZE;
     for (size_t i = 0; i < pages; ++i) {
         uint64_t physical;
-        KASSERT(vmm_unmap_page(base + (start + i) * 4096, &physical) == VMM_OK);
+        KASSERT(hal_memory_unmap(base + (start + i) * HAL_PAGE_SIZE, &physical) == HAL_MEMORY_OK);
         KASSERT(pmm_free_page(physical) == PMM_OK);
         used[start + i] = 0;
     }
 }
 static void release(void *pointer, size_t bytes) {
-    size_t start = ((uintptr_t)pointer - base) / 4096;
+    size_t start = ((uintptr_t)pointer - base) / HAL_PAGE_SIZE;
     unmap_data(pointer, bytes);
-    used[start - 1] = 0; used[start + bytes / 4096] = 0;
+    used[start - 1] = 0; used[start + bytes / HAL_PAGE_SIZE] = 0;
 }
 static void *acquire(size_t bytes) {
-    size_t pages = bytes / 4096, run = 0;
+    size_t pages = bytes / HAL_PAGE_SIZE, run = 0;
     if (!pages || pages > HEAP_PAGES - 2) return 0;
     for (size_t i = 0; i < HEAP_PAGES; ++i) {
         run = used[i] ? 0 : run + 1;
         if (run < pages + 2) continue;
         size_t start = i - pages, mapped = 0;
-        void *pointer = (void *)(uintptr_t)(base + start * 4096);
+        void *pointer = (void *)(uintptr_t)(base + start * HAL_PAGE_SIZE);
         for (; mapped < pages; ++mapped) {
             if (fail_after == 0) break;
             if (fail_after > 0) --fail_after;
             uint64_t physical;
-            if (vmm_alloc_page(base + (start + mapped) * 4096, VMM_WRITE, &physical) != VMM_OK) break;
+            if (hal_memory_alloc(base + (start + mapped) * HAL_PAGE_SIZE, HAL_MEMORY_READ | HAL_MEMORY_WRITE, &physical) != HAL_MEMORY_OK) break;
             used[start + mapped] = 1;
         }
-        if (mapped != pages) { unmap_data(pointer, mapped * 4096); return 0; }
+        if (mapped != pages) { unmap_data(pointer, mapped * HAL_PAGE_SIZE); return 0; }
         used[start - 1] = 2; used[start + pages] = 2;
         return pointer;
     }
     return 0;
 }
 const char *heap_address_kind(uint64_t address) {
-    if (!heap.stats.ready || address < base || address - base >= HEAP_PAGES * 4096ull) return "fora do heap";
-    unsigned char kind = used[(address - base) / 4096];
+    if (!heap.stats.ready || address < base || address - base >= HEAP_PAGES * HAL_PAGE_SIZE) return "fora do heap";
+    unsigned char kind = used[(address - base) / HAL_PAGE_SIZE];
     return kind == 2 ? "pagina de guarda do heap" : kind == 1 ? "pagina de dados do heap" : "pagina livre do heap";
 }
 static void verify_result(void) {
@@ -67,7 +69,7 @@ void heap_check(void) {
 bool heap_init(void) {
     struct vmm_stats v;
     vmm_get_stats(&v);
-    if (heap.stats.ready || !v.ready || v.window_size < (1ull << 30) + HEAP_PAGES * 4096ull) return false;
+    if (heap.stats.ready || !v.ready || v.window_size < (1ull << 30) + HEAP_PAGES * HAL_PAGE_SIZE) return false;
     base = v.window_base + (1ull << 30);
     return heap_core_init(&heap, (struct heap_ops){acquire, release});
 }
@@ -103,7 +105,7 @@ void heap_access_selftest(unsigned int scenario) {
     KASSERT(a);
     uint64_t fault = 0;
     if (scenario == 2) fault = base;
-    if (scenario == 3) fault = base + 5 * 4096;
+    if (scenario == 3) fault = base + 5 * HAL_PAGE_SIZE;
     if (scenario == 4) { fault = (uintptr_t)a; kfree((void *)a); }
     if (fault) {
         log_info("test", "Acesso invalido em %p", (void *)(uintptr_t)fault);
@@ -147,7 +149,7 @@ void heap_selftest(void) {
     unsigned char *grown = krealloc(a, 32769); KASSERT(grown);
     for (size_t i = 0; i < 31; ++i) KASSERT(grown[i] == i);
     KASSERT(!krealloc(grown, SIZE_MAX) && !kmalloc(0) && !kcalloc(SIZE_MAX, 2));
-    KASSERT(!kmalloc(HEAP_PAGES * 4096ull)); /* Limite virtual, incluindo metadados/guardas. */
+    KASSERT(!kmalloc(HEAP_PAGES * HAL_PAGE_SIZE)); /* Limite virtual, incluindo metadados/guardas. */
     for (size_t i = 0; i < 200000; ++i) KASSERT(c[i] == (unsigned char)(i * 7));
     struct vmm_mapping mapping;
     KASSERT(vmm_translate((uintptr_t)c, &mapping) && mapping.flags == VMM_WRITE);

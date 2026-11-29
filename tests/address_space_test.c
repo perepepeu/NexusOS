@@ -1,4 +1,4 @@
-#include <address_space.h>
+#include <arch/paging.h>
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -16,14 +16,15 @@ static uint64_t allocate(void *ctx) {
 }
 static void release(void *ctx, uint64_t pa) { (void)ctx; unsigned int i = index_of(pa); assert(i >= 3 && i < 160 && used[i]); used[i] = false; }
 static uint64_t *table(void *ctx, uint64_t pa) { (void)ctx; unsigned int i = index_of(pa); return i < 160 && used[i] ? frames[i] : 0; }
+static void *access_frame(void *ctx, uint64_t address) { return table(ctx, address); }
 static void invalidate(void *ctx, uint64_t va) { (void)ctx; (void)va; }
 static void flush(void *ctx) { (void)ctx; }
-static struct vmm_ops ops = {.allocate = allocate, .release = release, .table = table, .invalidate = invalidate, .flush = flush};
+static struct hal_memory_ops ops = {.allocate = allocate, .release = release, .access = access_frame, .invalidate = invalidate, .flush = flush};
 static unsigned int count(void) { unsigned int n = 0; for (unsigned int i = 0; i < 160; ++i) n += used[i]; return n; }
 int main(void) {
     used[1] = used[2] = true; frames[1][0] = frames[1][511] = 0x2007; frames[2][0] = 0x87;
     uint64_t mask = 0x000ffffffffff000ull;
-    struct address_space a = {0}, b = {0}; struct vmm_mapping mapping;
+    struct x86_address_space a = {0}, b = {0}; struct vmm_mapping mapping;
     budget = 0; assert(!address_core_create(&a, &ops, 0, 4096, mask) && count() == 2); budget = -1;
     assert(address_core_create(&a, &ops, 0, 4096, mask) && !address_core_create(&a, &ops, 0, 4096, mask));
     assert(!address_core_translate(&a, 4096, &mapping)); /* Mapa identidade nao e herdado. */

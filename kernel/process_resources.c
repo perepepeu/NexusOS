@@ -1,9 +1,11 @@
+#include <hal/page.h>
 #include <process_resources.h>
 #include <resource_internal.h>
 #include <process.h>
 #include <heap.h>
 #include <pmm.h>
 #include <vmm.h>
+#include <hal/memory.h>
 #include <io.h>
 #include <panic.h>
 
@@ -37,9 +39,9 @@ static void dispose(const struct resource_entry *e) {
         uint64_t base = mapping_base();
         for (size_t i = 0; i < e->count; ++i) {
             uint64_t physical;
-            KASSERT(vmm_unmap_page(e->address + i * 4096, &physical) == VMM_OK);
+            KASSERT(hal_memory_unmap(e->address + i * HAL_PAGE_SIZE, &physical) == HAL_MEMORY_OK);
             KASSERT(pmm_free_page(physical) == PMM_OK);
-            mapped[(e->address - base) / 4096 + i] = 0;
+            mapped[(e->address - base) / HAL_PAGE_SIZE + i] = 0;
         }
     } else if (e->kind == RESOURCE_CUSTOM) e->release((void *)e->address);
 }
@@ -68,14 +70,14 @@ void *process_map_pages(size_t count, unsigned int permissions) {
         size_t start = i + 1 - count, n = 0;
         for (; n < count; ++n) {
             uint64_t physical;
-            if (vmm_alloc_page(base + (start + n) * 4096, permissions, &physical) != VMM_OK) break;
+            if (hal_memory_alloc(base + (start + n) * HAL_PAGE_SIZE, HAL_MEMORY_READ | ((permissions & VMM_WRITE) ? HAL_MEMORY_WRITE:0) | ((permissions & VMM_EXEC) ? HAL_MEMORY_EXECUTE:0), &physical) != HAL_MEMORY_OK) break;
             mapped[start + n] = 1;
         }
         if (n < count) {
-            struct resource_entry partial = {.kind = RESOURCE_MAPPING, .address = base + start * 4096, .count = n};
+            struct resource_entry partial = {.kind = RESOURCE_MAPPING, .address = base + start * HAL_PAGE_SIZE, .count = n};
             dispose(&partial); resource_cancel(&registry, token); irq_restore(flags); return 0;
         }
-        uintptr_t address = base + start * 4096;
+        uintptr_t address = base + start * HAL_PAGE_SIZE;
         KASSERT(resource_commit(&registry, token, address, RESOURCE_MAPPING, count, 0));
         irq_restore(flags); return (void *)address;
     }

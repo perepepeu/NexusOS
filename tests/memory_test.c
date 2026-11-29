@@ -1,3 +1,4 @@
+#include <boot/memory.h>
 #include <assert.h>
 #include <stdio.h>
 #include <memory.h>
@@ -30,6 +31,9 @@ int main(void) {
     assert(stats->largest_bytes == 0x200000000ull && stats->highest_address == 0x300000000ull);
     mixed[0].length = 1; /* A copia propria nao muda com o buffer do bootloader. */
     assert(memory_get_region(0)->length == 0x3000);
+    struct memory_region region;
+    assert(memory_region_at(0,&region) && region.length == 0x3000);
+    assert(!memory_region_at(6,&region) && !memory_region_at(0,NULL));
     assert(!memory_get_region(6));
 
     struct limine_memmap_entry adjacent[] = {{1, 4095, 0}, {4096, 8192, 0}};

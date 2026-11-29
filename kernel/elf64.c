@@ -1,3 +1,4 @@
+#include <hal/page.h>
 #include <elf64.h>
 _Static_assert(sizeof(struct elf64_header) == 64, "ELF64 header");
 _Static_assert(sizeof(struct elf64_phdr) == 56, "ELF64 program header");
@@ -41,15 +42,15 @@ enum elf64_result elf64_validate(const void *image, size_t bytes, struct elf64_p
         if (p.filesz > p.memsz) return ELF64_SEGMENT;
         if (p.offset > bytes || p.filesz > bytes - p.offset) return ELF64_TRUNCATED;
         if (!p.memsz) continue;
-        if (p.vaddr < 4096 || p.vaddr >= USER_ADDRESS_END || p.memsz > USER_ADDRESS_END - p.vaddr) return ELF64_SEGMENT;
+        if (p.vaddr < HAL_PAGE_SIZE || p.vaddr >= USER_ADDRESS_END || p.memsz > USER_ADDRESS_END - p.vaddr) return ELF64_SEGMENT;
         if ((p.flags & ~7u) || !(p.flags & 4) || ((p.flags & 3) == 3)) return ELF64_PERMISSIONS;
         if ((p.align > 1 && ((p.align & (p.align - 1)) || ((p.vaddr - p.offset) & (p.align - 1)))) ||
-                ((p.vaddr ^ p.offset) & 4095)) return ELF64_SEGMENT;
-        uint64_t first = p.vaddr & ~4095ull, end = (p.vaddr + p.memsz + 4095) & ~4095ull;
-        if (first < USER_STACK_TOP + 4096 && end > USER_STACK_BASE - 4096) return ELF64_OVERLAP;
+                ((p.vaddr ^ p.offset) & HAL_PAGE_MASK)) return ELF64_SEGMENT;
+        uint64_t first = p.vaddr & ~HAL_PAGE_MASK, end = (p.vaddr + p.memsz + HAL_PAGE_MASK) & ~HAL_PAGE_MASK;
+        if (first < USER_STACK_TOP + HAL_PAGE_SIZE && end > USER_STACK_BASE - HAL_PAGE_SIZE) return ELF64_OVERLAP;
         if (plan.count && first < plan.segments[plan.count - 1].end) return ELF64_OVERLAP;
-        if (plan.count == ELF64_MAX_LOAD || (end - first) / 4096 > USER_SPACE_MAX_PAGES - 4 - plan.pages) return ELF64_LIMIT;
-        plan.pages += (end - first) / 4096;
+        if (plan.count == ELF64_MAX_LOAD || (end - first) / HAL_PAGE_SIZE > USER_SPACE_MAX_PAGES - 4 - plan.pages) return ELF64_LIMIT;
+        plan.pages += (end - first) / HAL_PAGE_SIZE;
         plan.segments[plan.count++] = (struct elf64_segment){.offset = p.offset, .vaddr = p.vaddr,
             .filesz = p.filesz, .memsz = p.memsz, .first = first, .end = end,
             .permissions = ((p.flags & 2) ? VMM_WRITE : 0) | ((p.flags & 1) ? VMM_EXEC : 0)};
@@ -58,33 +59,33 @@ enum elf64_result elf64_validate(const void *image, size_t bytes, struct elf64_p
     if (!plan.count || !executable_entry) return ELF64_ENTRY;
     *out = plan; return ELF64_OK;
 }
-enum elf64_result elf64_build(struct address_space *space, const struct vmm_ops *ops, void *context,
-        uint64_t root, uint64_t mask, const void *image, size_t bytes, const char *name, uint64_t *entry, uint64_t *stack) {
+enum elf64_result elf64_build(struct address_space *space, const struct hal_memory_context *context, const void *image, size_t bytes, const char *name, uint64_t *entry, uint64_t *stack) {
     if (entry) *entry = 0;
     if (stack) *stack = 0;
-    if (!space || space->ready || !name || !entry || !stack) return ELF64_ARGUMENT;
+    if (!space || hal_memory_space_ready(space) || !name || !entry || !stack) return ELF64_ARGUMENT;
     size_t length = 0;
     while (length <= ELF64_ARG0_MAX && name[length]) ++length;
     if (!length || length > ELF64_ARG0_MAX) return ELF64_ARGUMENT;
     struct elf64_plan plan; enum elf64_result result = elf64_validate(image, bytes, &plan);
     if (result != ELF64_OK) return result;
-    if (!address_core_create(space, ops, context, root, mask)) return ELF64_MEMORY;
+    if (!hal_memory_space_create_with(space, context)) return ELF64_MEMORY;
     for (unsigned int i = 0; i < plan.count; ++i) {
         const struct elf64_segment *s = &plan.segments[i];
-        for (uint64_t va = s->first; va < s->end; va += 4096)
-            if (!address_core_alloc(space, va, s->permissions)) goto rollback;
-        if (!address_core_copy(space, s->vaddr, (void *)((const unsigned char *)image + s->offset), s->filesz, true)) goto rollback;
+        for (uint64_t va = s->first; va < s->end; va += HAL_PAGE_SIZE)
+            if (!hal_memory_space_alloc(space, va, HAL_MEMORY_READ | HAL_MEMORY_USER |
+                ((s->permissions & VMM_WRITE) ? HAL_MEMORY_WRITE:0) | ((s->permissions & VMM_EXEC) ? HAL_MEMORY_EXECUTE:0))) goto rollback;
+        if (!hal_memory_space_copy(space, s->vaddr, (void *)((const unsigned char *)image + s->offset), s->filesz, true)) goto rollback;
     }
     for (unsigned int i = 0; i < 4; ++i)
-        if (!address_core_alloc(space, USER_STACK_BASE + i * 4096, VMM_WRITE)) goto rollback;
+        if (!hal_memory_space_alloc(space, USER_STACK_BASE + i * HAL_PAGE_SIZE, HAL_MEMORY_READ | HAL_MEMORY_WRITE | HAL_MEMORY_USER)) goto rollback;
     uint64_t arg0 = (USER_STACK_TOP - length - 1) & ~15ull;
     uint64_t sp = arg0 - 10 * sizeof(uint64_t);
-    uint64_t words[10] = {1, arg0, 0, 0, 6, 4096, 9, plan.entry, 0, 0};
-    if (!address_core_copy(space, arg0, (void *)name, length + 1, true) ||
-            !address_core_copy(space, sp, words, sizeof words, true)) goto rollback;
+    uint64_t words[10] = {1, arg0, 0, 0, 6, HAL_PAGE_SIZE, 9, plan.entry, 0, 0};
+    if (!hal_memory_space_copy(space, arg0, (void *)name, length + 1, true) ||
+            !hal_memory_space_copy(space, sp, words, sizeof words, true)) goto rollback;
     *entry = plan.entry; *stack = sp; return ELF64_OK;
 rollback:
-    return address_core_destroy(space, root) ? ELF64_MEMORY : ELF64_STATE;
+    return hal_memory_space_destroy_with(space, context->kernel_space) ? ELF64_MEMORY : ELF64_STATE;
 }
 const char *elf64_error(enum elf64_result error) {
     static const char *const messages[] = {"OK", "argumento invalido", "cabecalho invalido", "formato/recurso nao suportado",

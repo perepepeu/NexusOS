@@ -1,6 +1,7 @@
 #ifndef NEXUS_ELF64_H
 #define NEXUS_ELF64_H
 #include <address_space.h>
+#include <hal/memory_backend.h>
 enum { ELF64_MAX_PHDR = 32, ELF64_MAX_LOAD = 16, ELF64_MAX_FILE = 1024 * 1024, ELF64_ARG0_MAX = 63 };
 enum elf64_result {
     ELF64_OK, ELF64_ARGUMENT, ELF64_HEADER, ELF64_UNSUPPORTED, ELF64_TRUNCATED,
@@ -22,9 +23,8 @@ struct elf64_plan { uint64_t entry; size_t pages; unsigned int count; struct elf
  * Intervalos de PT_LOAD nao podem compartilhar paginas ou invadir a stack. */
 enum elf64_result elf64_validate(const void *image, size_t bytes, struct elf64_plan *out);
 /* Cria um espaco novo/inativo. Falhas liberam TODAS as paginas/tabelas.
- * ops.allocate deve devolver paginas zeradas, como no VMM/PMM do kernel. */
-enum elf64_result elf64_build(struct address_space *, const struct vmm_ops *, void *context,
-    uint64_t kernel_root, uint64_t physical_mask, const void *image, size_t bytes,
+ * O provedor deve devolver paginas zeradas, como no VMM/PMM do kernel. */
+enum elf64_result elf64_build(struct address_space *, const struct hal_memory_context *, const void *image, size_t bytes,
     const char *name, uint64_t *entry, uint64_t *stack);
 const char *elf64_error(enum elf64_result);
 uint64_t process_create_elf(const char *name, const void *image, size_t bytes, enum elf64_result *error);

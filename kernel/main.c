@@ -1,3 +1,4 @@
+#include <boot/memory.h>
 #include <timer.h>
 #include <hal/time.h>
 #include <hal/timer.h>

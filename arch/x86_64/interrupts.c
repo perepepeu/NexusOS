@@ -4,6 +4,7 @@
 #include <platform/interrupt_controller.h>
 #include <platform/timer.h>
 #include <hal/timer.h>
+#include <hal/memory.h>
 #include <interrupts.h>
 #include <io.h>
 #include <log.h>
@@ -19,6 +20,9 @@ extern void hal_time_selftest(void);
 static void scheduler_tick(uint64_t now, void *context) {
     (void)context; process_on_tick(now);
 }
+static bool user_page_fault(const struct hal_fault_info *fault, void *context) {
+    return process_user_fault(context, fault->address);
+}
 void interrupt_dispatch(struct interrupt_frame *frame) {
     if (frame->vector == 255) return; /* Spurious LAPIC: no EOI. */
     if (frame->vector == 0x80 && process_user_syscall(frame)) return;
@@ -30,7 +34,9 @@ void interrupt_dispatch(struct interrupt_frame *frame) {
     }
     struct hal_fault_info fault;
     x86_fault_decode(frame, x86_read_cr2(), &fault);
-    if (frame->vector < 32 && !fault.critical && process_user_fault(frame, fault.address)) return;
+    if (fault.kind == HAL_FAULT_PAGE) {
+        if (hal_memory_page_fault_dispatch(&fault, user_page_fault, frame)) return;
+    } else if (frame->vector < 32 && !fault.critical && process_user_fault(frame, fault.address)) return;
     if (frame->vector == 3) {
         ++breakpoints;
         log_info("idt", "Breakpoint INT3 tratado; retornando por IRETQ.");

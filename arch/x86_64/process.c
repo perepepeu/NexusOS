@@ -24,7 +24,7 @@ static int fail_after = -1;
 static void activate_context(unsigned int next) {
     int pcb = process_core_find(&manager, manager.tasks[next].info.pid); KASSERT(pcb >= 0);
     struct address_space *space = manager.processes[pcb].space;
-    address_space_activate(space ? space->root : 0);
+    KASSERT(hal_memory_space_activate(space));
     interrupts_set_kernel_stack(manager.tasks[next].stack ? manager.tasks[next].stack + STACK_PAGES * 4096 : 0);
 }
 extern void process_context_switch(uintptr_t *old, uintptr_t next);
@@ -294,7 +294,7 @@ static void user_start(void *argument) {
     uint64_t flags = irq_save(); (void)flags;
     KASSERT(slot < PROCESS_MAX && manager.processes[slot].info.pid == process_current_pid());
     struct process_control_block *p = &manager.processes[slot];
-    KASSERT(p->space && p->space->ready && p->info.user_mode);
+    KASSERT(p->space && hal_memory_space_ready(p->space) && p->info.user_mode);
     user_mode_enter(p->user_entry, p->user_stack, p->user_argument);
 }
 /* Chamado com preempcao desabilitada e IF=1, apos preparar o espaco inativo. */
@@ -307,7 +307,7 @@ static uint64_t publish_user(const char *name, unsigned int slot, struct address
         struct process_control_block *p = &manager.processes[slot];
         p->space = space; p->info.user_mode = true;
         p->user_entry = entry; p->user_stack = stack; p->user_argument = argument;
-    } else if (space->ready) KASSERT(address_space_destroy(space));
+    } else if (hal_memory_space_ready(space)) KASSERT(address_space_destroy(space));
     irq_restore(flags); return pid;
 }
 uint64_t process_create_user(const char *name, const void *image, size_t bytes, size_t entry_offset, uint64_t argument) {
@@ -324,7 +324,7 @@ uint64_t process_create_user(const char *name, const void *image, size_t bytes, 
     if (ok) ok = address_space_copy(space, USER_CODE_BASE, (void *)image, bytes, true);
     irq_restore(flags);
     uint64_t pid = ok ? publish_user(name, (unsigned int)slot, space, USER_CODE_BASE + entry_offset, USER_STACK_TOP - 8, argument) : 0;
-    if (!ok && space->ready) KASSERT(address_space_destroy(space));
+    if (!ok && hal_memory_space_ready(space)) KASSERT(address_space_destroy(space));
     process_preempt_enable(); return pid;
 }
 uint64_t process_create_elf(const char *name, const void *image, size_t bytes, enum elf64_result *error) {
@@ -333,11 +333,10 @@ uint64_t process_create_elf(const char *name, const void *image, size_t bytes, e
     process_preempt_disable(); uint64_t flags = irq_save();
     int slot = -1;
     for (unsigned int i = 1; i < PROCESS_MAX; ++i) if (!manager.processes[i].used) { slot = (int)i; break; }
-    uint64_t pid = 0, root, mask, entry = 0, stack = 0; struct vmm_ops ops;
+    uint64_t pid = 0, entry = 0, stack = 0; struct hal_memory_context context;
     enum elf64_result result = ELF64_LIMIT;
     if (slot >= 0) {
-        result = vmm_kernel_context(&ops, &root, &mask) ? elf64_build(&user_spaces[slot], &ops, 0,
-            root, mask, image, bytes, name, &entry, &stack) : ELF64_STATE;
+        result = hal_memory_context_get(&context) ? elf64_build(&user_spaces[slot], &context, image, bytes, name, &entry, &stack) : ELF64_STATE;
     }
     irq_restore(flags);
     if (result == ELF64_OK) {
@@ -409,10 +408,10 @@ void user_mode_selftest(void) {
     struct address_space *sa = manager.processes[process_core_find(&manager, a)].space;
     struct address_space *sb = manager.processes[process_core_find(&manager, b)].space;
     struct vmm_mapping ma, mb;
-    KASSERT(sa->root != sb->root && sa->root != address_space_kernel_root());
-    KASSERT(address_core_translate(sa, USER_DATA_BASE, &ma) && address_core_translate(sb, USER_DATA_BASE, &mb) && ma.physical != mb.physical);
-    KASSERT(address_core_translate(sa, USER_CODE_BASE, &ma) && ma.flags == (VMM_USER | VMM_EXEC));
-    KASSERT(address_core_translate(sa, (uintptr_t)user_mode_selftest, &ma) && !(ma.flags & VMM_USER));
+    KASSERT(hal_memory_space_id(sa) != hal_memory_space_id(sb) && hal_memory_space_id(sa) != address_space_kernel_root());
+    KASSERT(address_space_translate(sa, USER_DATA_BASE, &ma) && address_space_translate(sb, USER_DATA_BASE, &mb) && ma.physical != mb.physical);
+    KASSERT(address_space_translate(sa, USER_CODE_BASE, &ma) && ma.flags == (VMM_USER | VMM_EXEC));
+    KASSERT(address_space_translate(sa, (uintptr_t)user_mode_selftest, &ma) && !(ma.flags & VMM_USER));
     process_preempt_enable();
     int status; KASSERT(process_wait(a, &status) && status == 17);
     KASSERT(process_wait(b, &status) && status == 29);
@@ -433,9 +432,8 @@ static volatile uint64_t kernel_secret = 0x53a9bc71de402816ull;
 void user_mode_fault_selftest(void) {
     struct pmm_stats before, after; struct vmm_stats vb, va;
     pmm_get_stats(&before); vmm_get_stats(&vb);
-    uint64_t root, mask; struct vmm_ops ops;
-    KASSERT(vmm_kernel_context(&ops, &root, &mask));
-    uint64_t hhdm = (uintptr_t)ops.table(0, root);
+    struct hal_memory_context context; KASSERT(hal_memory_context_get(&context));
+    uint64_t hhdm = (uintptr_t)context.ops.access(context.context, context.kernel_space);
     struct probe { const char *name; const unsigned char *start, *end; uint64_t argument, vector, error, cr2; };
 #define PROBE(label, image, arg, vec, err, fault) { label, user_probe_##image##_start, user_probe_##image##_end, arg, vec, err, fault }
     const struct probe probes[] = {
@@ -533,17 +531,17 @@ void elf_process_selftest(void) {
     KASSERT(pa && pb && pa != pb);
     struct process_control_block *ca = &manager.processes[process_core_find(&manager, pa)];
     struct process_control_block *cb = &manager.processes[process_core_find(&manager, pb)];
-    KASSERT(ca->space->root != cb->space->root && ca->space->root != address_space_kernel_root());
+    KASSERT(hal_memory_space_id(ca->space) != hal_memory_space_id(cb->space) && hal_memory_space_id(ca->space) != address_space_kernel_root());
     KASSERT(ca->user_entry == a->entry && cb->user_entry == b->entry && a->entry != USER_CODE_BASE && !(ca->user_stack & 15));
     struct vmm_mapping ma, mb;
     const uint64_t virtuals[] = {0x401000, 0x403000, 0x600000, USER_STACK_BASE};
     const unsigned int permissions[] = {VMM_USER | VMM_EXEC, VMM_USER, VMM_USER | VMM_WRITE, VMM_USER | VMM_WRITE};
     for (size_t i = 0; i < sizeof virtuals / sizeof *virtuals; ++i) {
-        KASSERT(address_core_translate(ca->space, virtuals[i], &ma) && address_core_translate(cb->space, virtuals[i], &mb));
+        KASSERT(address_space_translate(ca->space, virtuals[i], &ma) && address_space_translate(cb->space, virtuals[i], &mb));
         KASSERT(ma.flags == permissions[i] && mb.flags == permissions[i] && ma.physical != mb.physical);
     }
-    KASSERT(!address_core_translate(ca->space, USER_CODE_BASE, &ma));
-    KASSERT(address_core_translate(ca->space, (uintptr_t)a->image, &ma) && !(ma.flags & VMM_USER));
+    KASSERT(!address_space_translate(ca->space, USER_CODE_BASE, &ma));
+    KASSERT(address_space_translate(ca->space, (uintptr_t)a->image, &ma) && !(ma.flags & VMM_USER));
     uint64_t da, db;
     KASSERT(address_space_copy(ca->space, 0x600000, &da, sizeof da, false) && da == 0xa1a2a3a4a5a6a7a8ull);
     KASSERT(address_space_copy(cb->space, 0x600000, &db, sizeof db, false) && db == 0xb1b2b3b4b5b6b7b8ull);

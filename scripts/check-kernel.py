@@ -552,6 +552,7 @@ def boot(mode, scenario, image, firmware, ram_mib=256):
             raise RuntimeError(f"Bitmap PMM invalido; consulte {log}")
     if scenario == "vmm":
         required += [b"VMM: CR3, aliases, isolamento, permissoes e limpeza OK.",
+                     b"HAL memoria: permissoes, aliases, contexto ativo e liberacao integral: OK.",
                      b"Memoria virtual do kernel - 4 niveis"] + memory_baseline
         if ram_mib > 4096: required += [b"VMM: frame acima de 4 GiB mapeado e acessado OK."]
     if scenario == "heap":

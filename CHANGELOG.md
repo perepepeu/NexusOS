@@ -2,6 +2,16 @@
 
 ## 0.5 - em desenvolvimento
 
+### Etapa 6 - Memoria fisica e virtual
+
+- PMM consome regioes genericas; tipos Limine ficam no adaptador de boot e estruturas PML4/PDPT/PD/PT ficam em header privado x86-64.
+- HAL de paginas, permissoes READ/WRITE/EXECUTE/USER, consultas, mapeamento, protecao, desmapeamento, TLB e espacos de enderecamento opacos.
+- Criacao/destruicao e ativacao de contextos sem expor raiz ou mascara ao loader; destruicao de contexto ativo recusada e rollback em falta de memoria.
+- Posse explicita de frames alocados e emprestados: unmap transfere o dado ao chamador, protect conserva a posse e destroy libera apenas dados possuidos e tabelas privadas.
+- Politica generica de page fault preserva encerramento de processos e panic no kernel; NX, Write Protect, isolamento, guardas e redzones mantidos.
+- Heap, recursos e ELF usam a HAL; geometria de paginas selecionada pela arquitetura. Suite memory-hal adicionada como 26a suite de release.
+- Trinta e quatro alvos do host e 13 suites QEMU aprovados, incluindo PMM com 5 GiB em BIOS/UEFI, NX/WP, guardas, processos, ELF, arquivos e NMI. A regressao completa da v0.5 continua pendente.
+
 ### Etapa 5 - Temporizador e relogio
 
 - PIT separado do PIC, com configuracao de frequencia e registro da fonte periodica pela HAL.

@@ -31,8 +31,10 @@ enum pmm_result pmm_core_prepare(struct pmm_state *s) {
     uint64_t base = 0, end = 0;
     bool active = false;
     for (unsigned int i = 0; i < memory->region_count; ++i) {
-        const struct limine_memmap_entry *entry = memory_get_region(i);
-        if (entry->type != LIMINE_MEMMAP_USABLE) continue;
+        struct memory_region region;
+        if (!memory_region_at(i, &region)) return PMM_MAP_INVALID;
+        const struct memory_region *entry = &region;
+        if (entry->category != MEMORY_USABLE) continue;
         if (active && entry->base == end) end = entry->base + entry->length;
         else {
             if (active) add_range(s, base, end);

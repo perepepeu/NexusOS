@@ -1,7 +1,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
-#include <vmm_internal.h>
+#include <arch/paging.h>
 
 static uint64_t frames[64][512];
 static bool used[64];
@@ -36,6 +36,7 @@ static bool allocated(void *ctx, uint64_t physical) {
     unsigned int i = index_of(physical);
     return physical >= 0x100000000ull && i != 1 && i != 3 && i != 4 && table(ctx, physical) != 0;
 }
+static void *access_frame(void *ctx, uint64_t address) { return table(ctx, address); }
 static void invalidate(void *ctx, uint64_t va) { (void)ctx; (void)va; ++invalidations; }
 static void flush(void *ctx) { (void)ctx; ++flushes; }
 static unsigned int count(void) {
@@ -51,7 +52,7 @@ int main(void) {
     frames[3][1] = 4 * 4096 | 3;
     frames[4][0] = 0x80000000ull | 0x83;
     uint64_t inherited[512]; memcpy(inherited, frames[1], sizeof inherited);
-    struct vmm_ops ops = {allocate, release, table, allocated, invalidate, flush};
+    struct hal_memory_ops ops = {allocate, release, access_frame, allocated, invalidate, flush};
     struct vmm_state state = {0};
     budget = 0;
     assert(vmm_core_init(&state, &ops, 0, 4096, 36) == VMM_NO_MEMORY && count() == 3);

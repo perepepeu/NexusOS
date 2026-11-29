@@ -1,3 +1,4 @@
+#include <hal/page.h>
 #include <heap_internal.h>
 #include <stdint.h>
 
@@ -24,8 +25,8 @@ enum heap_error heap_core_check(struct heap_state *s) {
     if (!s || !s->stats.ready) return HEAP_OK;
     size_t arenas = 0, mapped = 0, allocations = 0, requested = 0;
     for (struct heap_arena *a = s->first; a; a = a->next) {
-        if (++arenas > s->stats.arenas || a->reserved[0] != MAGIC || a->bytes < 4096 ||
-                a->bytes % 4096 || (uintptr_t)a > UINTPTR_MAX - a->bytes)
+        if (++arenas > s->stats.arenas || a->reserved[0] != MAGIC || a->bytes < HAL_PAGE_SIZE ||
+                a->bytes % HAL_PAGE_SIZE || (uintptr_t)a > UINTPTR_MAX - a->bytes)
             return bad(s, HEAP_CORRUPTION, (uintptr_t)a);
         uintptr_t end = (uintptr_t)a + a->bytes;
         struct block *prev = 0;
@@ -82,7 +83,7 @@ static void split(struct block *b, size_t size) {
 }
 void *heap_core_alloc(struct heap_state *s, size_t size) {
     const size_t overhead = sizeof(struct heap_arena) + sizeof(struct block) + 2 * REDZONE;
-    if (!s || !s->stats.ready || !size || size > SIZE_MAX - overhead - 4095 - 15) return 0;
+    if (!s || !s->stats.ready || !size || size > SIZE_MAX - overhead - HAL_PAGE_MASK - 15) return 0;
     if (heap_core_check(s) != HEAP_OK) return 0;
     size_t aligned = (size + 2 * REDZONE + 15) & ~(size_t)15;
     struct block *chosen = 0;
@@ -90,7 +91,7 @@ void *heap_core_alloc(struct heap_state *s, size_t size) {
         for (struct block *b = first(a); b; b = b->next)
             if (!b->requested && b->capacity >= aligned) { chosen = b; break; }
     if (!chosen) {
-        size_t bytes = (aligned + overhead - 2 * REDZONE + 4095) & ~(size_t)4095;
+        size_t bytes = (aligned + overhead - 2 * REDZONE + HAL_PAGE_MASK) & ~(size_t)HAL_PAGE_MASK;
         if (bytes < 16384) bytes = 16384;
         if (bytes > SIZE_MAX - s->stats.mapped_bytes) return 0;
         struct heap_arena *a = s->ops.acquire(bytes);

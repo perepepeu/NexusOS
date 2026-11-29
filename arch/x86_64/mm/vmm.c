@@ -1,5 +1,5 @@
 #include <arch/cpu.h>
-#include <vmm_internal.h>
+#include <arch/paging.h>
 #include <pmm.h>
 #include <io.h>
 #include <log.h>
@@ -8,24 +8,25 @@
 
 static struct vmm_state manager;
 static uint64_t direct_map;
+static struct hal_memory_geometry geometry = {HAL_PAGE_SIZE, HAL_PAGE_SIZE, HAL_USER_ADDRESS_END, 0, false, false};
 
 static uint64_t allocate(void *context) { (void)context; return pmm_alloc_zeroed_page(); }
 static void release(void *context, uint64_t physical) {
     (void)context;
     KASSERT(pmm_free_page(physical) == PMM_OK);
 }
-static uint64_t *table(void *context, uint64_t physical) {
+static void *table(void *context, uint64_t physical) {
     (void)context;
     return physical && physical <= UINT64_MAX - direct_map ? (uint64_t *)(uintptr_t)(direct_map + physical) : 0;
 }
 static bool allocated(void *context, uint64_t physical) { (void)context; return pmm_page_allocated(physical); }
 static void invalidate(void *context, uint64_t va) {
     (void)context;
-    x86_invalidate_page(va);
+    hal_memory_invalidate(va);
 }
 static void flush(void *context) {
     (void)context;
-    x86_write_cr3(x86_read_cr3());
+    hal_memory_flush();
 }
 
 enum vmm_result vmm_init(uint64_t hhdm) {
@@ -38,13 +39,14 @@ enum vmm_result vmm_init(uint64_t hhdm) {
     cr4 = x86_read_cr4();
     if (cr4 & ((1u << 12) | (1u << 17))) { irq_restore(flags); return VMM_UNSUPPORTED; }
     direct_map = hhdm;
-    struct vmm_ops ops = {allocate, release, table, allocated, invalidate, flush};
+    struct hal_memory_ops ops = {allocate, release, table, allocated, invalidate, flush};
     enum vmm_result result = vmm_core_init(&manager, &ops, 0, cr3 & 0x000ffffffffff000ull, bits);
     if (result == VMM_OK) {
         x86_write_msr(0xc0000080u, x86_read_msr(0xc0000080u) | (1u << 11));
         x86_write_cr0(x86_read_cr0() | (1u << 16));
         uint64_t root = manager.stats.root_address | (cr3 & 0x18);
         x86_write_cr3(root);
+        geometry.physical_address_bits = bits; geometry.execute_disable = true; geometry.supervisor_write_protect = true;
     }
     irq_restore(flags);
     return result;
@@ -79,14 +81,9 @@ void vmm_get_stats(struct vmm_stats *stats) {
     if (!stats) return;
     uint64_t flags = irq_save(); *stats = manager.stats; irq_restore(flags);
 }
-bool vmm_kernel_context(struct vmm_ops *ops, uint64_t *root, uint64_t *mask) {
-    uint64_t flags = irq_save();
-    bool ok = manager.stats.ready;
-    if (ok) { *ops = manager.ops; *root = manager.stats.root_address; *mask = manager.physical_mask; }
-    irq_restore(flags); return ok;
-}
-
+extern void hal_memory_selftest(void);
 void vmm_selftest(uint64_t hhdm, unsigned int fault) {
+    if (!fault) hal_memory_selftest();
     struct pmm_stats before, after;
     struct vmm_stats initial, final;
     pmm_get_stats(&before); vmm_get_stats(&initial);
@@ -125,8 +122,9 @@ void vmm_selftest(uint64_t hhdm, unsigned int fault) {
     KASSERT(vmm_unmap_page(base + 0x4000, 0) == VMM_OK && pmm_free_page(a) == PMM_OK);
     uint64_t low_pages = 0, high_pages = 0;
     for (unsigned int i = 0; i < memory_get_stats()->region_count; ++i) {
-        const struct limine_memmap_entry *entry = memory_get_region(i);
-        if (entry->type != LIMINE_MEMMAP_USABLE) continue;
+        struct memory_region region; if (!memory_region_at(i, &region)) continue;
+        const struct memory_region *entry = &region;
+        if (entry->category != MEMORY_USABLE) continue;
         uint64_t count = entry->length / 4096;
         if (entry->base >= 0x100000000ull) { if (count > high_pages) high_pages = count; }
         else if (count > low_pages) low_pages = count;
@@ -161,4 +159,39 @@ void vmm_selftest(uint64_t hhdm, unsigned int fault) {
         }
         PANIC(ERR_SELFTEST, "Protecao virtual nao gerou page fault.");
     }
+}
+
+const struct hal_memory_geometry *hal_memory_geometry(void) { return &geometry; }
+bool hal_memory_context_get(struct hal_memory_context *out) {
+    if (!out) return false;
+    hal_interrupt_state_t state = hal_interrupt_save(); bool ok = manager.stats.ready;
+    if (ok) *out = (struct hal_memory_context){manager.ops, manager.context, manager.stats.root_address, geometry.physical_address_bits};
+    hal_interrupt_restore(state); return ok;
+}
+void hal_memory_invalidate(hal_virt_addr_t address) {
+    hal_interrupt_state_t state = hal_interrupt_save(); x86_invalidate_page(address); hal_interrupt_restore(state);
+}
+void hal_memory_flush(void) {
+    hal_interrupt_state_t state = hal_interrupt_save(); x86_write_cr3(x86_read_cr3()); hal_interrupt_restore(state);
+}
+enum hal_memory_result hal_memory_map(hal_virt_addr_t va, hal_phys_addr_t pa, unsigned int permissions) {
+    if (!hal_memory_permissions_valid(permissions, false)) return HAL_MEMORY_BAD_FLAGS;
+    return (enum hal_memory_result)vmm_map_page(va, pa, x86_legacy_permissions(permissions));
+}
+enum hal_memory_result hal_memory_alloc(hal_virt_addr_t va, unsigned int permissions, hal_phys_addr_t *pa) {
+    if (!hal_memory_permissions_valid(permissions, false)) { if (pa) *pa = 0; return HAL_MEMORY_BAD_FLAGS; }
+    return (enum hal_memory_result)vmm_alloc_page(va, x86_legacy_permissions(permissions), pa);
+}
+enum hal_memory_result hal_memory_unmap(hal_virt_addr_t va, hal_phys_addr_t *pa) {
+    if (!pa) return HAL_MEMORY_BAD_ARGUMENT;
+    return (enum hal_memory_result)vmm_unmap_page(va, pa);
+}
+enum hal_memory_result hal_memory_protect(hal_virt_addr_t va, unsigned int permissions) {
+    if (!hal_memory_permissions_valid(permissions, false)) return HAL_MEMORY_BAD_FLAGS;
+    return (enum hal_memory_result)vmm_protect_page(va, x86_legacy_permissions(permissions));
+}
+bool hal_memory_query(hal_virt_addr_t va, struct hal_memory_mapping *out) {
+    struct vmm_mapping native;
+    if (!out || !vmm_translate(va, &native)) return false;
+    *out = (struct hal_memory_mapping){native.physical, native.page_size, x86_hal_permissions(native.flags)}; return true;
 }

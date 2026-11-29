@@ -38,6 +38,7 @@ suites = [
     ("power", ["scripts/check-power.py"]),
     ("nmi", ["scripts/check-nmi.py"]),
     ("time", ["scripts/check-time.py"]),
+    ("memory-hal", ["scripts/check-kernel.py", "--vmm", "--quick"]),
 ]
 report = Path("build/release-check.json")
 Path("build").mkdir(exist_ok=True)

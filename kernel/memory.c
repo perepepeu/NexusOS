@@ -1,3 +1,4 @@
+#include <boot/memory.h>
 #include <memory.h>
 
 static struct limine_memmap_entry regions[MEMORY_MAX_REGIONS];
@@ -124,4 +125,11 @@ const char *memory_type_name(uint64_t type) {
         case LIMINE_MEMMAP_RESERVED_MAPPED: return "RESERVED_MAPPED";
         default: return "UNKNOWN";
     }
+}
+
+bool memory_region_at(unsigned int index, struct memory_region *out) {
+    const struct limine_memmap_entry *region = memory_get_region(index);
+    if (!region || !out) return false;
+    *out = (struct memory_region){region->base, region->length, classify(region->type)};
+    return true;
 }

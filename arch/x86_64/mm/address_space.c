@@ -1,38 +1,54 @@
 #include <arch/cpu.h>
-#include <address_space.h>
-#include <io.h>
+#include <arch/paging.h>
+#include <hal/interrupts.h>
 #include <panic.h>
-bool address_space_create(struct address_space *s) {
-    uint64_t flags = irq_save(), root, mask; struct vmm_ops ops;
-    bool ok = vmm_kernel_context(&ops, &root, &mask) && address_core_create(s, &ops, 0, root, mask);
-    irq_restore(flags); return ok;
+bool hal_memory_space_create(struct address_space *space) {
+    hal_interrupt_state_t state = hal_interrupt_save(); struct hal_memory_context context;
+    bool ok = hal_memory_context_get(&context) && hal_memory_space_create_with(space, &context);
+    hal_interrupt_restore(state); return ok;
 }
-uint64_t address_space_alloc(struct address_space *s, uint64_t va, unsigned int permissions) {
-    uint64_t flags = irq_save(); uint64_t page = address_core_alloc(s, va, permissions); irq_restore(flags); return page;
-}
-bool address_space_copy(struct address_space *s, uint64_t va, void *buffer, size_t bytes, bool to_user) {
-    uint64_t flags = irq_save(); bool ok = address_core_copy(s, va, buffer, bytes, to_user); irq_restore(flags); return ok;
-}
-bool address_space_destroy(struct address_space *s) {
-    uint64_t flags = irq_save(), active;
-    active = x86_read_cr3();
-    bool ok = address_core_destroy(s, active & 0x000ffffffffff000ull); irq_restore(flags); return ok;
-}
-bool address_user_check(struct address_space *s, uint64_t va, size_t bytes, bool writable) {
-    uint64_t flags = irq_save(); bool ok = address_core_user_check(s, va, bytes, writable); irq_restore(flags); return ok;
-}
-bool address_user_copy(struct address_space *s, uint64_t va, void *buffer, size_t bytes, bool to_user) {
-    uint64_t flags = irq_save(); bool ok = address_core_user_copy(s, va, buffer, bytes, to_user); irq_restore(flags); return ok;
+bool hal_memory_space_destroy(struct address_space *space) {
+    hal_interrupt_state_t state = hal_interrupt_save();
+    bool ok = hal_memory_space_destroy_with(space, x86_read_cr3() & X86_PHYSICAL_MASK);
+    hal_interrupt_restore(state); return ok;
 }
 uint64_t address_space_kernel_root(void) {
-    uint64_t root, mask; struct vmm_ops ops;
-    KASSERT(vmm_kernel_context(&ops, &root, &mask)); return root;
+    struct hal_memory_context context; KASSERT(hal_memory_context_get(&context)); return context.kernel_space;
 }
-void address_space_activate(uint64_t root) {
-    uint64_t flags = irq_save(), current;
-    if (!root) root = address_space_kernel_root();
-    KASSERT(root && !(root & 4095));
-    current = x86_read_cr3();
-    if ((current & 0x000ffffffffff000ull) != root) x86_write_cr3(root);
-    irq_restore(flags);
+bool hal_memory_space_activate(struct address_space *space) {
+    hal_interrupt_state_t state = hal_interrupt_save();
+    uint64_t root = space ? hal_memory_space_id(space) : address_space_kernel_root();
+    bool ok = root && !(root & HAL_PAGE_MASK);
+    if (ok && (x86_read_cr3() & X86_PHYSICAL_MASK) != root) x86_write_cr3(root);
+    hal_interrupt_restore(state); return ok;
+}
+bool address_space_create(struct address_space *s) { return hal_memory_space_create(s); }
+uint64_t address_space_alloc(struct address_space *s, uint64_t va, unsigned int flags) {
+    if (flags & ~(VMM_WRITE | VMM_EXEC)) return 0;
+    return hal_memory_space_alloc(s, va, x86_hal_permissions(flags | VMM_USER));
+}
+bool address_space_copy(struct address_space *s, uint64_t va, void *buffer, size_t bytes, bool to_user) {
+    return hal_memory_space_copy(s, va, buffer, bytes, to_user);
+}
+bool address_space_destroy(struct address_space *s) { return hal_memory_space_destroy(s); }
+bool address_user_check(struct address_space *s, uint64_t va, size_t bytes, bool write) {
+    return hal_memory_user_check(s, va, bytes, write);
+}
+bool address_user_copy(struct address_space *s, uint64_t va, void *buffer, size_t bytes, bool to_user) {
+    return hal_memory_user_copy(s, va, buffer, bytes, to_user);
+}
+void address_space_activate(uint64_t token) {
+    hal_interrupt_state_t state = hal_interrupt_save();
+    if (!token) token = address_space_kernel_root();
+    KASSERT(token && !(token & HAL_PAGE_MASK));
+    if ((x86_read_cr3() & X86_PHYSICAL_MASK) != token) x86_write_cr3(token);
+    hal_interrupt_restore(state);
+}
+
+bool address_space_translate(struct address_space *space, uint64_t address, struct vmm_mapping *out) {
+    struct hal_memory_mapping mapping;
+    if (!out || !hal_memory_space_query(space, address, &mapping)) return false;
+    *out = (struct vmm_mapping){mapping.physical, mapping.page_size, x86_legacy_permissions(mapping.permissions) |
+        ((mapping.permissions & HAL_MEMORY_USER) ? VMM_USER:0)};
+    return true;
 }

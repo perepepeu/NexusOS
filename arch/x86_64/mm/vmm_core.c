@@ -1,10 +1,10 @@
-#include <vmm_internal.h>
+#include <arch/paging.h>
 
-#define PRESENT 1ull
-#define WRITABLE 2ull
-#define HUGE 128ull
-#define OWN_TABLE (1ull << 10)
-#define NX (1ull << 63)
+#define PRESENT X86_PTE_PRESENT
+#define WRITABLE X86_PTE_WRITE
+#define HUGE X86_PTE_HUGE
+#define OWN_TABLE X86_PTE_OWN_TABLE
+#define NX X86_PTE_NX
 
 static bool canonical(uint64_t address) {
     return (address >> 48) == ((address & (1ull << 47)) ? 0xffff : 0);
@@ -21,22 +21,22 @@ static uint64_t leaf_flags(unsigned int flags) {
     return PRESENT | ((flags & VMM_WRITE) ? WRITABLE : 0) | ((flags & VMM_EXEC) ? 0 : NX);
 }
 
-enum vmm_result vmm_core_init(struct vmm_state *s, const struct vmm_ops *ops,
+enum vmm_result vmm_core_init(struct vmm_state *s, const struct hal_memory_ops *ops,
         void *context, uint64_t inherited, unsigned int bits) {
-    if (!s || !ops || !ops->allocate || !ops->release || !ops->table || !ops->allocated ||
+    if (!s || !ops || !ops->allocate || !ops->release || !ops->access || !ops->allocated ||
             !ops->invalidate || !ops->flush) return VMM_BAD_ARGUMENT;
     if (s->stats.ready) return VMM_ALREADY_INITIALIZED;
     if (bits < 32 || bits > 52 || !inherited || inherited % 4096) return VMM_UNSUPPORTED;
     uint64_t mask = ((1ull << bits) - 1) & ~4095ull;
     if (inherited & ~mask) return VMM_BAD_PHYSICAL;
-    uint64_t *old = ops->table(context, inherited);
+    uint64_t *old = ops->access(context, inherited);
     if (!old) return VMM_BAD_PHYSICAL;
     unsigned int slot;
     for (slot = 384; slot < 508 && old[slot]; ++slot) {}
     if (slot == 508) return VMM_PROTECTED;
     uint64_t root = ops->allocate(context);
     if (!root) return VMM_NO_MEMORY;
-    uint64_t *copy = ops->table(context, root);
+    uint64_t *copy = ops->access(context, root);
     if (!copy || (root & ~mask)) { ops->release(context, root); return VMM_BAD_PHYSICAL; }
     for (unsigned int i = 0; i < 512; ++i) copy[i] = old[i];
     s->ops = *ops; s->context = context; s->physical_mask = mask; s->slot = slot;
@@ -61,7 +61,7 @@ enum vmm_result vmm_core_map(struct vmm_state *s, uint64_t va, uint64_t physical
     if (!valid_flags(flags)) return VMM_BAD_FLAGS;
     if (!physical || (physical & ~s->physical_mask) || !s->ops.allocated(s->context, physical))
         return VMM_BAD_PHYSICAL;
-    uint64_t *table = s->ops.table(s->context, s->stats.root_address);
+    uint64_t *table = s->ops.access(s->context, s->stats.root_address);
     uint64_t *created_parents[3], created_pages[3];
     unsigned int created = 0;
     for (unsigned int level = 4; level > 1; --level) {
@@ -70,14 +70,14 @@ enum vmm_result vmm_core_map(struct vmm_state *s, uint64_t va, uint64_t physical
         if (!(*entry & PRESENT)) {
             uint64_t page = s->ops.allocate(s->context);
             if (!page) { result = VMM_NO_MEMORY; goto fail; }
-            if ((page & ~s->physical_mask) || !s->ops.table(s->context, page)) {
+            if ((page & ~s->physical_mask) || !s->ops.access(s->context, page)) {
                 s->ops.release(s->context, page); result = VMM_BAD_PHYSICAL; goto fail;
             }
             *entry = page | PRESENT | WRITABLE | OWN_TABLE;
             created_parents[created] = entry; created_pages[created++] = page;
             ++s->stats.table_pages;
         } else if ((*entry & HUGE) || !(*entry & OWN_TABLE)) { result = VMM_PROTECTED; goto fail; }
-        table = s->ops.table(s->context, *entry & s->physical_mask);
+        table = s->ops.access(s->context, *entry & s->physical_mask);
     }
     if (!table) { result = VMM_BAD_PHYSICAL; goto fail; }
     uint64_t *leaf = &table[(va >> 12) & 511];
@@ -108,13 +108,13 @@ enum vmm_result vmm_core_alloc(struct vmm_state *s, uint64_t va, unsigned int fl
 static enum vmm_result path(struct vmm_state *s, uint64_t va, uint64_t **tables, uint64_t **parents) {
     enum vmm_result result = validate(s, va);
     if (result != VMM_OK) return result;
-    tables[0] = s->ops.table(s->context, s->stats.root_address);
+    tables[0] = s->ops.access(s->context, s->stats.root_address);
     for (unsigned int i = 0; i < 3; ++i) {
         if (!tables[i]) return VMM_BAD_PHYSICAL;
         parents[i] = &tables[i][(va >> (39 - 9 * i)) & 511];
         if (!(*parents[i] & PRESENT)) return VMM_NOT_MAPPED;
         if ((*parents[i] & HUGE) || !(*parents[i] & OWN_TABLE)) return VMM_PROTECTED;
-        tables[i + 1] = s->ops.table(s->context, *parents[i] & s->physical_mask);
+        tables[i + 1] = s->ops.access(s->context, *parents[i] & s->physical_mask);
     }
     if (!tables[3]) return VMM_BAD_PHYSICAL;
     return tables[3][(va >> 12) & 511] & PRESENT ? VMM_OK : VMM_NOT_MAPPED;
@@ -162,19 +162,20 @@ enum vmm_result vmm_core_protect(struct vmm_state *s, uint64_t va, unsigned int 
 bool vmm_core_translate(struct vmm_state *s, uint64_t va, struct vmm_mapping *out) {
     if (!s || !s->stats.ready || !out || !canonical(va)) return false;
     uint64_t physical = s->stats.root_address;
-    bool writable = true, executable = true;
+    bool writable = true, executable = true, user = true;
     for (unsigned int level = 4; level; --level) {
-        uint64_t *table = s->ops.table(s->context, physical);
+        uint64_t *table = s->ops.access(s->context, physical);
         if (!table) return false;
         uint64_t entry = table[(va >> (12 + 9 * (level - 1))) & 511];
         if (!(entry & PRESENT)) return false;
         writable = writable && (entry & WRITABLE);
         executable = executable && !(entry & NX);
+        user = user && (entry & X86_PTE_USER);
         if (level == 1 || ((level == 3 || level == 2) && (entry & HUGE))) {
             uint64_t size = 1ull << (12 + 9 * (level - 1));
             out->physical = (entry & s->physical_mask & ~(size - 1)) | (va & (size - 1));
             out->page_size = size;
-            out->flags = (writable ? VMM_WRITE : 0) | (executable ? VMM_EXEC : 0);
+            out->flags = (writable ? VMM_WRITE : 0) | (executable ? VMM_EXEC : 0) | (user ? VMM_USER : 0);
             return true;
         }
         physical = entry & s->physical_mask;
