@@ -25,9 +25,9 @@ def digest(path):
 
 def inputs():
     paths = set()
-    for directory in ("kernel", "hal", "arch", "platform", "drivers", "boot", "user", "tests", "scripts", "locales", "fonts", "unicode"):
+    for directory in ("kernel", "hal", "arch", "platform", "drivers", "boot", "user", "tests", "scripts", "locales", "fonts", "unicode", "mk"):
         paths.update(p for p in Path(directory).rglob("*") if p.is_file() and p.suffix in
-                     (".c", ".h", ".asm", ".ld", ".py", ".json", ".tsv", ".conf", ".bdf", ".txt"))
+                     (".mk", ".c", ".h", ".asm", ".ld", ".py", ".json", ".tsv", ".conf", ".bdf", ".txt"))
     paths.update(Path(p) for p in ("Makefile", "toolchain.mk", "VERSION"))
     signature = hashlib.sha256()
     for path in sorted(paths):
@@ -38,6 +38,7 @@ def main():
     output = Path("build/subsystems-check.json")
     output.unlink(missing_ok=True)
     artifacts = [Path("build/kernel.elf"), Path("build/nexusos.iso"), *sorted(Path("build/user").glob("*.elf"))]
+    artifacts += [Path("build/x86_64/kernel.elf"), Path("build/x86_64/nexusos.iso"), *sorted(Path("build/x86_64/user").glob("*.elf"))]
     identity = {str(path): digest(path) for path in artifacts}
     signature = inputs()
 

@@ -184,10 +184,10 @@ PROBE badirq
 END_PROBE badirq
 global user_syscalls_start, user_syscalls_end
 user_syscalls_start:
-    incbin "build/user/syscall-test.bin"
+    incbin SYSCALL_TEST_IMAGE
 user_syscalls_end:
 global user_read_start, user_read_end
 user_read_start:
-    incbin "build/user/read-test.bin"
+    incbin READ_TEST_IMAGE
 user_read_end:
 section .note.GNU-stack noalloc noexec nowrite progbits

@@ -163,9 +163,26 @@ make check-toolchain ARCH=i686
 O primeiro comando verifica x86 de 64 bits; o segundo verifica x86 de 32 bits.
 O kernel inicial usa x86_64; i686 permanece apenas como teste do compilador.
 
-As opcoes ficam em `toolchain.mk`: C freestanding, sem PIE, sem protetor de
-pilha dependente do runtime e sem bibliotecas do Linux. O NASM produz objetos
-ELF compativeis com o linker. Em 64 bits, a red zone fica desativada.
+A politica comum fica em `toolchain.mk`; fontes e flags do backend ficam em
+`mk/arch/x86_64.mk`, e as ferramentas em `mk/toolchains/gcc.mk`. C continua
+freestanding, sem PIE, sem protetor de pilha dependente do runtime e sem
+bibliotecas do Linux. O NASM produz ELF; em 64 bits, a red zone fica desativada.
+
+```sh
+make print-build-config
+make iso ARCH=x86_64
+make check-build-unit
+```
+
+Objetos, dependencias, ELF e ISO ficam em `build/x86_64/`. Os caminhos publicos
+`build/kernel.elf`, `build/nexusos.iso` e os ELF em `build/user/` continuam
+como copias de compatibilidade. O link usa somente os objetos da arquitetura
+selecionada e rejeita ELF incompatíveis antes de escrever o resultado.
+
+O [guia de compilacao e futuros portes](docs/build-portability.md) descreve
+flags, linker scripts, `CROSS_COMPILE`, isolamento e requisitos de ARM64/RISC-V.
+Essas arquiteturas ainda recebem erro explicito; i686 aceita somente a
+verificacao de toolchain.
 
 A verificacao compila C e Assembly e gera um ELF temporario com uma chamada
 entre os dois. Isso valida a compilacao e vinculacao; ainda nao inicia um OS.

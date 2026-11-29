@@ -18,7 +18,7 @@ A versao publicada continua sendo a v0.4.5; este roteiro nao publica uma nova ve
 | 11 | Energia e controle da máquina | Concluida |
 | 11.5 | Consulta de dispositivos no terminal | Concluida |
 | 12 | Preservação dos subsistemas genéricos | Concluida |
-| 13 | Sistema de compilação e futuros portes | Planejada |
+| 13 | Sistema de compilação e futuros portes | Concluida |
 | 14 | Segurança, desempenho e regressão | Planejada |
 | 15 | Documentação e publicação | Planejada |
 
@@ -55,6 +55,18 @@ Validacao de preservacao concluida com 47 alvos locais, checker e 11 suites QEMU
 em BIOS/UEFI, incluindo ELF rapido. Entradas e artefatos identicos durante os
 testes; as 27 suites completas de release continuam pendentes. A etapa 13
 aguarda autorizacao.
+
+## 13. Compilacao e futuros portes
+
+A selecao por ARCH separa fontes e flags do backend, toolchain, linker scripts
+e artefatos. O [guia de compilacao](build-portability.md) documenta o build x86-64,
+as copias de compatibilidade, os testes de isolamento e os requisitos para
+implementar ARM64/RISC-V. Nenhum novo porte e anunciado por esta organizacao.
+
+Validacao concluida: 48 alvos locais e nove suites QEMU em BIOS/UEFI, incluindo
+ISO, GDB, probes de usuario, ELF e persistencia. Builds isolados verificaram flags,
+incremento, exports antigos e rejeicao de objeto i686. Artefatos nativos e copias
+publicas permaneceram identicos durante os testes. A etapa 14 aguarda autorizacao.
 
 ## Continuidade
 

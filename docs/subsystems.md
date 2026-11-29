@@ -63,8 +63,8 @@ renderizacao recebe superfices genericas; ELF conserva seu backend nativo
 isolado. A verificacao nao implica suporte a outra CPU ou sincronizacao SMP.
 
 Antes das suites, o runner captura SHA256 da ISO, kernel e todos os ELF de
-usuario existentes, alem de uma assinatura das fontes, testes, scripts, dados
-de idioma/fontes/Unicode e configuracao de compilacao. Ao final, exige identidade
+usuario existentes, incluindo as versoes canonicas em `build/x86_64/` e suas copias, alem de uma assinatura das fontes, testes, scripts, dados
+de idioma/fontes/Unicode e configuracao de compilacao, incluindo `mk/*.mk` e suas subpastas. Ao final, exige identidade
 inalterada. Alterar essas entradas durante o teste invalida o resultado.
 
 `build/subsystems-check.json` registra comandos, resultados e logs por suite.

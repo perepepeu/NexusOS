@@ -3,6 +3,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 config=${1:-boot/limine.conf}
 output=${2:-build/nexusos.iso}
+source_root=${3:-build/x86_64}
+python3 scripts/check-elf-arch.py x86_64 "$source_root/kernel.elf" "$source_root/user/alpha.elf" "$source_root/user/beta.elf" "$source_root/user/fault.elf" "$source_root/user/busy.elf"
+mkdir -p "$(dirname "$output")"
 
 mkdir -p build
 staging=$(mktemp -d build/iso-XXXXXX)
@@ -12,9 +15,12 @@ mkdir -p "$staging/boot/licenses"
 cp fonts/terminus/OFL.txt "$staging/boot/licenses/Terminus-OFL.txt"
 cp unicode/LICENSE.txt "$staging/boot/licenses/Unicode-License.txt"
 cp "$config" "$staging/boot/limine/limine.conf"
-cp build/kernel.elf "$staging/boot/kernel.elf"
-cp build/user/alpha.elf build/user/beta.elf build/user/fault.elf build/user/busy.elf "$staging/boot/programs/"
-if test -f build/user/fsio.elf; then cp build/user/fsio.elf "$staging/boot/programs/"; fi
+cp "$source_root/kernel.elf" "$staging/boot/kernel.elf"
+cp "$source_root/user/alpha.elf" "$source_root/user/beta.elf" "$source_root/user/fault.elf" "$source_root/user/busy.elf" "$staging/boot/programs/"
+if test -f "$source_root/user/fsio.elf"; then
+    python3 scripts/check-elf-arch.py x86_64 "$source_root/user/fsio.elf"
+    cp "$source_root/user/fsio.elf" "$staging/boot/programs/"
+fi
 cp vendor/limine/limine-bios.sys vendor/limine/limine-bios-cd.bin \
     vendor/limine/limine-uefi-cd.bin "$staging/boot/limine/"
 cp vendor/limine/BOOTX64.EFI "$staging/EFI/BOOT/"

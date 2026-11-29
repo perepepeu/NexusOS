@@ -2,6 +2,12 @@
 
 ## Em desenvolvimento
 
+- Compilacao seleciona fontes, flags e plataforma por ARCH, com x86_64 como padrao e toolchain GCC separada. i686 permanece restrito ao probe de compilador; arquiteturas e toolchains nao implementadas recebem erro explicito.
+- Objetos e dependencias isolados em build/x86_64, com nomes derivados dos caminhos das fontes. Kernel, programas e ISO canonicos ficam no mesmo diretorio; copias publicas preservam os caminhos usados por QEMU, GDB e testes.
+- Linker scripts movidos para os backends x86-64 com layouts preservados; NASM incorpora os binarios nativos selecionados. Configuracao de compilacao registrada por build, recompilando ao mudar ferramentas ou flags; validacao ELF recusa entradas incompatíveis antes do link.
+- Teste de build real em diretorio isolado cobre compilacao incremental, troca de flags, objeto i686, exports antigos e ELF invalido. Requisitos de ARM64/RISC-V documentados, sem implementar novos portes.
+- Validacao: 48 alvos locais e nove suites QEMU aprovados: boot, GDB, energia, dispositivos, usuario, syscalls, ELF, escalonador e integracao de arquivos em BIOS/UEFI; probes de toolchain x86_64/i686 e isolamento verificados. Artefatos nativos e copias publicas identicos e estaveis durante os testes. As 27 suites de release permanecem configuradas; regressao final completa pendente.
+
 - Alvo check-subsystems reune testes locais e 11 suites QEMU de arquivos, ELF, terminal, configuracoes, layouts e dispositivos, limitando a execucao a duas VMs e verificando a identidade de entradas, ISO e executaveis.
 - Contrato de compatibilidade dos 57 comandos preserva nomes, grupos, limites de argumentos, completamento de caminhos e metadados de ajuda em pt-BR/en-US. Novos comandos podem ser acrescentados sem remover o conjunto preservado.
 - Checker de fronteiras rejeita chamadas diretas a portas e MMIO nos subsistemas de arquivos, texto e configuracoes; matriz de verificacao e guia de uso adicionados.

@@ -57,7 +57,10 @@ if options.resume and checkpoint.exists():
 def fingerprint(args):
     paths={Path(args[0]),Path(__file__),Path("scripts/check-power.py"),Path("scripts/build-iso.sh"),Path("boot/limine.conf")}
     paths.update(Path("build/user").glob("*.elf"))
-    if args[0] in ("scripts/check-nmi.py","scripts/check-time.py"):
+    paths.update(Path("build/x86_64/user").glob("*.elf"))
+    paths.update(Path("mk").rglob("*.mk"))
+    paths.update((Path("Makefile"),Path("toolchain.mk"),Path("scripts/check-elf-arch.py")))
+    if args[0] in ("scripts/check-nmi.py","scripts/check-time.py","scripts/check-devices.py"):
         paths.add(Path("scripts/terminal-vm.py"))
     if args[0] in ("scripts/check-terminal-modern.py","scripts/check-terminal-settings.py"):
         paths.update((Path("scripts/terminal-vm.py"),Path("locales/commands.tsv"),Path("fonts/terminus/ter-u16n.bdf")))

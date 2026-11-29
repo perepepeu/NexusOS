@@ -71,10 +71,15 @@ O console recebe modo de video generico. A memoria usa geometria publica e espac
 a ABI publica x86 e preservada.
 Isso nao comprova portabilidade atual para outra CPU.
 
-Os caminhos publicos dos artefatos foram preservados. As novas fontes
-têm regras explícitas no Makefile; seleção geral por ARCH, linker scripts e
-artefatos por arquitetura pertencem à etapa 13. Unicode, fontes e catálogos
-de idiomas mantêm seus diretórios e geradores.
+Os caminhos publicos dos artefatos foram preservados como copias. Os fontes
+comuns ficam em `mk/kernel.mk`; `mk/arch/x86_64.mk` seleciona implementacoes,
+flags, plataforma e linker scripts. Objetos e dependencias usam caminhos
+completos sob `build/x86_64/obj/`, sem reutilizar `build/kernel/*.o` ou seus `.d`.
+Unicode, fontes e catalogos mantem seus diretorios e geradores compartilhados;
+o include de ABI e os binarios incorporados ficam no diretorio da arquitetura.
 
-O runtime generico de processos gera `process_runtime.o`; o nome distinto evita
-que dependencias `.d` da etapa anterior exijam a antiga fonte x86 removida.
+Os linker scripts ficam em `arch/x86_64/linker.ld` e
+`user/arch/x86_64/{linker,elf_linker}.ld`, com os layouts anteriores preservados.
+Veja [Compilacao e futuros portes](build-portability.md). O runtime generico de
+processos gera `build/x86_64/obj/kernel/process.o`; nomes de objeto derivados
+do caminho da fonte evitam colisoes entre kernel e implementacoes nativas.

@@ -1,29 +1,18 @@
 include toolchain.mk
+include mk/kernel.mk
+
+KERNEL_OBJECTS := $(addprefix $(BUILD_DIR)/obj/,$(addsuffix .o,$(basename $(KERNEL_SOURCES) $(ARCH_SOURCES))))
+
+MAKE_CONFIG := Makefile toolchain.mk mk/kernel.mk mk/toolchains/$(TOOLCHAIN).mk mk/arch/$(ARCH).mk
+BUILD_CONFIG := $(BUILD_DIR)/config.stamp
+USER_PROGRAMS := alpha beta fault busy fsio hold fsfault syscall-test read-test
+PUBLIC_USER_ELFS := $(addprefix $(BUILD_ROOT)/user/,$(addsuffix .elf,$(USER_PROGRAMS)))
+USER_OBJECTS := $(addprefix $(BUILD_DIR)/user/,elf_alpha.o elf_beta.o elf_fault.o elf_busy.o elf_fsio.o elf_fshold.o elf_fsfault.o syscall_test.o syscall_registers.o read_test.o elf_start.o)
 
 .DEFAULT_GOAL := iso
-QEMU := qemu-system-x86_64
-QEMUFLAGS := -machine q35 -accel tcg -m 256M -boot d -net none
+.DELETE_ON_ERROR:
 OVMF ?= /usr/share/OVMF/OVMF_CODE_4M.fd
 DISPLAY_BACKEND ?= gtk
-KERNEL_OBJECTS := build/kernel/entry.o build/kernel/main.o build/kernel/console.o build/kernel/serial.o build/kernel/log.o build/kernel/panic.o build/kernel/interrupts.o build/kernel/interrupt_stubs.o build/kernel/keyboard.o build/kernel/terminal.o build/kernel/power.o build/kernel/acpi_s5.o build/kernel/memory.o build/kernel/pmm_core.o build/kernel/pmm.o build/kernel/vmm_core.o build/kernel/vmm.o build/kernel/heap_core.o build/kernel/heap.o build/kernel/devices.o build/kernel/power_policy.o build/kernel/hal_power.o build/kernel/machine_reset.o build/kernel/power_s5.o
-
-KERNEL_OBJECTS += build/kernel/memtest.o
-KERNEL_OBJECTS += build/kernel/process_core.o build/kernel/process_runtime.o build/kernel/process_switch.o
-KERNEL_OBJECTS += build/kernel/context.o build/kernel/context_core.o build/kernel/hal_context.o build/kernel/process_selftest.o
-KERNEL_OBJECTS += build/kernel/runtime.o
-KERNEL_OBJECTS += build/kernel/keyboard_scan.o build/kernel/keyboard_layout.o
-KERNEL_OBJECTS += build/kernel/utf8.o build/kernel/keyboard_text.o
-KERNEL_OBJECTS += build/kernel/font.o
-KERNEL_OBJECTS += build/kernel/table_format.o build/kernel/table.o
-KERNEL_OBJECTS += build/kernel/terminal_view.o
-KERNEL_OBJECTS += build/kernel/shell.o build/kernel/i18n.o
-KERNEL_OBJECTS += build/kernel/grapheme.o
-KERNEL_OBJECTS += build/kernel/psf2.o build/kernel/renderer.o
-KERNEL_OBJECTS += build/kernel/settings_core.o
-KERNEL_OBJECTS += build/kernel/font_file.o
-KERNEL_OBJECTS += build/kernel/settings_runtime.o
-KERNEL_OBJECTS += build/kernel/ui.o
-KERNEL_OBJECTS += build/kernel/completion.o
 
 .PHONY: check-settings-unit
 check-settings-unit: build/include/messages.h build/include/unicode.inc
@@ -39,7 +28,7 @@ check-renderer-unit: build/include/terminus_font.inc build/include/unicode.inc
 
 build/include/unicode.inc: unicode/17.0.0/*.txt scripts/gen-unicode.py
 	python3 scripts/gen-unicode.py
-build/kernel/grapheme.o: build/include/unicode.inc
+$(BUILD_DIR)/obj/kernel/grapheme.o: build/include/unicode.inc
 .PHONY: check-grapheme-unit
 check-grapheme-unit: build/include/unicode.inc
 	mkdir -p build/tests
@@ -48,7 +37,7 @@ check-grapheme-unit: build/include/unicode.inc
 
 build/include/messages.h build/include/messages.inc build/include/commands.inc &: locales/en-US.json locales/pt-BR.json locales/commands.tsv locales/options.tsv scripts/gen-catalog.py
 	python3 scripts/gen-catalog.py
-build/kernel/shell.o build/kernel/i18n.o: build/include/messages.h build/include/messages.inc build/include/commands.inc
+$(BUILD_DIR)/obj/kernel/shell.o $(BUILD_DIR)/obj/kernel/i18n.o: build/include/messages.h build/include/messages.inc build/include/commands.inc
 $(KERNEL_OBJECTS): build/include/messages.h
 
 .PHONY: check-shell-unit
@@ -59,37 +48,7 @@ check-shell-unit: build/include/messages.h build/include/messages.inc build/incl
 
 build/include/terminus_font.inc: fonts/terminus/ter-u16n.bdf scripts/gen-font.py
 	python3 scripts/gen-font.py $< $@
-build/kernel/font.o: build/include/terminus_font.inc
-KERNEL_OBJECTS += build/kernel/resource_core.o build/kernel/process_resources.o
-KERNEL_OBJECTS += build/kernel/address_space_core.o build/kernel/address_space.o
-KERNEL_OBJECTS += build/kernel/user_mode.o
-KERNEL_OBJECTS += build/kernel/syscall.o
-KERNEL_OBJECTS += build/kernel/syscall_fs.o
-KERNEL_OBJECTS += build/kernel/fs_syscall_test.o
-KERNEL_OBJECTS += build/kernel/fs_disk_test.o
-KERNEL_OBJECTS += build/kernel/elf64.o
-KERNEL_OBJECTS += build/kernel/syscall_services.o build/kernel/executable.o
-KERNEL_OBJECTS += build/kernel/boot_info.o build/kernel/boot_convert.o build/kernel/platform_boot.o build/kernel/platform_acpi.o
-KERNEL_OBJECTS += build/kernel/hal_device.o build/kernel/mmio.o build/kernel/video.o build/kernel/framebuffer.o build/kernel/keyboard_runtime.o build/kernel/pci_core.o
-KERNEL_OBJECTS += build/kernel/elf_file.o
-KERNEL_OBJECTS += build/kernel/programs.o
-KERNEL_OBJECTS += build/kernel/monitor.o
-KERNEL_OBJECTS += build/kernel/block.o
-KERNEL_OBJECTS += build/kernel/ata_core.o build/kernel/storage.o
-KERNEL_OBJECTS += build/kernel/storage_test.o
-KERNEL_OBJECTS += build/kernel/vfs_core.o build/kernel/ramfs.o
-KERNEL_OBJECTS += build/kernel/vfs.o build/kernel/vfs_terminal.o build/kernel/vfs_test.o
-KERNEL_OBJECTS += build/kernel/bootfs_core.o build/kernel/bootfs.o
-KERNEL_OBJECTS += build/kernel/fat32.o
-KERNEL_OBJECTS += build/kernel/fat32_write.o
-KERNEL_OBJECTS += build/kernel/fat32_runtime.o
-KERNEL_OBJECTS += build/kernel/fat32_clock.o
-KERNEL_OBJECTS += build/kernel/fat32_write_selftest.o
-KERNEL_OBJECTS += build/kernel/hal_memory.o build/kernel/hal_memory_selftest.o
-KERNEL_OBJECTS += build/kernel/time_core.o build/kernel/hal_timer.o build/kernel/timer.o build/kernel/calendar.o build/kernel/hal_time_selftest.o build/kernel/pit.o build/kernel/cmos.o
-KERNEL_OBJECTS += build/kernel/hal_interrupts.o build/kernel/interrupt_state.o build/kernel/descriptors.o build/kernel/apic.o build/kernel/fault.o build/kernel/pic.o
-KERNEL_OBJECTS += build/kernel/hal_cpu.o build/kernel/hal_cpu_info.o build/kernel/hal_cpu_selftest.o
-KERNEL_OBJECTS += build/kernel/hal_io.o build/kernel/syscall_dispatch.o build/kernel/boot_requests.o build/kernel/boot_selftest.o build/kernel/platform_pci.o
+$(BUILD_DIR)/obj/kernel/font.o: build/include/terminus_font.inc
 
 .PHONY: check-toolchain
 check-toolchain:
@@ -99,9 +58,9 @@ check-toolchain:
 setup-limine:
 	bash scripts/setup-limine.sh
 
-KERNEL_CFLAGS := $(CFLAGS) -mcmodel=kernel -fno-asynchronous-unwind-tables -fno-unwind-tables -O2 -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include -Ibuild/include -MMD -MP
+KERNEL_CFLAGS := $(CFLAGS) $(ARCH_KERNEL_CFLAGS) -fno-asynchronous-unwind-tables -fno-unwind-tables -O2 -Ikernel/include -Ihal/include -Iboot/limine/include -I$(PLATFORM_DIR)/include -Ibuild/include -I$(BUILD_DIR)/include -MMD -MP
 
-kernel: check-source-layout build/kernel.elf
+kernel: check-source-layout $(BUILD_ROOT)/kernel.elf
 
 check-kernel-arch:
 	@test "$(ARCH)" = x86_64 || { echo "O kernel inicial suporta apenas ARCH=x86_64."; exit 1; }
@@ -110,96 +69,90 @@ build/include/version.h: VERSION Makefile
 	mkdir -p $(@D)
 	printf '#define NEXUS_VERSION "%s"\n' "$$(tr -d '\r\n' < VERSION)" > $@
 
-build/kernel/%.o: kernel/%.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/kernel/entry.o: arch/x86_64/asm/entry.asm toolchain.mk Makefile | check-kernel-arch
-	mkdir -p $(@D)
-	$(AS) $(ASFLAGS) $< -o $@
 
-build/kernel/interrupt_stubs.o: arch/x86_64/asm/interrupts.asm toolchain.mk Makefile | check-kernel-arch
-	mkdir -p $(@D)
-	$(AS) $(ASFLAGS) $< -o $@
-
-build/kernel/process_switch.o: arch/x86_64/asm/process_switch.asm toolchain.mk Makefile | check-kernel-arch
-	mkdir -p $(@D)
-	$(AS) $(ASFLAGS) $< -o $@
-
-build/include/syscall_abi.inc: kernel/include/syscall_abi.h scripts/gen-syscall-abi.py
+$(BUILD_DIR)/include/syscall_abi.inc: kernel/include/syscall_abi.h scripts/gen-syscall-abi.py
 	mkdir -p $(@D)
 	python3 scripts/gen-syscall-abi.py $< $@
 
-USER_CFLAGS := -std=c11 -ffreestanding -fno-stack-protector -fno-pie -fno-pic -fno-asynchronous-unwind-tables -fno-unwind-tables -m64 -mno-red-zone -mgeneral-regs-only -Os -Wall -Wextra -Werror -Iuser/include -Iuser/arch/x86_64/include -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include
+USER_CFLAGS := $(CFLAGS) -fno-asynchronous-unwind-tables -fno-unwind-tables -Os -MMD -MP -Iuser/include -I$(USER_ARCH_DIR)/include -Ikernel/include -Ihal/include -Iboot/limine/include -I$(PLATFORM_DIR)/include
 
-build/user/%.o: user/%.c user/include/syscall.h user/include/syscall_transport.h user/arch/x86_64/include/arch/syscall_transport.h kernel/include/syscall_abi.h Makefile
+$(BUILD_DIR)/user/%.o: user/%.c user/include/syscall.h user/include/syscall_transport.h $(USER_ARCH_DIR)/include/arch/syscall_transport.h kernel/include/syscall_abi.h Makefile
 	mkdir -p $(@D)
 	$(CC) $(USER_CFLAGS) -c $< -o $@
 
-build/user/elf_start.o: user/arch/x86_64/asm/elf_start.asm build/include/syscall_abi.inc Makefile
+$(BUILD_DIR)/user/elf_start.o: $(USER_ARCH_DIR)/asm/elf_start.asm $(BUILD_DIR)/include/syscall_abi.inc Makefile
 	mkdir -p $(@D)
-	$(AS) $(ASFLAGS) -Ibuild/include/ $< -o $@
+	$(AS) $(ASFLAGS) -I$(BUILD_DIR)/include/ $< -o $@
 
-build/user/elf_alpha.o build/user/elf_beta.o build/user/elf_fault.o build/user/elf_busy.o: user/include/elf_runtime.h
+$(BUILD_DIR)/user/elf_alpha.o $(BUILD_DIR)/user/elf_beta.o $(BUILD_DIR)/user/elf_fault.o $(BUILD_DIR)/user/elf_busy.o: user/include/elf_runtime.h
 
-build/user/alpha.elf: build/user/elf_alpha.o build/user/elf_start.o user/elf_linker.ld
-	$(LD) -nostdlib -m elf_x86_64 -z max-page-size=0x1000 -T user/elf_linker.ld build/user/elf_start.o build/user/elf_alpha.o -o $@
+$(BUILD_DIR)/user/alpha.elf: $(BUILD_DIR)/user/elf_alpha.o $(BUILD_DIR)/user/elf_start.o $(USER_ELF_LINKER) $(BUILD_CONFIG) $(MAKE_CONFIG) scripts/check-elf-arch.py
+	python3 scripts/check-elf-arch.py $(ARCH) $(filter %.o,$^)
+	$(LD) $(LDFLAGS) -z max-page-size=0x1000 -T $(USER_ELF_LINKER) $(BUILD_DIR)/user/elf_start.o $(BUILD_DIR)/user/elf_alpha.o -o $@
 
-build/user/beta.elf: build/user/elf_beta.o build/user/elf_start.o user/elf_linker.ld
-	$(LD) -nostdlib -m elf_x86_64 -z max-page-size=0x1000 -T user/elf_linker.ld build/user/elf_start.o build/user/elf_beta.o -o $@
+$(BUILD_DIR)/user/beta.elf: $(BUILD_DIR)/user/elf_beta.o $(BUILD_DIR)/user/elf_start.o $(USER_ELF_LINKER) $(BUILD_CONFIG) $(MAKE_CONFIG) scripts/check-elf-arch.py
+	python3 scripts/check-elf-arch.py $(ARCH) $(filter %.o,$^)
+	$(LD) $(LDFLAGS) -z max-page-size=0x1000 -T $(USER_ELF_LINKER) $(BUILD_DIR)/user/elf_start.o $(BUILD_DIR)/user/elf_beta.o -o $@
 
-build/user/fault.elf: build/user/elf_fault.o build/user/elf_start.o user/elf_linker.ld
-	$(LD) -nostdlib -m elf_x86_64 -z max-page-size=0x1000 -T user/elf_linker.ld build/user/elf_start.o build/user/elf_fault.o -o $@
+$(BUILD_DIR)/user/fault.elf: $(BUILD_DIR)/user/elf_fault.o $(BUILD_DIR)/user/elf_start.o $(USER_ELF_LINKER) $(BUILD_CONFIG) $(MAKE_CONFIG) scripts/check-elf-arch.py
+	python3 scripts/check-elf-arch.py $(ARCH) $(filter %.o,$^)
+	$(LD) $(LDFLAGS) -z max-page-size=0x1000 -T $(USER_ELF_LINKER) $(BUILD_DIR)/user/elf_start.o $(BUILD_DIR)/user/elf_fault.o -o $@
 
-build/user/busy.elf: build/user/elf_busy.o build/user/elf_start.o user/elf_linker.ld
-	$(LD) -nostdlib -m elf_x86_64 -z max-page-size=0x1000 -T user/elf_linker.ld build/user/elf_start.o build/user/elf_busy.o -o $@
+$(BUILD_DIR)/user/busy.elf: $(BUILD_DIR)/user/elf_busy.o $(BUILD_DIR)/user/elf_start.o $(USER_ELF_LINKER) $(BUILD_CONFIG) $(MAKE_CONFIG) scripts/check-elf-arch.py
+	python3 scripts/check-elf-arch.py $(ARCH) $(filter %.o,$^)
+	$(LD) $(LDFLAGS) -z max-page-size=0x1000 -T $(USER_ELF_LINKER) $(BUILD_DIR)/user/elf_start.o $(BUILD_DIR)/user/elf_busy.o -o $@
 
-build/user/fsio.elf: build/user/elf_fsio.o build/user/elf_start.o user/elf_linker.ld
-	$(LD) -nostdlib -m elf_x86_64 -z max-page-size=0x1000 -T user/elf_linker.ld build/user/elf_start.o build/user/elf_fsio.o -o $@
+$(BUILD_DIR)/user/fsio.elf: $(BUILD_DIR)/user/elf_fsio.o $(BUILD_DIR)/user/elf_start.o $(USER_ELF_LINKER) $(BUILD_CONFIG) $(MAKE_CONFIG) scripts/check-elf-arch.py
+	python3 scripts/check-elf-arch.py $(ARCH) $(filter %.o,$^)
+	$(LD) $(LDFLAGS) -z max-page-size=0x1000 -T $(USER_ELF_LINKER) $(BUILD_DIR)/user/elf_start.o $(BUILD_DIR)/user/elf_fsio.o -o $@
 
-build/user/hold.elf: build/user/elf_fshold.o build/user/elf_start.o user/elf_linker.ld
-	$(LD) -nostdlib -m elf_x86_64 -z max-page-size=0x1000 -T user/elf_linker.ld build/user/elf_start.o build/user/elf_fshold.o -o $@
+$(BUILD_DIR)/user/hold.elf: $(BUILD_DIR)/user/elf_fshold.o $(BUILD_DIR)/user/elf_start.o $(USER_ELF_LINKER) $(BUILD_CONFIG) $(MAKE_CONFIG) scripts/check-elf-arch.py
+	python3 scripts/check-elf-arch.py $(ARCH) $(filter %.o,$^)
+	$(LD) $(LDFLAGS) -z max-page-size=0x1000 -T $(USER_ELF_LINKER) $(BUILD_DIR)/user/elf_start.o $(BUILD_DIR)/user/elf_fshold.o -o $@
 
-build/user/fsfault.elf: build/user/elf_fsfault.o build/user/elf_start.o user/elf_linker.ld
-	$(LD) -nostdlib -m elf_x86_64 -z max-page-size=0x1000 -T user/elf_linker.ld build/user/elf_start.o build/user/elf_fsfault.o -o $@
+$(BUILD_DIR)/user/fsfault.elf: $(BUILD_DIR)/user/elf_fsfault.o $(BUILD_DIR)/user/elf_start.o $(USER_ELF_LINKER) $(BUILD_CONFIG) $(MAKE_CONFIG) scripts/check-elf-arch.py
+	python3 scripts/check-elf-arch.py $(ARCH) $(filter %.o,$^)
+	$(LD) $(LDFLAGS) -z max-page-size=0x1000 -T $(USER_ELF_LINKER) $(BUILD_DIR)/user/elf_start.o $(BUILD_DIR)/user/elf_fsfault.o -o $@
 
-build/user/syscall_registers.o: user/arch/x86_64/asm/syscall_registers.asm build/include/syscall_abi.inc Makefile
+$(BUILD_DIR)/user/syscall_registers.o: $(USER_ARCH_DIR)/asm/syscall_registers.asm $(BUILD_DIR)/include/syscall_abi.inc Makefile
 	mkdir -p $(@D)
-	$(AS) $(ASFLAGS) -Ibuild/include/ $< -o $@
+	$(AS) $(ASFLAGS) -I$(BUILD_DIR)/include/ $< -o $@
 
-build/user/syscall-test.elf: build/user/syscall_test.o build/user/syscall_registers.o user/linker.ld
-	$(LD) -nostdlib -m elf_x86_64 -T user/linker.ld build/user/syscall_test.o build/user/syscall_registers.o -o $@
+$(BUILD_DIR)/user/syscall-test.elf: $(BUILD_DIR)/user/syscall_test.o $(BUILD_DIR)/user/syscall_registers.o $(USER_LINKER) $(BUILD_CONFIG) $(MAKE_CONFIG) scripts/check-elf-arch.py
+	python3 scripts/check-elf-arch.py $(ARCH) $(filter %.o,$^)
+	$(LD) $(LDFLAGS) -T $(USER_LINKER) $(BUILD_DIR)/user/syscall_test.o $(BUILD_DIR)/user/syscall_registers.o -o $@
 
-build/user/syscall-test.bin: build/user/syscall-test.elf
-	objcopy -O binary $< $@
+$(BUILD_DIR)/user/syscall-test.bin: $(BUILD_DIR)/user/syscall-test.elf
+	$(OBJCOPY) -O binary $< $@
 
-build/user/read-test.elf: build/user/read_test.o user/linker.ld
-	$(LD) -nostdlib -m elf_x86_64 -T user/linker.ld build/user/read_test.o -o $@
+$(BUILD_DIR)/user/read-test.elf: $(BUILD_DIR)/user/read_test.o $(USER_LINKER) $(BUILD_CONFIG) $(MAKE_CONFIG) scripts/check-elf-arch.py
+	python3 scripts/check-elf-arch.py $(ARCH) $(filter %.o,$^)
+	$(LD) $(LDFLAGS) -T $(USER_LINKER) $(BUILD_DIR)/user/read_test.o -o $@
 
-build/user/read-test.bin: build/user/read-test.elf
-	objcopy -O binary $< $@
+$(BUILD_DIR)/user/read-test.bin: $(BUILD_DIR)/user/read-test.elf
+	$(OBJCOPY) -O binary $< $@
 
-build/kernel/user_mode.o: arch/x86_64/asm/user_mode.asm toolchain.mk Makefile build/include/syscall_abi.inc build/user/syscall-test.bin build/user/read-test.bin | check-kernel-arch
-	mkdir -p $(@D)
-	$(AS) $(ASFLAGS) -Ibuild/include/ $< -o $@
+$(BUILD_DIR)/kernel.elf: $(KERNEL_OBJECTS) $(KERNEL_LINKER) $(BUILD_CONFIG) $(MAKE_CONFIG) scripts/check-elf-arch.py | check-kernel-arch
+	python3 scripts/check-elf-arch.py $(ARCH) $(filter %.o,$^)
+	$(LD) $(LDFLAGS) -z max-page-size=0x1000 -T $(KERNEL_LINKER) $(KERNEL_OBJECTS) -o $@
 
-build/kernel.elf: $(KERNEL_OBJECTS) kernel/linker.ld | check-kernel-arch
-	$(LD) $(LDFLAGS) -z max-page-size=0x1000 -T kernel/linker.ld $(KERNEL_OBJECTS) -o $@
+iso: $(BUILD_ROOT)/nexusos.iso
 
-iso: kernel setup-limine build/user/alpha.elf build/user/beta.elf build/user/fault.elf build/user/busy.elf
-	bash scripts/build-iso.sh
+$(BUILD_DIR)/nexusos.iso: kernel setup-limine $(PUBLIC_USER_ELFS) $(BUILD_DIR)/user/alpha.elf $(BUILD_DIR)/user/beta.elf $(BUILD_DIR)/user/fault.elf $(BUILD_DIR)/user/busy.elf
+	bash scripts/build-iso.sh boot/limine.conf $@ $(BUILD_DIR)
 
 run: iso
-	$(QEMU) $(QEMUFLAGS) -cdrom build/nexusos.iso -display $(DISPLAY_BACKEND) -serial mon:stdio
+	$(QEMU) $(QEMUFLAGS) -cdrom $(BUILD_ROOT)/nexusos.iso -display $(DISPLAY_BACKEND) -serial mon:stdio
 
 run-uefi: iso
-	$(QEMU) $(QEMUFLAGS) -cdrom build/nexusos.iso -display $(DISPLAY_BACKEND) -serial mon:stdio -drive if=pflash,format=raw,readonly=on,file=$(OVMF)
+	$(QEMU) $(QEMUFLAGS) -cdrom $(BUILD_ROOT)/nexusos.iso -display $(DISPLAY_BACKEND) -serial mon:stdio -drive if=pflash,format=raw,readonly=on,file=$(OVMF)
 
 .PHONY: debug debug-uefi gdb check-gdb
 debug: iso
-	$(QEMU) $(QEMUFLAGS) -cdrom build/nexusos.iso -display $(DISPLAY_BACKEND) -serial mon:stdio -S -gdb tcp:127.0.0.1:1234
+	$(QEMU) $(QEMUFLAGS) -cdrom $(BUILD_ROOT)/nexusos.iso -display $(DISPLAY_BACKEND) -serial mon:stdio -S -gdb tcp:127.0.0.1:1234
 debug-uefi: iso
-	$(QEMU) $(QEMUFLAGS) -cdrom build/nexusos.iso -display $(DISPLAY_BACKEND) -serial mon:stdio -drive if=pflash,format=raw,readonly=on,file=$(OVMF) -S -gdb tcp:127.0.0.1:1234
+	$(QEMU) $(QEMUFLAGS) -cdrom $(BUILD_ROOT)/nexusos.iso -display $(DISPLAY_BACKEND) -serial mon:stdio -drive if=pflash,format=raw,readonly=on,file=$(OVMF) -S -gdb tcp:127.0.0.1:1234
 gdb:
 	gdb -x scripts/kernel.gdb
 check-gdb: iso
@@ -370,11 +323,11 @@ check-runtime-unit:
 	build/tests/runtime
 
 .PHONY: check-fs-syscalls
-check-fs-syscalls: iso build/user/fsio.elf
+check-fs-syscalls: iso $(BUILD_ROOT)/user/fsio.elf
 	python3 scripts/check-fs-syscalls.py
 
 .PHONY: check-fs-integration
-check-fs-integration: iso build/user/fsio.elf build/user/hold.elf build/user/fsfault.elf check-vfs-unit check-elf-unit check-fat32-write-unit
+check-fs-integration: iso $(BUILD_ROOT)/user/fsio.elf $(BUILD_ROOT)/user/hold.elf $(BUILD_ROOT)/user/fsfault.elf check-vfs-unit check-elf-unit check-fat32-write-unit
 	python3 scripts/check-fs-integration.py
 
 .PHONY: check-fat32-write-unit
@@ -459,7 +412,7 @@ check-diagnostics: iso check-monitor-unit check-table-unit
 check-release: check-shell-unit check-settings-unit check-grapheme-unit check-renderer-unit check-completion-unit
 check-release: check-terminal-prompt-unit
 check-release: check-table-unit check-terminal-view-unit
-check-release: iso build/user/fsio.elf build/user/hold.elf build/user/fsfault.elf check-keyboard-unit check-utf8-unit check-acpi check-memory-unit check-pmm-unit check-vmm-unit check-heap-unit check-processes-unit check-resources-unit check-scheduler-unit check-address-space-unit check-elf-unit check-monitor-unit check-runtime-unit check-console-unit check-block-unit check-ata-unit check-vfs-unit check-ramfs-unit check-bootfs-unit check-fat32-unit check-fat32-write-unit
+check-release: iso $(BUILD_ROOT)/user/fsio.elf $(BUILD_ROOT)/user/hold.elf $(BUILD_ROOT)/user/fsfault.elf check-keyboard-unit check-utf8-unit check-acpi check-memory-unit check-pmm-unit check-vmm-unit check-heap-unit check-processes-unit check-resources-unit check-scheduler-unit check-address-space-unit check-elf-unit check-monitor-unit check-runtime-unit check-console-unit check-block-unit check-ata-unit check-vfs-unit check-ramfs-unit check-bootfs-unit check-fat32-unit check-fat32-write-unit
 	python3 scripts/check-release.py
 
 # Compatibilidade com os comandos da etapa anterior: agora incluem o kernel.
@@ -470,189 +423,36 @@ run-bootloader-uefi: run-uefi
 check-bootloader: check-kernel
 
 
-build/kernel/hal_cpu.o: arch/x86_64/cpu.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
-build/kernel/hal_cpu_info.o: arch/x86_64/cpu_info.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
-build/kernel/hal_cpu_selftest.o: kernel/hal_cpu_selftest.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
-build/kernel/hal_cpu.o build/kernel/hal_cpu_info.o: KERNEL_CFLAGS += -Iarch/x86_64/include
-
 # Stage 2: explicit source locations; preserve existing artifact paths.
-build/kernel/interrupts.o: arch/x86_64/interrupts.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
 # Separate object name also leaves stale stage-6 process.d prerequisites unused.
-build/kernel/process_runtime.o: kernel/process.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/kernel/context.o: arch/x86_64/context.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/kernel/context_core.o: arch/x86_64/context_core.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/kernel/process_selftest.o: arch/x86_64/process_selftest.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/kernel/vmm.o: arch/x86_64/mm/vmm.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/kernel/vmm_core.o: arch/x86_64/mm/vmm_core.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/kernel/address_space.o: arch/x86_64/mm/address_space.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/kernel/address_space_core.o: arch/x86_64/mm/address_space_core.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/kernel/panic.o: arch/x86_64/panic.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/kernel/serial.o: drivers/serial/uart16550.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/kernel/keyboard.o: drivers/keyboard/ps2.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/kernel/keyboard_runtime.o: kernel/keyboard.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/kernel/mmio.o: arch/x86_64/mmio.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/kernel/framebuffer.o: drivers/video/framebuffer.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/kernel/pci_core.o: platform/pc/pci_core.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/kernel/ata_core.o: drivers/storage/ata_pio.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/kernel/storage.o: drivers/storage/ata_runtime.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/kernel/power.o: platform/pc/power.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/kernel/acpi_s5.o: platform/pc/acpi_s5.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
-build/kernel/cmos.o: drivers/rtc/cmos.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
-
-build/kernel/hal_io.o: arch/x86_64/io.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
-
-build/kernel/syscall_dispatch.o: arch/x86_64/syscall_dispatch.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
-
-build/kernel/syscall_services.o: kernel/syscall_dispatch.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
-
-build/kernel/executable.o: arch/x86_64/executable.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
-
-build/kernel/boot_requests.o: boot/limine/requests.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
-
-build/kernel/boot_convert.o: boot/limine/convert.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
-
-build/kernel/platform_boot.o: platform/pc/boot.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
-
-build/kernel/platform_acpi.o: platform/pc/acpi.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
-
-build/kernel/boot_selftest.o: arch/x86_64/boot_selftest.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
-
-build/kernel/platform_pci.o: platform/pc/pci.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
-
-build/kernel/interrupts.o build/kernel/context.o build/kernel/context_core.o build/kernel/process_selftest.o build/kernel/vmm.o build/kernel/vmm_core.o build/kernel/address_space.o build/kernel/address_space_core.o build/kernel/panic.o build/kernel/hal_io.o build/kernel/syscall_dispatch.o build/kernel/boot_selftest.o: KERNEL_CFLAGS += -Iarch/x86_64/include
 
 
 # Stage 4: CPU tables, controller and generic IRQ dispatch.
-build/kernel/hal_interrupts.o: kernel/hal_interrupts.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
-build/kernel/interrupt_state.o: arch/x86_64/interrupt_state.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
-build/kernel/descriptors.o: arch/x86_64/descriptors.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
-build/kernel/apic.o: arch/x86_64/apic.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
-build/kernel/fault.o: arch/x86_64/fault.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
-build/kernel/pic.o: platform/pc/pic.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
-build/kernel/interrupt_state.o build/kernel/descriptors.o build/kernel/apic.o build/kernel/fault.o: KERNEL_CFLAGS += -Iarch/x86_64/include
-
 
 # Stage 5: hardware sources and generic time/calendar accounting.
-build/kernel/time_core.o: kernel/time_core.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
-build/kernel/hal_timer.o: kernel/hal_timer.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
-build/kernel/timer.o: kernel/timer.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
-build/kernel/calendar.o: kernel/calendar.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
-build/kernel/hal_time_selftest.o: kernel/hal_time_selftest.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
-build/kernel/pit.o: drivers/timer/pit.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
--include $(wildcard build/kernel/*.d)
+-include $(KERNEL_OBJECTS:.o=.d)
+-include $(wildcard $(BUILD_DIR)/user/*.d)
 $(KERNEL_OBJECTS): build/include/messages.h
 
 .PHONY: check-completion-unit
@@ -762,16 +562,6 @@ check-serial-unit:
 	build/tests/serial
 check-release: check-device-unit check-mmio-unit check-pci-unit check-ps2-unit check-serial-unit
 
-build/kernel/power_policy.o: kernel/power.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
-build/kernel/machine_reset.o: arch/x86_64/reset.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
-build/kernel/power_s5.o: platform/pc/power_s5.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
-	mkdir -p $(@D)
-	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
-
 .PHONY: check-hal-power-unit check-power-machine-unit check-power-policy-unit
 check-hal-power-unit:
 	mkdir -p build/tests
@@ -798,8 +588,53 @@ check-devices: iso check-devices-unit
 check-release: check-devices-unit
 
 .PHONY: check-subsystems
-check-subsystems: iso build/user/fsio.elf build/user/hold.elf build/user/fsfault.elf check-source-layout
+check-subsystems: iso $(BUILD_ROOT)/user/fsio.elf $(BUILD_ROOT)/user/hold.elf $(BUILD_ROOT)/user/fsfault.elf check-source-layout
 check-subsystems: check-shell-unit check-completion-unit check-keyboard-unit check-utf8-unit check-grapheme-unit check-renderer-unit check-console-unit check-table-unit check-terminal-view-unit check-terminal-prompt-unit check-settings-unit check-devices-unit
 check-subsystems: check-vfs-unit check-ramfs-unit check-bootfs-unit check-fat32-unit check-fat32-write-unit check-elf-unit check-address-space-unit
 	python3 scripts/check-subsystems.py
 check-shell-unit: tests/fixtures/commands-v0.5.txt
+
+.PHONY: FORCE
+FORCE:
+CONFIG_KERNEL_CFLAGS := $(KERNEL_CFLAGS)
+$(BUILD_CONFIG): FORCE
+	mkdir -p $(@D)
+	printf '%s\n' 'ARCH=$(ARCH)' 'CC=$(CC)' 'AS=$(AS)' 'LD=$(LD)' 'OBJCOPY=$(OBJCOPY)' 'CFLAGS=$(CONFIG_KERNEL_CFLAGS)' 'USER_CFLAGS=$(USER_CFLAGS)' 'ASFLAGS=$(ASFLAGS)' 'LDFLAGS=$(LDFLAGS)' > $@.tmp
+	cmp -s $@.tmp $@ && rm -f $@.tmp || mv $@.tmp $@
+
+$(KERNEL_OBJECTS) $(USER_OBJECTS): $(BUILD_CONFIG) $(MAKE_CONFIG)
+$(filter $(BUILD_DIR)/obj/arch/%,$(KERNEL_OBJECTS)): KERNEL_CFLAGS += -I$(ARCH_DIR)/include
+$(BUILD_DIR)/obj/%.o: %.c $(MAKE_CONFIG) build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+$(BUILD_DIR)/obj/%.o: %.asm $(MAKE_CONFIG) $(BUILD_DIR)/include/syscall_abi.inc | check-kernel-arch
+	mkdir -p $(@D)
+	$(AS) $(ASFLAGS) -I$(BUILD_DIR)/include/ $< -o $@
+
+$(BUILD_DIR)/obj/arch/$(ARCH)/asm/user_mode.o: arch/$(ARCH)/asm/user_mode.asm $(BUILD_DIR)/user/syscall-test.bin $(BUILD_DIR)/user/read-test.bin
+	mkdir -p $(@D)
+	$(AS) $(ASFLAGS) -I$(BUILD_DIR)/include/ -DSYSCALL_TEST_IMAGE='"$(BUILD_DIR)/user/syscall-test.bin"' -DREAD_TEST_IMAGE='"$(BUILD_DIR)/user/read-test.bin"' $< -o $@
+
+$(BUILD_ROOT)/kernel.elf: $(BUILD_DIR)/kernel.elf FORCE
+	python3 scripts/check-elf-arch.py $(ARCH) $<
+	mkdir -p $(@D)
+	cmp -s $< $@ || cp $< $@
+$(BUILD_ROOT)/user/%.elf: $(BUILD_DIR)/user/%.elf FORCE
+	python3 scripts/check-elf-arch.py $(ARCH) $<
+	mkdir -p $(@D)
+	cmp -s $< $@ || cp $< $@
+$(BUILD_ROOT)/user/%.bin: $(BUILD_DIR)/user/%.bin FORCE
+	mkdir -p $(@D)
+	cmp -s $< $@ || cp $< $@
+$(BUILD_ROOT)/nexusos.iso: $(BUILD_DIR)/nexusos.iso FORCE
+	mkdir -p $(@D)
+	cmp -s $< $@ || cp $< $@
+
+.PHONY: print-build-config
+print-build-config:
+	@printf '%s\n' 'ARCH=$(ARCH)' 'BUILD_DIR=$(BUILD_DIR)' 'CC=$(CC)' 'AS=$(AS)' 'LD=$(LD)' 'CFLAGS=$(CFLAGS)' 'KERNEL_LINKER=$(KERNEL_LINKER)' 'USER_LINKER=$(USER_LINKER)' 'SOURCES=$(KERNEL_SOURCES) $(ARCH_SOURCES)' 'OBJECTS=$(KERNEL_OBJECTS)'
+
+.PHONY: check-build-unit
+check-build-unit: build/include/messages.h build/include/commands.inc build/include/unicode.inc build/include/terminus_font.inc
+	python3 tests/build_test.py
+check-release: check-build-unit
