@@ -2,6 +2,12 @@
 
 ## Em desenvolvimento
 
+- Interfaces HAL de reboot e shutdown com capacidades, fontes e erros explicitos; politica de sincronizacao de volumes e exclusao de preempcao separada dos mecanismos de hardware.
+- Desligamento ACPI S5 isolado na plataforma PC e reset ACPI/PS2 no backend x86-64, preservando comandos, mensagens, BIOS/UEFI e terminal ativo quando S5 esta indisponivel.
+- Reentrada e chamadas com IRQs desabilitadas recusadas; operacoes que retornam restauram preempcao. Repouso e parada da CPU permanecem nas interfaces existentes da HAL, com contratos documentados.
+- Testes com I/O injetado para PM1a/PM1b, SCI, timeouts e fallbacks; checker impede acesso direto aos mecanismos pela politica e pelo gateway genericos.
+- Validacao: 46 alvos locais e 11 suites QEMU aprovados, incluindo oito combinacoes de energia BIOS/UEFI, 28 cenarios basicos, sync e persistencia FAT32, processos, syscalls, escalonador, interrupcoes, tempo e GDB. As 26 suites de release foram preservadas; a regressao completa da ISO final continua pendente.
+
 - Catalogo generico de dispositivos com IDs estaveis, estados e erros comuns; disponibilidade de serial, video, teclado e armazenamento registrada no boot.
 - Acesso MMIO de 8/16/32 bits com limites, alinhamento e barreiras, utilizado pelo LAPIC. Portas e enumeracao PCI isoladas nos backends, preservando os bits de status PCI.
 - Protocolo fisico PS/2 separado da fila de entrada, scancodes, layouts e Unicode. Console recebe um modo generico copiado pelo adaptador de framebuffer, preservando RGB/BGR e fallback serial.

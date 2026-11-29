@@ -75,7 +75,8 @@ ausente (2), enderecos obrigatorios (4) e mapa invalido/ausente (6). Sem video
 valido, usa serial; sem modulos, o volume de boot fica vazio. Sem cmdline, nao ha
 opcoes. Sem identificacao de firmware, o tipo e desconhecido; RSDP continua sendo
 uma informacao independente. Sem ACPI suportado, shutdown fica indisponivel e
-reboot pode usar o fallback existente.
+reboot pode usar o fallback existente. A execucao de S5 e reset fica separada
+da descoberta, com capacidades e erros na [HAL de energia](hal-power.md).
 
 A referencia DT e opaca; `device_tree_bytes` permanece zero porque nenhum blob
 foi validado. Um futuro backend devera validar endereco/tamanho/formato antes

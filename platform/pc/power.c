@@ -1,13 +1,10 @@
+#include <platform/power.h>
+#include <hal/power_backend.h>
 #include <timer.h>
-#include <ui.h>
-#include <stddef.h>
-#include <platform/firmware.h>
-#include <interrupts.h>
 #include <io.h>
+#include <i18n.h>
 #include <log.h>
-#include <power.h>
-#include <process.h>
-#include <vfs.h>
+#include <stddef.h>
 
 static struct platform_acpi_power acpi;
 static const uint8_t *firmware_map(void *context,uint64_t physical,size_t size) {
@@ -32,54 +29,52 @@ static const uint8_t *firmware_map(void *context,uint64_t physical,size_t size) 
     return (const uint8_t *)(uintptr_t)(direct_map + physical);
 }
 
-void power_init(const struct boot_info *boot) {
+static uint8_t read8(void *context,uint16_t port) { (void)context;return inb(port); }
+static uint16_t read16(void *context,uint16_t port) { (void)context;return inw(port); }
+static void write8(void *context,uint16_t port,uint8_t value) { (void)context;outb(port,value); }
+static void write16(void *context,uint16_t port,uint16_t value) { (void)context;outw(port,value); }
+static void wait_ticks(void *context,uint64_t ticks) { (void)context;timer_wait(ticks); }
+static void drain(void *context) {
+    (void)context;
+    for(unsigned int i=0;i<1000000;++i)if(inb(0x3fd)&0x40)return;
+}
+static void notify(void *context,enum hal_machine_event event) {
+    (void)context;
+    switch(event) {
+    case HAL_MACHINE_REBOOT_REQUEST:log_info("power",msg(M_POWER_REBOOT));break;
+    case HAL_MACHINE_RESET_FIRMWARE:log_info("power",msg(M_POWER_RESET));break;
+    case HAL_MACHINE_RESET_FALLBACK:log_warn("power",msg(M_POWER_RESET_FALLBACK));break;
+    case HAL_MACHINE_REBOOT_FAILED:log_error("power",msg(M_POWER_REBOOT_FAILED));break;
+    case HAL_MACHINE_SHUTDOWN_UNSUPPORTED:log_error("power",msg(M_POWER_S5_UNAVAILABLE));break;
+    case HAL_MACHINE_ENABLE_TIMEOUT:log_error("power",msg(M_POWER_TIMEOUT));break;
+    case HAL_MACHINE_SHUTDOWN_REQUEST:log_info("power",msg(M_POWER_SHUTDOWN));break;
+    case HAL_MACHINE_SHUTDOWN_FAILED:log_error("power",msg(M_POWER_SHUTDOWN_FAILED));break;
+    }
+}
+static const struct hal_machine_io io={read8,read16,write8,write16,wait_ticks,drain,notify,NULL};
+static enum hal_device_error reboot(void *context) {
+    const struct platform_acpi_power *config=context;
+    const struct hal_machine_reset reset={config->reset_port,config->reset_value};
+    return hal_machine_reboot(&reset,&io);
+}
+static enum hal_device_error shutdown(void *context) { return platform_power_s5(context,&io); }
+static void unsupported(void *context,enum hal_power_action action) {
+    (void)context;
+    if(action==HAL_POWER_SHUTDOWN)notify(NULL,HAL_MACHINE_SHUTDOWN_UNSUPPORTED);
+}
+void platform_power_init(const struct boot_info *boot) {
+    static bool initialized;
+    if(initialized)return;
     struct platform_firmware_reader reader={firmware_map,(void *)boot,boot ? boot->firmware.acpi_rsdp:0};
     bool found=platform_acpi_discover(boot ? &reader:NULL,&acpi);
     if(found)log_info("power","ACPI: reset=%s S5=%s",acpi.reset_port ? "IO":"PS/2 fallback",acpi.sleep_supported ? "pronto":"indisponivel");
     else log_warn("power","ACPI ausente ou formato nao suportado; shutdown indisponivel.");
-}
-static void flush_serial(void) {
-    for (unsigned int i = 0; i < 1000000; ++i) if (inb(0x3fd) & 0x40) return;
-}
-
-static bool reboot_unlocked(void) {
-    log_info("power", msg(M_POWER_REBOOT)); flush_serial();
-    if (acpi.reset_port) {
-        log_info("power", msg(M_POWER_RESET)); flush_serial();
-        outb(acpi.reset_port, acpi.reset_value);
-        timer_wait(10);
-    }
-    log_warn("power", msg(M_POWER_RESET_FALLBACK)); flush_serial();
-    for (unsigned int i = 0; i < 1000000; ++i) {
-        if (!(inb(0x64) & 2)) { outb(0x64, 0xfe); timer_wait(10); break; }
-    }
-    log_error("power", msg(M_POWER_REBOOT_FAILED));
-    return false;
-}
-
-static bool shutdown_unlocked(void) {
-    if (!acpi.sleep_supported) { log_error("power", msg(M_POWER_S5_UNAVAILABLE)); return false; }
-    if (!(inw(acpi.pm1a) & 1)) {
-        if (!acpi.smi_port || !acpi.acpi_enable) return false;
-        outb(acpi.smi_port, acpi.acpi_enable);
-        unsigned int i;
-        for (i = 0; i < 100 && !(inw(acpi.pm1a) & 1); ++i) timer_wait(1);
-        if (i == 100) { log_error("power", msg(M_POWER_TIMEOUT)); return false; }
-    }
-    log_info("power", msg(M_POWER_SHUTDOWN)); flush_serial();
-    outw(acpi.pm1a, (inw(acpi.pm1a) & ~0x3c00u) | ((uint16_t)acpi.sleep_a << 10) | (1u << 13));
-    if (acpi.pm1b) outw(acpi.pm1b, (inw(acpi.pm1b) & ~0x3c00u) | ((uint16_t)acpi.sleep_b << 10) | (1u << 13));
-    timer_wait(10);
-    log_error("power", msg(M_POWER_SHUTDOWN_FAILED));
-    return false;
-}
-bool power_reboot(void) {
-    process_preempt_disable();
-    enum vfs_error sync=vfs_sync_all(); if(sync && sync!=VFS_CONTEXT) log_warn("power",msg(M_POWER_SYNC_REBOOT),ui_vfs_error(sync));
-    bool result = reboot_unlocked(); process_preempt_enable(); return result;
-}
-bool power_shutdown(void) {
-    process_preempt_disable();
-    enum vfs_error sync=vfs_sync_all(); if(sync && sync!=VFS_CONTEXT) log_warn("power",msg(M_POWER_SYNC_SHUTDOWN),ui_vfs_error(sync));
-    bool result = shutdown_unlocked(); process_preempt_enable(); return result;
+    const struct hal_power_backend backend={
+        .info={.reboot=true,.shutdown=acpi.sleep_supported,
+            .reboot_source=acpi.reset_port ? "ACPI + PS/2":"PS/2",
+            .shutdown_source=acpi.sleep_supported ? "ACPI S5":NULL},
+        .reboot=reboot,.shutdown=shutdown,.unsupported=unsupported,.context=&acpi
+    };
+    initialized=hal_power_backend_install(&backend);
+    if(!initialized)log_error("power","Falha ao registrar backend de energia.");
 }

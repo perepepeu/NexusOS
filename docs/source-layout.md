@@ -45,6 +45,7 @@ A versão executável permanece 0.4.5 até a etapa de publicação.
   Despacho, formatos executaveis e contratos publicos em [API e ABI](syscall-elf-boundary.md).
   Entrada generica, firmware e inicializacao PC em [BootInfo e plataforma](boot-platform.md).
   Catalogo, erros, MMIO e fronteiras dos drivers em [Dispositivos](devices.md).
+  Sincronizacao antes de energia, reset, S5 e repouso em [HAL de energia](hal-power.md).
 - Injeções de falha usam `hal/selftest.h` somente para diagnóstico confiável.
   Consultas de IF antes duplicadas no VFS, FAT32 e armazenamento usam a mesma HAL.
 
@@ -62,6 +63,7 @@ Syscalls usam argumentos/resultados genericos; validacao e stack ELF dependentes
 da arquitetura ficam no backend. A entrada de boot usa BootInfo independente do
 protocolo; respostas Limine ficam somente no adaptador. Drivers possuem catalogo
 e erros comuns; PCI fica na plataforma, PS/2 fisico no driver e entrada no kernel.
+Energia separa politica no kernel, gateway HAL, S5 na plataforma e reset na arquitetura.
 O console recebe modo de video generico. A memoria usa geometria publica e espacos opacos;
 a ABI publica x86 e preservada.
 Isso nao comprova portabilidade atual para outra CPU.

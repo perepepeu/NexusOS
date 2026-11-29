@@ -70,6 +70,23 @@ make check-device-unit check-mmio-unit check-pci-unit
 make check-ps2-unit check-serial-unit check-console-unit
 ```
 
+## Energia
+
+`reboot` reinicia a maquina e `shutdown` solicita desligamento ACPI S5. Ambos
+sincronizam os volumes antes da tentativa. Sem S5 suportado, o terminal informa
+a falha e continua ativo; o reboot conserva o reset alternativo por PS/2.
+
+A [HAL de energia e repouso](docs/hal-power.md) separa a politica do kernel,
+os mecanismos de hardware e os retornos de erro. O repouso da CPU usa as
+interfaces de espera da HAL, com o estado de interrupcoes documentado.
+
+No NexusOS, execute `reboot` ou `shutdown`, sem argumentos. Para verificar no WSL:
+
+```sh
+make check-hal-power-unit check-power-machine-unit check-power-policy-unit
+make check-power
+```
+
 ## Armazenamento e arquivos
 
 A v0.4 inclui o [driver de armazenamento ATA PIO](docs/storage.md).

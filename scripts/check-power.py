@@ -81,6 +81,10 @@ def check(mode, scenario, image):
                     time.sleep(0.05)
                 monitor = Monitor(path)
                 wait_for(monitor, process, lambda: READY in log.read_bytes(), "terminal")
+                expected_caps = b"HAL energia: reboot=disponivel shutdown=" + (
+                    b"indisponivel" if scenario in ("fallback", "unsupported") else b"disponivel")
+                if expected_caps not in log.read_bytes():
+                    raise RuntimeError("Capacidades HAL de energia incorretas")
                 monitor.events.clear()
                 action = "shutdown" if scenario in ("shutdown", "unsupported") else "reboot"
                 monitor.type_command(action + " extra")

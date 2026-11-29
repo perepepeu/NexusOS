@@ -38,6 +38,8 @@ for path in (root / "user/include").rglob("*.h"):
         if re.search(r'\b(?:__asm__|__asm|asm)\b\s*(?:volatile\s*)?\(\s*"[^"\s]', line):
             errors.append(f"{path.relative_to(root)}:{number}: userspace CPU instructions must live under user/arch/")
 boundaries={
+    "kernel/power.c":r'\b(?:inb|inw|outb|outw|platform_power_s5|hal_machine_reboot)\s*\(',
+    "kernel/hal_power.c":r'\b(?:inb|inw|outb|outw|platform_power_s5|hal_machine_reboot)\s*\(',
     "kernel/keyboard.c":r'\b(?:inb|inw|inl|outb|outw|outl)\s*\(',
     "kernel/console.c":r'\b(?:boot_framebuffer|boot_video|BOOT_FRAMEBUFFER_RGB)\b',
     "drivers/storage/ata_runtime.c":r'\b0x(?:cf8|cfc)\b',
