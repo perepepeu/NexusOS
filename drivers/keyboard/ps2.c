@@ -60,12 +60,15 @@ static bool device_command(uint8_t value) {
     return false;
 }
 
-static bool ready;
+static bool ready, irq_registered;
+static void ps2_interrupt(unsigned int line, void *context) {
+    (void)line; (void)context; keyboard_irq();
+}
 bool keyboard_ready(void) { return ready; }
 bool keyboard_init(void) {
     uint64_t flags = irq_save();
     ready = false;
-    interrupts_disable_irq(1);
+    if (!hal_irq_mask(1, true)) { irq_restore(flags); return false; }
     head = tail = dropped = 0;
     scan=(struct keyboard_scan){0};
     layout=(struct keyboard_layout_state){.layout=KEYBOARD_US};
@@ -81,8 +84,11 @@ bool keyboard_init(void) {
         && device_command(0xf4);
     config = (config | 1) & ~0x10;
     ok = ok && command(0x60) && data(config);
+    if (ok && !irq_registered) {
+        ok = hal_irq_register(1, ps2_interrupt, 0); irq_registered = ok;
+    }
+    if (ok) ok = hal_irq_mask(1, false);
     ready = ok;
-    if (ok) interrupts_enable_irq(1);
     irq_restore(flags);
     if (ok) log_info("keyboard", "PS/2 pronto: IRQ1, scancodes set 1, layout US.");
     else log_warn("keyboard", "PS/2 indisponivel ou sem ACK; IRQ1 permanece mascarada.");

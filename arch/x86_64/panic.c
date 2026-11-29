@@ -15,7 +15,7 @@ __attribute__((noreturn)) void kernel_halt(void) {
 }
 
 static void panic_begin(void) {
-    __asm__ volatile ("cli" : : : "memory");
+    hal_interrupt_disable();
     if (panicking) {
         serial_write("FATAL: panic recursivo. CPU interrompida.\n");
         kernel_halt();
@@ -47,17 +47,16 @@ __attribute__((noreturn)) void kernel_memory_panic(const char *message,
     panic_end();
 }
 
-__attribute__((noreturn)) void kernel_exception(const char *name,
-        const struct panic_context *context) {
+__attribute__((noreturn)) void kernel_exception(const struct hal_fault_info *context) {
     panic_begin();
-    log_write(LOG_FATAL, "panic", "KERNEL PANIC codigo=%u: %s", (unsigned int)ERR_CPU_EXCEPTION, name);
-    log_write(LOG_FATAL, "cpu", "Vetor=%u Erro=%p", (unsigned int)context->vector,
-        (void *)(uintptr_t)context->error);
-    log_write(LOG_FATAL, "cpu", "RIP=%p RSP=%p", (void *)(uintptr_t)context->rip,
-        (void *)(uintptr_t)context->rsp);
-    log_write(LOG_FATAL, "cpu", "RFLAGS=%p", (void *)(uintptr_t)context->rflags);
-    if (context->frame) {
-        const struct interrupt_frame *f = context->frame;
+    log_write(LOG_FATAL, "panic", "KERNEL PANIC codigo=%u: %s", (unsigned int)ERR_CPU_EXCEPTION, context->name);
+    log_write(LOG_FATAL, "cpu", "Vetor=%u Erro=%p", (unsigned int)context->code,
+        (void *)(uintptr_t)context->detail);
+    log_write(LOG_FATAL, "cpu", "RIP=%p RSP=%p", (void *)(uintptr_t)context->instruction_pointer,
+        (void *)(uintptr_t)context->stack_pointer);
+    log_write(LOG_FATAL, "cpu", "RFLAGS=%p", (void *)(uintptr_t)context->flags);
+    if (context->native_context) {
+        const struct interrupt_frame *f = context->native_context;
 #define REG(value) (void *)(uintptr_t)(value)
         log_write(LOG_FATAL,"cpu","RAX=%p RBX=%p RCX=%p RDX=%p",REG(f->rax),REG(f->rbx),REG(f->rcx),REG(f->rdx));
         log_write(LOG_FATAL,"cpu","RSI=%p RDI=%p RBP=%p",REG(f->rsi),REG(f->rdi),REG(f->rbp));
@@ -68,9 +67,9 @@ __attribute__((noreturn)) void kernel_exception(const char *name,
     }
     log_write(LOG_FATAL, "cpu", "PID=%llu", (unsigned long long)process_current_pid());
     log_write(LOG_FATAL, "cpu", "TID=%llu", (unsigned long long)thread_current_tid());
-    if (context->vector == 14) {
-        log_write(LOG_FATAL, "cpu", "CR2=%p", (void *)(uintptr_t)context->cr2);
-        uint64_t error = context->error;
+    if (context->code == 14) {
+        log_write(LOG_FATAL, "cpu", "CR2=%p", (void *)(uintptr_t)context->address);
+        uint64_t error = context->detail;
         log_write(LOG_FATAL, "memory", "Acesso=%s Modo=%s Causa=%s",
             (error & 16) ? "execucao" : (error & 2) ? "escrita" : "leitura",
             (error & 4) ? "usuario" : "supervisor",
@@ -78,9 +77,11 @@ __attribute__((noreturn)) void kernel_exception(const char *name,
         log_write(LOG_FATAL, "memory", "RSVD=%u PK=%u SS=%u SGX=%u",
             (unsigned int)((error >> 3) & 1), (unsigned int)((error >> 5) & 1),
             (unsigned int)((error >> 6) & 1), (unsigned int)((error >> 15) & 1));
-        log_write(LOG_FATAL, "memory", "Regiao: %s", context->cr2 < 4096 ? "pagina nula" : heap_address_kind(context->cr2));
+        log_write(LOG_FATAL, "memory", "Regiao: %s", context->address < 4096 ? "pagina nula" : heap_address_kind(context->address));
     }
-    if (context->vector == 8)
+    if (context->kind == HAL_FAULT_DOUBLE)
         log_write(LOG_FATAL, "cpu", "IST double fault ativa.");
+    if (context->kind == HAL_FAULT_NMI)
+        log_write(LOG_FATAL, "cpu", "IST NMI ativa.");
     panic_end();
 }

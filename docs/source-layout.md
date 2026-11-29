@@ -33,10 +33,11 @@ A versão executável permanece 0.4.5 até a etapa de publicação.
   sequência de inicialização. O contexto ainda contém respostas Limine e não é
   a futura estrutura BootInfo independente do protocolo.
 - `irq_save` mascara interrupções e retorna o estado anterior; `irq_restore`
-  só reabilita se IF estava ativo. Isso preserva o contrato de uma CPU.
+  restaura exatamente a habilitação anterior. Isso preserva o contrato de uma CPU.
   `hal_wait_interrupt` exige IRQs habilitadas; `hal_enable_and_wait` habilita e
   espera sem janela entre as duas instruções. Não há promessa de sincronização SMP.
   Identificação, inicialização, atomics e locks estão descritos em `hal-cpu.md`.
+  Registro de IRQs, controladores e exceções estão descritos em `hal-interrupts.md`.
 - Injeções de falha usam `hal/selftest.h` somente para diagnóstico confiável.
   Consultas de IF antes duplicadas no VFS, FAT32 e armazenamento usam a mesma HAL.
 
@@ -47,10 +48,10 @@ usa a barreira de compilador da HAL.
 
 ## Limites desta etapa
 
-A separação é estrutural e preserva o backend atual. A política de processos
-e o mecanismo de troca ainda coexistem no runtime x86; PIC/PIT/LAPIC ainda
-coexistem com as interrupções nesse backend. Os contratos completos serão
-separados nas etapas 4–10. Tipos legados de endereço/paginação, constantes de
+A separação preserva o backend atual. A política de processos e o mecanismo de
+troca ainda coexistem no runtime x86. GDT/IDT, PIC/APIC e despacho de IRQs já
+têm módulos próprios; a programação do PIT ainda acompanha o setup do PIC.
+Os contratos restantes serão separados nas etapas 5–10. Tipos legados de endereço/paginação, constantes de
 página, respostas Limine em interfaces e a ABI pública x86 existente também
 permanecem até suas etapas específicas. Eles não comprovam portabilidade atual.
 

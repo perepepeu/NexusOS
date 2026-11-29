@@ -359,7 +359,7 @@ bool process_user_syscall(struct interrupt_frame *frame) {
     struct address_space *space = manager.processes[slot].space;
     irq_restore(1u << 9);
     frame->rax = (uint64_t)syscall_dispatch(space, frame);
-    __asm__ volatile ("cli" : : : "memory");
+    hal_interrupt_disable();
     return true;
 }
 static struct { uint64_t pid, vector, error, cr2; } last_user_fault;

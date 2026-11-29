@@ -81,6 +81,7 @@ KERNEL_OBJECTS += build/kernel/fat32_write.o
 KERNEL_OBJECTS += build/kernel/fat32_runtime.o
 KERNEL_OBJECTS += build/kernel/fat32_clock.o
 KERNEL_OBJECTS += build/kernel/fat32_write_selftest.o
+KERNEL_OBJECTS += build/kernel/hal_interrupts.o build/kernel/interrupt_state.o build/kernel/descriptors.o build/kernel/apic.o build/kernel/fault.o build/kernel/pic.o
 KERNEL_OBJECTS += build/kernel/hal_cpu.o build/kernel/hal_cpu_info.o build/kernel/hal_cpu_selftest.o
 KERNEL_OBJECTS += build/kernel/hal_io.o build/kernel/syscall_dispatch.o build/kernel/boot_requests.o build/kernel/boot_selftest.o build/kernel/platform_pci.o
 
@@ -553,6 +554,28 @@ build/kernel/platform_pci.o: platform/pc/pci.c toolchain.mk Makefile build/inclu
 
 build/kernel/interrupts.o build/kernel/process.o build/kernel/vmm.o build/kernel/vmm_core.o build/kernel/address_space.o build/kernel/address_space_core.o build/kernel/panic.o build/kernel/hal_io.o build/kernel/syscall_dispatch.o build/kernel/boot_selftest.o: KERNEL_CFLAGS += -Iarch/x86_64/include
 
+
+# Stage 4: CPU tables, controller and generic IRQ dispatch.
+build/kernel/hal_interrupts.o: kernel/hal_interrupts.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+build/kernel/interrupt_state.o: arch/x86_64/interrupt_state.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+build/kernel/descriptors.o: arch/x86_64/descriptors.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+build/kernel/apic.o: arch/x86_64/apic.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+build/kernel/fault.o: arch/x86_64/fault.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+build/kernel/pic.o: platform/pc/pic.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+build/kernel/interrupt_state.o build/kernel/descriptors.o build/kernel/apic.o build/kernel/fault.o: KERNEL_CFLAGS += -Iarch/x86_64/include
+
 -include $(wildcard build/kernel/*.d)
 $(KERNEL_OBJECTS): build/include/messages.h
 
@@ -582,3 +605,13 @@ check-hal-cpu-unit:
 	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -pthread -Ihal/include -Iarch/x86_64/include tests/hal_cpu_test.c arch/x86_64/cpu.c arch/x86_64/cpu_info.c -o build/tests/hal-cpu
 	build/tests/hal-cpu
 check-release: check-hal-cpu-unit
+
+.PHONY: check-hal-interrupts-unit check-nmi
+check-hal-interrupts-unit:
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iplatform/pc/include -Iarch/x86_64/include tests/hal_interrupts_test.c kernel/hal_interrupts.c arch/x86_64/fault.c platform/pc/pic.c -o build/tests/hal-interrupts
+	build/tests/hal-interrupts
+	build/tests/hal-interrupts --pic
+check-nmi: iso
+	python3 scripts/check-nmi.py
+check-release: check-hal-interrupts-unit

@@ -1,6 +1,7 @@
 #ifndef NEXUS_INTERRUPTS_H
 #define NEXUS_INTERRUPTS_H
 #include <stdint.h>
+#include <hal/interrupts.h>
 struct interrupt_frame;
 
 void interrupts_init(uint64_t hhdm, uint64_t kernel_physical, uint64_t kernel_virtual);

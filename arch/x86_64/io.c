@@ -1,15 +1,6 @@
 #include <hal/io.h>
 #include <hal/selftest.h>
 
-uint64_t irq_save(void) {
-    uint64_t flags;
-    __asm__ volatile ("pushfq; pop %0; cli" : "=r"(flags) : : "memory");
-    return flags;
-}
-void irq_restore(uint64_t flags) {
-    if (flags & (1u << 9)) __asm__ volatile ("sti" : : : "memory");
-}
-
 void outb(uint16_t port, uint8_t value) {
     __asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(port));
 }
@@ -35,10 +26,6 @@ uint32_t inl(uint16_t port) {
     return value;
 }
 
-bool hal_interrupts_enabled(void) {
-    uint64_t flags; __asm__ volatile ("pushfq; pop %0" : "=r"(flags));
-    return (flags & (1u << 9)) != 0;
-}
 void hal_test_read_byte(uint64_t address) {
     __asm__ volatile ("movb (%0), %%al" : : "r"(address) : "rax", "memory");
 }
