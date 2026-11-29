@@ -81,8 +81,8 @@ A referencia DT e opaca; `device_tree_bytes` permanece zero porque nenhum blob
 foi validado. Um futuro backend devera validar endereco/tamanho/formato antes
 de interpretar propriedades, e fornecer a inicializacao da sua plataforma.
 Isso prepara a interface sem implementar Device Tree, outra CPU, SMP ou outro
-bootloader. O console ainda consome descritores de video de boot; a separacao
-adicional de drivers pertence a etapa 10.
+bootloader. O adaptador de framebuffer converte os descritores de boot para um
+modo de video generico consumido pelo console; veja [Dispositivos](devices.md).
 
 ## Verificacao
 

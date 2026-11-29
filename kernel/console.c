@@ -5,7 +5,8 @@
 #include <terminal_view.h>
 #include <runtime.h>
 enum { MARGIN=24,HISTORY_EVENTS=32768,CLUSTER_BYTES=HISTORY_EVENTS*4,INPUT_BYTES=512 };
-static const struct boot_framebuffer *screen;
+static struct video_mode active_mode;
+static const struct video_mode *screen;
 static struct text_surface surface;
 static const struct bitmap_font *active_font;
 static struct text_style style={0xdcebf5,0x101820,1,0,0};
@@ -121,22 +122,19 @@ static void write_bytes(const char *text,size_t bytes) {
     }
     if(!output.col)draw_input();
 }
-bool console_init(const struct boot_video *response) {
+bool console_init(const struct video_mode *mode) {
     uint64_t flags=irq_save();screen=0;input_poll=0;active_font=font_builtin();style=(struct text_style){0xdcebf5,0x101820,1,0,0};
     cell_width=8;cell_height=16;columns=80;rows=25;
     head=count=scroll_offset=live_bytes=pending_bytes=0;output=(struct cursor){0};input_wanted=input_visible=false;
-    if(response && response->items)for(uint64_t i=0;i<response->count;++i) {
-        const struct boot_framebuffer *fb=&response->items[i];
-        if(!fb || !fb->address || (uintptr_t)fb->address%4 || fb->memory_model!=BOOT_FRAMEBUFFER_RGB || fb->bpp!=32 || !fb->pitch || fb->pitch%4 || fb->height>SIZE_MAX/fb->pitch || (uintptr_t)fb->address>UINTPTR_MAX-fb->pitch*fb->height)continue;
-        struct text_surface s={(uint8_t *)fb->address,fb->pitch*fb->height,fb->width,fb->height,fb->pitch,fb->red_mask_size,fb->red_mask_shift,fb->green_mask_size,fb->green_mask_shift,fb->blue_mask_size,fb->blue_mask_shift};
-        if(fb->width<2*MARGIN+cell_width || fb->height<2*MARGIN+cell_height || !renderer_surface_valid(&s))continue;
-        screen=fb;surface=s;columns=(fb->width-2*MARGIN)/cell_width;rows=(fb->height-2*MARGIN)/cell_height;repaint();break;
+    if(video_mode_valid(mode) && mode->surface.width>=2*MARGIN+cell_width && mode->surface.height>=2*MARGIN+cell_height) {
+        active_mode=*mode;screen=&active_mode;surface=mode->surface;
+        columns=(surface.width-2*MARGIN)/cell_width;rows=(surface.height-2*MARGIN)/cell_height;repaint();
     }
     bool ok=screen!=0;irq_restore(flags);return ok;
 }
 bool console_info(struct console_info *out) {
     uint64_t flags=irq_save();bool ok=screen && out;
-    if(ok)*out=(struct console_info){screen->width,screen->height,screen->pitch,screen->bpp,screen->red_mask_size,screen->red_mask_shift,screen->green_mask_size,screen->green_mask_shift,screen->blue_mask_size,screen->blue_mask_shift};
+    if(ok)*out=(struct console_info){screen->surface.width,screen->surface.height,screen->surface.pitch,screen->bpp,screen->surface.rm,screen->surface.rs,screen->surface.gm,screen->surface.gs,screen->surface.bm,screen->surface.bs};
     irq_restore(flags);return ok;
 }
 void console_clear(void) {
@@ -163,8 +161,8 @@ const struct bitmap_font *console_font(void) { return active_font ? active_font:
 struct text_style console_style(void) { return style; }
 bool console_configure(const struct bitmap_font *font,const struct text_style *selected) {
     size_t w=renderer_cell_width(font,selected),h=renderer_cell_height(font,selected);
-    if(!w || !h || selected->foreground>0xffffff || selected->background>0xffffff || selected->foreground==selected->background || (screen && (w>screen->width-2*MARGIN || h>screen->height-2*MARGIN)))return false;
-    uint64_t flags=irq_save();active_font=font;style=*selected;cell_width=w;cell_height=h;if(screen){columns=(screen->width-2*MARGIN)/w;rows=(screen->height-2*MARGIN)/h;}repaint();irq_restore(flags);return true;
+    if(!w || !h || selected->foreground>0xffffff || selected->background>0xffffff || selected->foreground==selected->background || (screen && (w>screen->surface.width-2*MARGIN || h>screen->surface.height-2*MARGIN)))return false;
+    uint64_t flags=irq_save();active_font=font;style=*selected;cell_width=w;cell_height=h;if(screen){columns=(screen->surface.width-2*MARGIN)/w;rows=(screen->surface.height-2*MARGIN)/h;}repaint();irq_restore(flags);return true;
 }
 void console_scrollback(int lines) {
     uint64_t flags=irq_save();size_t maximum=live_top(&output);

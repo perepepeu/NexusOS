@@ -105,6 +105,10 @@ def run(label,iso,disks=(),mode="bios",option="",packet=False,refuse=False,fault
                     text=log.read_bytes()
                     assert b"KERNEL PANIC" not in text
                     assert f"{len(disks)} dispositivo(s) de bloco disponivel(is).".encode() in text
+                    assert b"Driver storage: " + (b"ready erro=0" if disks else b"unavailable erro=5") in text
+                    if fault: assert b"Driver ata0: failed erro=7" in text
+                    else:
+                        for index in range(len(disks)): assert f"Driver ata{index}: ready erro=0".encode() in text
                     if fault: assert b"STORAGE ERROR PASS" in text
                     elif option:
                         marker=b"STORAGE VERIFY PASS" if option=="storage-verify" else b"STORAGE WRITE PASS"

@@ -14,6 +14,7 @@ static struct ata_channel channels[4];
 static struct ata_drive drives[BLOCK_MAX_DEVICES];
 static unsigned int channel_count, drive_count;
 static bool initialized, busy;
+static hal_device_id controller,drive_devices[BLOCK_MAX_DEVICES];
 static uint8_t read8(void *p,uint16_t port) { (void)p; return inb(port); }
 static uint16_t read16(void *p,uint16_t port) { (void)p; return inw(port); }
 static void write8(void *p,uint16_t port,uint8_t value) { (void)p; outb(port,value); }
@@ -32,6 +33,9 @@ static struct block_result operate(void *context,uint64_t lba,uint32_t count,voi
     busy=true;
     struct block_result r=operation==0 ? ata_read(context,lba,count,buffer)
         : operation==1 ? ata_write(context,lba,count,buffer) : ata_flush(context);
+    struct ata_drive *drive=context;
+    if(drive->channel->faulted)for(unsigned int i=0;i<drive_count;++i)if(drives[i].channel==drive->channel)
+        (void)hal_device_set_state(drive_devices[i],HAL_DEVICE_FAILED,(enum hal_device_error)(i==(unsigned int)(drive-drives) ? r.error:BLOCK_OFFLINE));
     busy=false; process_preempt_enable(); return r;
 }
 static struct block_result read_blocks(void *p,uint64_t l,uint32_t n,void *b) { return operate(p,l,n,b,0); }
@@ -53,41 +57,55 @@ static void probe_channel(uint16_t command,uint16_t control) {
         struct block_device device={.name="ata0",.sectors=d->sectors,.sector_size=d->sector_size,
             .ops={read_blocks,write_blocks,flush_blocks},.context=d};
         device.name[3]='0'+drive_count; memcpy(device.model,d->model,sizeof device.model);
+        hal_device_id tracked=hal_device_register(device.name,HAL_DEVICE_BLOCK,HAL_DEVICE_PCI);
+        if(!tracked)continue;
+        (void)hal_device_set_state(tracked,HAL_DEVICE_INITIALIZING,HAL_DEVICE_OK);
         if(block_register(&device)) {
+            drive_devices[drive_count]=tracked;
+            (void)hal_device_set_state(drive_devices[drive_count],HAL_DEVICE_READY,HAL_DEVICE_OK);
             log_info("ata",msg(M_TEXT_S_S_LLU_SECTORS_OF_U_BYTES_LBA_U_FLUSH_S_72A57F),device.name,device.model,
                 (unsigned long long)d->sectors,d->sector_size,d->lba48 ? 48u:28u,(d->flush||d->flush_ext) ? "sim":"nao");
             ++drive_count;
-        }
+        } else (void)hal_device_set_state(tracked,HAL_DEVICE_FAILED,block_count()==BLOCK_MAX_DEVICES ? HAL_DEVICE_NO_SPACE:HAL_DEVICE_BAD_DATA);
     }
 }
-void storage_init(void) {
-    if(initialized) return;
-    initialized=true;
-    for(unsigned int b=0;b<256;++b) for(unsigned int s=0;s<32;++s) {
-        if((platform_pci_read(b,s,0,0)&0xffff)==0xffff) continue;
-        unsigned int functions=(platform_pci_read(b,s,0,12)&0x800000) ? 8:1;
-        for(unsigned int f=0;f<functions;++f) {
-            uint32_t id=platform_pci_read(b,s,f,0); if((id&0xffff)==0xffff) continue;
-            uint32_t kind=platform_pci_read(b,s,f,8); if((kind>>24)!=1) continue;
-            unsigned int subclass=(kind>>16)&255, interface=(kind>>8)&255;
-            log_info("pci",msg(M_TEXT_STORAGE_U_U_U_ID_X_CLASS_01_X_618889),b,s,f,id,subclass);
-            if(subclass!=1) { log_warn("ata",msg(M_TEXT_CONTROLLER_HAS_NO_ATA_PIO_INTERFACE_IGNO_A4A82B)); continue; }
-            platform_pci_enable_io(b,s,f);
-            for(unsigned int n=0;n<2;++n) {
-                uint16_t command=n ? 0x170:0x1f0, control=n ? 0x376:0x3f6;
-                if(interface&(1u<<(n*2))) {
-                    uint32_t cb=platform_pci_read(b,s,f,16+n*8), ct=platform_pci_read(b,s,f,20+n*8);
-                    if(!(cb&1) || !(ct&1) || !(cb&~3u) || !(ct&~3u) || (cb&~3u)>0xfff8 || (ct&~3u)>0xfffc) {
-                        log_warn("ata",msg(M_TEXT_INVALID_NATIVE_IDE_BARS_OR_MMIO_CHANNEL__C5C639)); continue;
-                    }
-                    command=cb&~3u; control=(ct&~3u)+2;
-                }
-                probe_channel(command,control);
+static bool ide_function(const struct platform_pci_function *device,void *context) {
+    (void)context;
+    if(device->class_code!=1)return true;
+    unsigned int b=device->bus,s=device->slot,f=device->function;
+    unsigned int subclass=device->subclass,interface=device->interface;
+    log_info("pci",msg(M_TEXT_STORAGE_U_U_U_ID_X_CLASS_01_X_618889),b,s,f,device->id,subclass);
+    if(subclass!=1) { log_warn("ata",msg(M_TEXT_CONTROLLER_HAS_NO_ATA_PIO_INTERFACE_IGNO_A4A82B));return true; }
+    if(platform_pci_enable_io(b,s,f)!=HAL_DEVICE_OK)return true;
+    for(unsigned int n=0;n<2;++n) {
+        uint16_t command=n ? 0x170:0x1f0,control=n ? 0x376:0x3f6;
+        if(interface&(1u<<(n*2))) {
+            uint32_t cb=platform_pci_read(b,s,f,16+n*8),ct=platform_pci_read(b,s,f,20+n*8);
+            if(!(cb&1) || !(ct&1) || !(cb&~3u) || !(ct&~3u) || (cb&~3u)>0xfff8 || (ct&~3u)>0xfffc) {
+                log_warn("ata",msg(M_TEXT_INVALID_NATIVE_IDE_BARS_OR_MMIO_CHANNEL__C5C639));continue;
             }
+            command=cb&~3u;control=(ct&~3u)+2;
         }
+        probe_channel(command,control);
     }
-    log_info("storage",msg(M_TEXT_U_BLOCK_DEVICE_S_AVAILABLE_46DB16),(unsigned int)block_count());
+    return true;
 }
+enum hal_device_error storage_driver_init(void) {
+    if(initialized) {
+        struct hal_device_info info;
+        return hal_device_info(controller,&info) ? info.error:HAL_DEVICE_NO_DEVICE;
+    }
+    controller=hal_device_register("storage",HAL_DEVICE_CONTROLLER,HAL_DEVICE_PCI);
+    if(!controller)return HAL_DEVICE_NO_SPACE;
+    initialized=true;
+    (void)hal_device_set_state(controller,HAL_DEVICE_INITIALIZING,HAL_DEVICE_OK);
+    enum hal_device_error error=platform_pci_enumerate(ide_function,NULL);
+    if(error==HAL_DEVICE_OK && !drive_count)error=HAL_DEVICE_NO_DEVICE;
+    (void)hal_device_set_state(controller,error==HAL_DEVICE_OK ? HAL_DEVICE_READY:error==HAL_DEVICE_NO_DEVICE ? HAL_DEVICE_UNAVAILABLE:HAL_DEVICE_FAILED,error);
+    log_info("storage",msg(M_TEXT_U_BLOCK_DEVICE_S_AVAILABLE_46DB16),(unsigned int)block_count());
+    return error;
+}
+void storage_init(void) { (void)storage_driver_init(); }
 void storage_list(void) {
     if(!block_count()) log_info("storage",msg(M_TEXT_NO_ATA_PIO_DISKS_AHCI_NVME_AND_VIRTIO_AR_3DFBCF));
     if(!block_count()) return;

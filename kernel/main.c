@@ -6,6 +6,7 @@
 #include <platform/boot.h>
 #include <hal/selftest.h>
 #include <console.h>
+#include <framebuffer.h>
 #include <log.h>
 #include <panic.h>
 #include <interrupts.h>
@@ -92,7 +93,9 @@ void kmain(void) {
 
     const struct boot_info *boot=boot_prepare();
 
-    if (console_init(&boot->video)) {
+    struct video_mode mode;
+    enum hal_device_error video_error=framebuffer_driver_init(&boot->video,56,64,&mode);
+    if (console_init(video_error==HAL_DEVICE_OK ? &mode:NULL)) {
         console_write("NexusOS\n\n");
         log_info("video", "Tela: framebuffer pronto.");
         struct console_info video; KASSERT(console_info(&video));
@@ -221,7 +224,12 @@ void kmain(void) {
     struct boot_info power_boot=*boot;
     if(boot_option("selftest=power-fallback"))power_boot.firmware.acpi_rsdp=0;
     power_init(&power_boot);
-    if (keyboard_init()) {
+    bool input_ready=keyboard_init();
+    for(hal_device_id id=1;id<=hal_device_count();++id) {
+        struct hal_device_info device;KASSERT(hal_device_info(id,&device));
+        log_info("device","Driver %s: %s erro=%u",device.name,hal_device_state_name(device.state),(unsigned int)device.error);
+    }
+    if (input_ready) {
         if (boot_option("selftest=sysread")) syscall_read_selftest();
         if (boot_option("selftest=keyboard") || boot_option("selftest=keyboard-echo"))
             keyboard_loop(boot_option("selftest=keyboard"));

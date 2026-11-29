@@ -73,6 +73,8 @@ void storage_error_selftest(unsigned int operation) {
         PANIC(ERR_SELFTEST,"Erro ATA injetado nao foi diagnosticado.");
     if(block_read(d,2,1,buffer,sizeof buffer).error!=BLOCK_OFFLINE || block_flush(d).error!=BLOCK_OFFLINE)
         PANIC(ERR_SELFTEST,"Canal ATA com erro nao foi isolado.");
+    struct hal_device_info info;
+    KASSERT(hal_device_find(d->name,&info) && info.state==HAL_DEVICE_FAILED && info.error==HAL_DEVICE_IO);
     log_info("storage-test","STORAGE ERROR PASS: operacao=%u status=%x erro=%x completos=%u; canal isolado.",
         operation,r.status_reg,r.error_reg,r.completed);
 }

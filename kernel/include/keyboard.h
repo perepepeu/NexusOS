@@ -2,6 +2,8 @@
 #define NEXUS_KEYBOARD_H
 #include <stdbool.h>
 #include <stdint.h>
+#include <hal/device.h>
+enum hal_device_error keyboard_driver_init(void);
 
 enum key_modifier { KEY_SHIFT = 1, KEY_CTRL = 2, KEY_ALT = 4, KEY_CAPS = 8, KEY_ALTGR = 16, KEY_NUM=32, KEY_SCROLL=64 };
 enum keyboard_layout { KEYBOARD_US, KEYBOARD_ABNT2 };

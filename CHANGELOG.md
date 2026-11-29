@@ -2,6 +2,13 @@
 
 ## Em desenvolvimento
 
+- Catalogo generico de dispositivos com IDs estaveis, estados e erros comuns; disponibilidade de serial, video, teclado e armazenamento registrada no boot.
+- Acesso MMIO de 8/16/32 bits com limites, alinhamento e barreiras, utilizado pelo LAPIC. Portas e enumeracao PCI isoladas nos backends, preservando os bits de status PCI.
+- Protocolo fisico PS/2 separado da fila de entrada, scancodes, layouts e Unicode. Console recebe um modo generico copiado pelo adaptador de framebuffer, preservando RGB/BGR e fallback serial.
+- ATA PIO preserva a interface de bloco, atualizando o estado dos discos apos isolamento do canal. UART mantem 115200 8N1 e oferece transmissao com erro e progresso explicitos.
+- Contratos de drivers, limites e requisitos futuros de USB/NVMe documentados, sem implementar novos transportes ou dispositivos.
+- Validacao: 43 alvos locais e 13 suites QEMU aprovados, incluindo PCI/MMIO, estados, falhas ATA, persistencia, layouts US/ABNT2, Unicode, video e fallback serial em BIOS/UEFI. A regressao completa da ISO final continua pendente.
+
 - BootInfo generico com mapa, framebuffer, modulos, cmdline, enderecos e firmware; metadados Limine convertidos em snapshot do kernel, com limites e posse documentados.
 - Kernel, console, PMM, catalogo ELF, bootfs e energia consomem descritores genericos. Tipos/cabecalhos do protocolo removidos dos consumidores e bloqueados pelo checker.
 - Descoberta ACPI PC separada em parser com leitura limitada e testes de RSDP/RSDT/XSDT/FADT/DSDT, checksums, S5 e fallbacks, sem executar I/O.

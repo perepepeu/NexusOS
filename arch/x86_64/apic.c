@@ -3,6 +3,7 @@
 #include <io.h>
 #include <panic.h>
 #include <log.h>
+#include <hal/mmio.h>
 static uint64_t apic_pdpt[512] __attribute__((aligned(4096)));
 static uint64_t apic_pd[512] __attribute__((aligned(4096)));
 static uint64_t apic_pt[512] __attribute__((aligned(4096)));
@@ -30,11 +31,11 @@ void x86_apic_route_init(uint64_t hhdm, uint64_t physical, uint64_t virtual) {
             apic_pdpt[0] = ((uintptr_t)apic_pd - virtual + physical) | 3;
             pml4[slot] = ((uintptr_t)apic_pdpt - virtual + physical) | 3;
             x86_invalidate_page(mmio);
-            volatile uint32_t *lapic = (volatile uint32_t *)mmio;
-            lapic[0x80 / 4] = 0;
-            lapic[0xf0 / 4] = 0x1ff;
-            lapic[0x350 / 4] = 0x700;
-            lapic[0x360 / 4] = 0x400;
+            const struct hal_mmio_region lapic={(void *)mmio,4096};
+            KASSERT(hal_mmio_write32(&lapic,0x80,0)==HAL_DEVICE_OK);
+            KASSERT(hal_mmio_write32(&lapic,0xf0,0x1ff)==HAL_DEVICE_OK);
+            KASSERT(hal_mmio_write32(&lapic,0x350,0x700)==HAL_DEVICE_OK);
+            KASSERT(hal_mmio_write32(&lapic,0x360,0x400)==HAL_DEVICE_OK);
         }
         outb(0x22, 0x70); outb(0x23, 1);
         log_info("irq", "LAPIC: ExtINT virtual wire para o PIC.");

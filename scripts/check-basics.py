@@ -77,7 +77,9 @@ def run(mode,label,option="",resolution=None,fatal=None,controls=False,soak=0):
                         header,dimensions,maximum,pixels=screenshot.read_bytes().split(b"\n",3)
                         assert header==b"P6" and tuple(map(int,dimensions.split()))==resolution and maximum==b"255"
                         assert len(pixels)==resolution[0]*resolution[1]*3
-                    if option=="boot-no-framebuffer": assert b"usando serial" in log.read_bytes()
+                    if option=="boot-no-framebuffer":
+                        assert b"usando serial" in log.read_bytes()
+                        assert b"Driver video0: unavailable erro=5" in log.read_bytes()
                     if option=="boot-no-modules": assert b"Nenhum modulo Limine disponivel" in log.read_bytes()
                     if option=="boot-no-firmware": assert b"Firmware de boot: desconhecido" in log.read_bytes()
                     if controls or soak:

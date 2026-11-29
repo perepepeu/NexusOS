@@ -31,6 +31,7 @@ struct block_result ata_read(struct ata_drive *, uint64_t, uint32_t, void *);
 struct block_result ata_write(struct ata_drive *, uint64_t, uint32_t, const void *);
 struct block_result ata_flush(struct ata_drive *);
 void storage_init(void);
+enum hal_device_error storage_driver_init(void);
 void storage_list(void);
 void storage_selftest(bool verify);
 void storage_error_selftest(unsigned int operation);

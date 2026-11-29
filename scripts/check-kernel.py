@@ -470,6 +470,8 @@ def boot(mode, scenario, image, firmware, ram_mib=256):
             required += [reason.encode(), b"[FATAL] [memory] Endereco detectado=0x"]
     else:
         required += [marker, b"PS/2 pronto: IRQ1, scancodes set 1, layout US.",
+                     b"Driver serial0: ready erro=0", b"Driver video0: ready erro=0",
+                     b"Driver keyboard0: ready erro=0", b"Driver storage:",
                      b"NexusOS: kernel inicial pronto. CPU em espera."]
         if b"PANIC" in text.upper() or b"[FATAL]" in text:
             raise RuntimeError(f"Falha fatal inesperada; consulte {log}")

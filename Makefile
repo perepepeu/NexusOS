@@ -70,6 +70,7 @@ KERNEL_OBJECTS += build/kernel/fs_disk_test.o
 KERNEL_OBJECTS += build/kernel/elf64.o
 KERNEL_OBJECTS += build/kernel/syscall_services.o build/kernel/executable.o
 KERNEL_OBJECTS += build/kernel/boot_info.o build/kernel/boot_convert.o build/kernel/platform_boot.o build/kernel/platform_acpi.o
+KERNEL_OBJECTS += build/kernel/hal_device.o build/kernel/mmio.o build/kernel/video.o build/kernel/framebuffer.o build/kernel/keyboard_runtime.o build/kernel/pci_core.o
 KERNEL_OBJECTS += build/kernel/elf_file.o
 KERNEL_OBJECTS += build/kernel/programs.o
 KERNEL_OBJECTS += build/kernel/monitor.o
@@ -441,7 +442,7 @@ check-storage: iso check-block-unit check-ata-unit
 .PHONY: check-console-unit
 check-console-unit: build/include/terminus_font.inc build/include/unicode.inc
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Itests/host -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include -Ibuild/include tests/console_test.c kernel/console.c kernel/utf8.c kernel/font.c kernel/psf2.c kernel/renderer.c kernel/grapheme.c kernel/terminal_view.c -o build/tests/console
+	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Itests/host -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include -Ibuild/include tests/console_test.c kernel/console.c kernel/video.c drivers/video/framebuffer.c kernel/hal_device.c tests/host/memory_interrupts.c kernel/utf8.c kernel/font.c kernel/psf2.c kernel/renderer.c kernel/grapheme.c kernel/terminal_view.c -o build/tests/console
 	build/tests/console
 
 .PHONY: check-basics check-soak
@@ -527,6 +528,22 @@ build/kernel/serial.o: drivers/serial/uart16550.c toolchain.mk Makefile build/in
 	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
 build/kernel/keyboard.o: drivers/keyboard/ps2.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel/keyboard_runtime.o: kernel/keyboard.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel/mmio.o: arch/x86_64/mmio.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel/framebuffer.o: drivers/video/framebuffer.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
+	mkdir -p $(@D)
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+build/kernel/pci_core.o: platform/pc/pci_core.c toolchain.mk Makefile build/include/version.h | check-kernel-arch
 	mkdir -p $(@D)
 	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
 
@@ -721,3 +738,26 @@ check-platform-acpi-unit:
 	build/tests/platform-acpi
 
 check-release: check-boot-info-unit check-platform-acpi-unit
+
+.PHONY: check-device-unit check-mmio-unit check-pci-unit check-ps2-unit check-serial-unit
+check-device-unit:
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -g -O2 -fsanitize=address,undefined -Ikernel/include -Ihal/include tests/device_test.c kernel/hal_device.c tests/host/memory_interrupts.c -o build/tests/device
+	build/tests/device
+check-mmio-unit:
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -g -O2 -fsanitize=address,undefined -Ihal/include tests/mmio_test.c arch/x86_64/mmio.c -o build/tests/mmio
+	build/tests/mmio
+check-pci-unit:
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -g -O2 -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iplatform/pc/include tests/pci_test.c platform/pc/pci_core.c platform/pc/pci.c tests/host/memory_interrupts.c tests/host/port_interrupts.c -o build/tests/pci
+	build/tests/pci
+check-ps2-unit:
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -g -O2 -fsanitize=address,undefined -Ikernel/include -Ihal/include tests/ps2_test.c drivers/keyboard/ps2.c -o build/tests/ps2
+	build/tests/ps2
+check-serial-unit:
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -g -O2 -fsanitize=address,undefined -Ikernel/include -Ihal/include tests/serial_test.c drivers/serial/uart16550.c kernel/hal_device.c tests/host/memory_interrupts.c tests/host/port_interrupts.c -o build/tests/serial
+	build/tests/serial
+check-release: check-device-unit check-mmio-unit check-pci-unit check-ps2-unit check-serial-unit

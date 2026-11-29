@@ -13,7 +13,7 @@ A versão executável permanece 0.4.5 até a etapa de publicação.
 | `arch/x86_64/mm/` | Paginação e espaços de endereçamento dependentes das tabelas x86-64. |
 | `arch/x86_64/include/arch/` | Estruturas privadas, incluindo o layout binário do frame de interrupção. |
 | `platform/pc/` | Inicializacao PIC/PIT, descoberta ACPI, energia e mecanismo de configuracao PCI da plataforma PC. |
-| `drivers/` | UART 16550, teclado PS/2, ATA PIO e RTC CMOS, organizados por classe. |
+| `drivers/` | UART 16550, protocolo PS/2, ATA PIO, adaptador de framebuffer e RTC CMOS, organizados por classe. |
 | `boot/limine/` | Requests, revisao do protocolo e conversao de respostas em BootInfo; headers Limine privados do adaptador. |
 | `user/arch/x86_64/asm/` | Entrada e testes Assembly da ABI dos executáveis de usuário. |
 | `user/arch/x86_64/include/` | Transporte INT80 e helpers nativos dos wrappers publicos de usuario. |
@@ -44,6 +44,7 @@ A versão executável permanece 0.4.5 até a etapa de publicação.
   Pilhas, contextos e transicoes de usuario estao descritos em [HAL de contexto](hal-context.md).
   Despacho, formatos executaveis e contratos publicos em [API e ABI](syscall-elf-boundary.md).
   Entrada generica, firmware e inicializacao PC em [BootInfo e plataforma](boot-platform.md).
+  Catalogo, erros, MMIO e fronteiras dos drivers em [Dispositivos](devices.md).
 - Injeções de falha usam `hal/selftest.h` somente para diagnóstico confiável.
   Consultas de IF antes duplicadas no VFS, FAT32 e armazenamento usam a mesma HAL.
 
@@ -59,8 +60,9 @@ genericos; a troca fisica e as transicoes de usuario ficam no backend. GDT/IDT,
 PIC/APIC, despacho de IRQs, temporizador e calendario ja tem modulos proprios.
 Syscalls usam argumentos/resultados genericos; validacao e stack ELF dependentes
 da arquitetura ficam no backend. A entrada de boot usa BootInfo independente do
-protocolo; respostas Limine ficam somente no adaptador. Drivers e dispositivos
-serao consolidados na etapa 10. A memoria usa geometria publica e espacos opacos;
+protocolo; respostas Limine ficam somente no adaptador. Drivers possuem catalogo
+e erros comuns; PCI fica na plataforma, PS/2 fisico no driver e entrada no kernel.
+O console recebe modo de video generico. A memoria usa geometria publica e espacos opacos;
 a ABI publica x86 e preservada.
 Isso nao comprova portabilidade atual para outra CPU.
 

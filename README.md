@@ -27,8 +27,7 @@ e a execucao de ELF pelo VFS.
 
 O [BootInfo e a plataforma](docs/boot-platform.md) isolam respostas Limine e
 descoberta ACPI dos consumidores genericos, preservando BIOS/UEFI. O sistema
-continua em x86-64/PC com uma CPU, sem novos portes ou SMP. O proximo trabalho
-e a separacao dos drivers e do gerenciamento de dispositivos.
+continua em x86-64/PC com uma CPU, sem novos portes ou SMP.
 
 No WSL, as verificacoes dessas interfaces estao disponiveis por:
 
@@ -55,6 +54,23 @@ A configuracao atual de `make check-release` inclui 26 suites: as 23 anteriores
 mais NMI, tempo e memoria HAL. Os resultados das verificacoes parciais ficam no
 [CHANGELOG.md](CHANGELOG.md#em-desenvolvimento). A regressao completa da ISO final
 da v0.5 ainda esta pendente.
+
+## Dispositivos e video
+
+O [catalogo de dispositivos](docs/devices.md) informa inicializacao, disponibilidade
+e falhas dos drivers. Portas e MMIO passam pela HAL, e a plataforma PC cuida da
+descoberta PCI. ATA PIO, PS/2 e UART mantem suas interfaces de uso existentes.
+
+O console recebe um modo de video generico, separado dos descritores de boot.
+RGB/BGR, fontes e Unicode continuam disponiveis; sem framebuffer valido, a saida
+usa serial. USB e NVMe ainda nao foram implementados.
+
+```sh
+make check-device-unit check-mmio-unit check-pci-unit
+make check-ps2-unit check-serial-unit check-console-unit
+```
+
+## Armazenamento e arquivos
 
 A v0.4 inclui o [driver de armazenamento ATA PIO](docs/storage.md).
 Use `disks` no terminal para listar os dispositivos e `make check-storage` no

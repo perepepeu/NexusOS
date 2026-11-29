@@ -37,6 +37,13 @@ for path in (root / "user/include").rglob("*.h"):
     for number, line in enumerate(path.read_text().splitlines(), 1):
         if re.search(r'\b(?:__asm__|__asm|asm)\b\s*(?:volatile\s*)?\(\s*"[^"\s]', line):
             errors.append(f"{path.relative_to(root)}:{number}: userspace CPU instructions must live under user/arch/")
+boundaries={
+    "kernel/keyboard.c":r'\b(?:inb|inw|inl|outb|outw|outl)\s*\(',
+    "kernel/console.c":r'\b(?:boot_framebuffer|boot_video|BOOT_FRAMEBUFFER_RGB)\b',
+    "drivers/storage/ata_runtime.c":r'\b0x(?:cf8|cfc)\b',
+}
+for filename,pattern in boundaries.items():
+    if re.search(pattern,(root/filename).read_text()):errors.append(f"{filename}: device boundary violation")
 if errors:
     raise SystemExit("\n".join(errors))
 print("OK: generic sources have no private x86 includes or inline CPU instructions.")

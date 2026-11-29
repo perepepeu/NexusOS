@@ -2,6 +2,10 @@
 
 Incluido na versao v0.4.
 
+Na v0.5 em desenvolvimento, a plataforma enumera PCI e os discos tambem aparecem
+no catalogo de [dispositivos e estados dos drivers](devices.md). A interface de
+bloco e os procedimentos de uso abaixo permanecem preservados.
+
 - [x] Camada generica de dispositivos de bloco (`block.h`, `block.c`).
 - [x] Descoberta PCI de controladores de armazenamento e selecao de IDE.
 - [x] Driver ATA PIO, enderecamento LBA28 e LBA48.
