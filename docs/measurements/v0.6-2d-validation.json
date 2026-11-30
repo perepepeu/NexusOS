@@ -1,0 +1,76 @@
+{
+  "date": "2026-11-29",
+  "timezone": "America/Bahia",
+  "scope": "v0.6 stage 2: CPU 2D engine, no desktop or GUI commands",
+  "version_file": "0.5",
+  "passed": true,
+  "local_checks": [
+    {
+      "command": "make check-graphics2d-unit",
+      "passed": true
+    },
+    {
+      "command": "make check-renderer-unit",
+      "passed": true
+    },
+    {
+      "command": "make check-console-unit",
+      "passed": true
+    },
+    {
+      "command": "make check-runtime-unit",
+      "passed": true
+    },
+    {
+      "command": "make check-source-layout",
+      "passed": true
+    },
+    {
+      "command": "make iso check-privileged",
+      "passed": true
+    }
+  ],
+  "graphics_test_flags": "-O2 -fsanitize=address,undefined -Wall -Wextra -Werror",
+  "hostile_coordinate_combinations": 2500,
+  "kernel_objects_audited": 117,
+  "qemu_commands": [
+    "python3 scripts/check-kernel.py",
+    "python3 scripts/check-kernel.py --terminal --quick",
+    "python3 scripts/check-kernel.py --elf --quick"
+  ],
+  "qemu_boots": 8,
+  "qemu_scenarios": [
+    "normal/bios",
+    "normal/uefi",
+    "terminal/bios",
+    "terminal/uefi",
+    "terminal-limits/bios",
+    "terminal-limits/uefi",
+    "elf/128MiB/bios",
+    "elf/128MiB/uefi"
+  ],
+  "sources_sha256": {
+    "kernel/graphics2d.c": "0e48f88763039fcc20ceffe0f00d4a1e2359e45066770078a89ce723e500b92b",
+    "kernel/graphics2d_text.c": "c7d9bb90f59fd23e099b8fea496330857e514111d507aeb6168a8c577223535e",
+    "kernel/include/graphics2d.h": "f4f9737ac95828b126b0afe5dc74586417e3062eda71b5366e7b0c3f04aaf5bb",
+    "tests/graphics2d_test.c": "245487ad543ba26bf2b169b85c2961d9070ce7afb5398ce805bb63c4fee8de35",
+    "Makefile": "93ac0056aa722c1a6d5b19f21caed22a76627fc0ccb096ec38a4560e8c8f9b0b",
+    "mk/kernel.mk": "5d63ddd80c1657ef75169d33280c0f84a3d5eb8c4acaaa98217ae05b93e41faf"
+  },
+  "artifacts_sha256": {
+    "build/kernel.elf": "56d040a7608c6eb3cf6c3c91b4edb2b1216fc8a8eb2219584078ddbba85c5c04",
+    "build/nexusos.iso": "4bdfc1b75050cb0e53f90d23c371f23eaa50a970d2938f8127f71ca5f892b26f",
+    "build/nexusos-terminal.iso": "db1d8536d7d18bcd779e5c81eb59c6ba5a211731dc11c7ef019bedf06c14922e",
+    "build/nexusos-terminal-limits.iso": "bfe65fdf6526b975278c2d89a4e2f8cdf56670e20c6a7f973d81265ed3f2b6ba",
+    "build/nexusos-elf.iso": "4940f76f56e5f90aeb0ed3aa68f07401ad7cbf961c39f927607cb929029ccb6e"
+  },
+  "logs_sha256": {
+    "build/v0.6-stage2/unit.log": "767da213d606cd5cf27b63285311525ecece5b87dd7c9af4d4a053cbb6516d86",
+    "build/v0.6-stage2/build.log": "28be284122323622036f378cb959ff4174baf64c4cdd3010a1667252497a83ed",
+    "build/v0.6-stage2/boot.log": "a55059ae9e4e7570ae2a425cfd5b11d5714ca44663f27c2a14c72d4ea710aa4e",
+    "build/v0.6-stage2/terminal.log": "252670ea5c2d1a73672acded7f5d3e960ca765ecd923779a8fee29f7ebfe99b5",
+    "build/v0.6-stage2/elf.log": "f1bc4fa683e58a2f164af428ecaa31c3607f8f3ccfacd2f39b27e9840a53ac9e"
+  },
+  "limits": "Host tests execute rasterizer code on CPU. QEMU tests validate unchanged console/ELF paths and kernel integration; they do not demonstrate a compositor or GPU. Full 27-suite release regression and stability not rerun. No FPS or speedup claim.",
+  "source_hash_encoding": "File bytes with CRLF normalized to LF, matching Git text attributes"
+}

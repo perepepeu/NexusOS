@@ -2,6 +2,10 @@
 
 ## Em desenvolvimento
 
+- Motor 2D por CPU com superficies RGB/BGR/ARGB/ABGR validadas, pixels, linhas, contornos, circulos/elipses, cantos arredondados, recorte, blitting, source-over, gradientes, box blur de sombras, antialiasing 4x4 de formas e resize nearest neighbor em destino fornecido. Coordenadas negativas/extremas e produtos de tamanhos validados; sem alocacoes ocultas, FPU/SIMD ou novos drivers.
+- Ponte com superficies do renderer de texto existente, spans opacos em blocos e copias por linha com memmove para sobreposicao compativel. Testes exatos de pixels com -O2/ASan/UBSan, canarios/padding, alias/scratch invalido e 2500 combinacoes de coordenadas hostis; novo alvo check-graphics2d-unit integrado a check-release.
+- Validacao: motor, renderer, console e runtime aprovados com ASan/UBSan; checker de fronteiras, kernel/ISO e auditoria de 117 objetos aprovados. Boot, terminal/limites e ELF passaram em BIOS/UEFI (8 inicializacoes); detalhes, limites e hashes no guia do motor 2D. VERSION e download publicado permanecem 0.5; sem iniciar o desktop automaticamente.
+
 - Planejamento grafico da v0.6: auditoria do renderizador/framebuffer, arquitetura com broker no kernel e compositor/aplicativos em modo usuario, protocolo inicial, propriedade de superficies, quotas, seguranca, boot/retorno ao terminal e identidade visual documentados. Dependencias incluem mapas de usuario maiores e IPC; GUI e novos comandos ainda nao implementados.
 - Referencia medida na ISO publicada v0.5: seis boots BIOS/UEFI, RAM/heap, CPU ociosa, clear, escalonamento e copias FAT32; coletor reproduzivel e dados brutos publicados no guia grafico. Quatro alvos locais C com ASan/UBSan e checker de fronteiras aprovados; kernel, ABI, drivers, boot e VERSION permanecem intactos.
 

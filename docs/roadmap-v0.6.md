@@ -29,6 +29,42 @@ Situacao: concluida, 12/12 itens; somente planejamento e medicao, sem GUI implem
 Decisoes e evidencias: [planejamento grafico](graphics-plan.md).
 Resultados medidos: [referencia v0.5 e validacao](graphics-baseline.md).
 
-Nenhuma etapa seguinte foi recebida ou autorizada. A arquitetura e os limites
-acima sao contratos de projeto para implementacoes futuras, nao funcionalidades
-disponiveis na ISO v0.5.
+A arquitetura e os limites acima sao contratos de projeto para implementacoes
+futuras, nao funcionalidades disponiveis na ISO v0.5.
+
+## Etapa 2 — Motor grafico 2D
+
+Situacao: concluida, 18/18 itens. Biblioteca integrada ao build; o console
+conserva seu caminho existente. Nenhum servidor grafico ou janela implementado.
+
+- [x] Abstrair superficies graficas
+- [x] Validar dimensoes, pitch e formatos de pixels
+- [x] Implementar desenho de pixels
+- [x] Implementar desenho de linhas
+- [x] Implementar retangulos preenchidos e contornos
+- [x] Implementar circulos e elipses
+- [x] Implementar retangulos com bordas arredondadas
+- [x] Implementar regioes de recorte
+- [x] Implementar copia de superficies e blitting
+- [x] Implementar composicao alpha
+- [x] Implementar gradientes lineares
+- [x] Implementar sombras suaves
+- [x] Implementar antialiasing basico de formas
+- [x] Implementar redimensionamento de superficies
+- [x] Implementar operacoes seguras com coordenadas negativas
+- [x] Otimizar preenchimentos e copias de pixels
+- [x] Impedir overflow e escritas fora dos buffers
+- [x] Criar testes unitarios com verificacao exata de pixels
+
+API, exemplos e limites: [motor 2D](graphics2d.md). Resize usa destino fornecido
+pelo chamador; nao aloca/realoja memoria. Sombras usam scratch explicito;
+antialiasing 4x4 em circulos, elipses e retangulos arredondados. Copias
+sobrepostas com conversao/alpha sao recusadas sem escrita.
+
+Validacao: motor, renderer, console e runtime com ASan/UBSan, checker de fontes,
+build/ISO e auditoria de 117 objetos; boot, terminal/limites e ELF em BIOS/UEFI
+(8 inicializacoes). Registros e hashes em
+[validacao do motor](measurements/v0.6-2d-validation.json).
+
+Nenhuma etapa seguinte foi recebida ou autorizada. Aguardar novo checklist e
+autorizacao antes de implementar outra parte do subsistema grafico.

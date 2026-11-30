@@ -21,6 +21,13 @@ check-settings-unit: build/include/messages.h build/include/unicode.inc
 	build/tests/settings
 
 .PHONY: check-renderer-unit
+.PHONY: check-graphics2d-unit
+check-graphics2d-unit: build/include/terminus_font.inc build/include/unicode.inc
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -g -O2 -fsanitize=address,undefined -Ikernel/include -Ibuild/include tests/graphics2d_test.c kernel/graphics2d.c kernel/graphics2d_text.c kernel/renderer.c kernel/psf2.c kernel/font.c kernel/grapheme.c kernel/utf8.c -o build/tests/graphics2d
+	build/tests/graphics2d
+check-release: check-graphics2d-unit
+
 check-renderer-unit: build/include/terminus_font.inc build/include/unicode.inc
 	mkdir -p build/tests
 	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include -Ibuild/include tests/renderer_test.c kernel/renderer.c kernel/psf2.c kernel/font.c kernel/grapheme.c kernel/utf8.c -o build/tests/renderer

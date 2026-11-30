@@ -30,6 +30,8 @@ KERNEL_SOURCES := \
     kernel/grapheme.c \
     kernel/psf2.c \
     kernel/renderer.c \
+    kernel/graphics2d.c \
+    kernel/graphics2d_text.c \
     kernel/settings_core.c \
     kernel/font_file.c \
     kernel/settings_runtime.c \

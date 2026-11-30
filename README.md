@@ -11,13 +11,18 @@ ELF e terminal. Inclui `devices` e artefatos de build por arquitetura. Veja as
 
 ## Interface grafica
 
-A v0.6 esta em planejamento para um desktop proprio, com servidor grafico e
+A v0.6 esta em desenvolvimento para um desktop proprio, com servidor grafico e
 aplicativos independentes em modo usuario, preservando o terminal e os recursos
 existentes. A [arquitetura grafica proposta](docs/graphics-plan.md) documenta
 superficies, protocolo, isolamento, limites e identidade visual. Veja a
 [referencia de desempenho da v0.5](docs/graphics-baseline.md) e o
 [roadmap v0.6](docs/roadmap-v0.6.md). A interface e os comandos `gui`/`exitgui`
 ainda nao estao implementados.
+
+O [motor grafico 2D](docs/graphics2d.md) fornece superficies validadas,
+formas, recorte, blitting, alpha, gradientes, sombras e redimensionamento.
+Reutiliza o renderizador de texto por uma ponte RGB/BGR e possui testes exatos
+de pixels: `make check-graphics2d-unit`.
 
 ## HAL e portabilidade
 
