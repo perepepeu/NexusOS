@@ -95,6 +95,5 @@ do adaptador, sem contaminar a implementacao generica.
 
 O checker rejeita tipos/constantes e includes Limine nos diretorios genericos.
 `check-basics.py` preserva seus casos e acrescenta firmware ausente. O boot real
-exige o marcador BootInfo e a identificacao BIOS/UEFI correta. A release continua
-com 26 suites e recebe os dois novos alvos unitarios; a regressao final completa
-fica para sua etapa especifica.
+exige o marcador BootInfo e a identificacao BIOS/UEFI correta. A configuracao de release possui 27 suites e inclui os alvos unitarios de
+BootInfo e ACPI. Os resultados finais ficam nas [notas da v0.5](releases/v0.5.md).

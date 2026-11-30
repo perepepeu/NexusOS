@@ -2,6 +2,20 @@
 
 ## Em desenvolvimento
 
+## 0.5 - 2026-11-29
+
+- HAL para CPU, IRQs, tempo, memoria, contexto e energia; BootInfo e mecanismos nativos separados dos consumidores genericos.
+- Catalogo de dispositivos e comando devices com detalhes e erros traduzidos; 57 comandos e subsistemas existentes preservados.
+- Build x86-64 isolado, toolchain/linkers selecionados e validacao de ELF; guias de arquitetura, drivers, ABI, limites e futuros portes.
+- ISO final aprovada: 49 alvos locais, 27 suites QEMU e 633.9s de estabilidade continua; SHA256 e resultados nas notas da versao.
+
+### Registros anteriores do desenvolvimento
+
+Os registros abaixo preservam as evidencias historicas das candidatas; seus
+SHAs, versoes e validacoes parciais nao sao atribuidos a ISO final acima.
+
+- Documentacao consolidada de arquitetura, contratos HAL, desenvolvimento de drivers, ABI e limites; candidata VERSION=0.5 preparada para validacao e publicacao com hash final.
+
 - ISO reconstruida depois da regressao: 14 arquivos de payload identicos a imagem de controle preservada e boot BIOS/UEFI revalidado. A execucao das 27 suites continua vinculada ao SHA anterior; hashes e limites registrados no guia.
 - Validacao concluida: 49 alvos locais, auditoria de 115 objetos e todas as 27 suites QEMU aprovados na ISO candidata; estabilidade BIOS de 615.1 segundos com 16 ciclos positivos de memtest/heap. Comparacao com a tag v0.4.5 concluida em 12 boots BIOS/UEFI; hashes e limites da medicao registrados no guia. VERSION permanece 0.4.5; a ISO de publicacao exige validacao correspondente.
 - Auditoria do codigo de maquina dos objetos do kernel confirma isolamento de instrucoes privilegiadas em arch, com testes que compilam e inspecionam opcodes sem executa-los no host.

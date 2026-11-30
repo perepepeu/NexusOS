@@ -92,8 +92,8 @@ cascata do PIC com I/O simulado e conversão das 32 exceções em metadados.
 Usa ASan/UBSan. `make check-interrupts` testa tabelas, registro/remoção reais,
 save/restore, espúrias, INT3, registradores e Double Fault em BIOS/UEFI.
 `make check-nmi` injeta NMI via QMP e confirma IST, panic fatal e ausência de
-reset/desligamento. A suíte de release preserva as 23 suítes anteriores e inclui
-NMI como 24ª suíte.
+reset/desligamento. A configuracao de release possui 27 suites, incluindo NMI. Os resultados
+da ISO publicada ficam nas [notas da v0.5](releases/v0.5.md).
 
 A etapa 5 separou a programação do PIT do setup do PIC. O controlador mantém
 as linhas mascaradas até que a fonte e seu handler estejam prontos. O contador

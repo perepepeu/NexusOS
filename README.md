@@ -1,18 +1,19 @@
 # NexusOS
 
-Versao atual: **0.4.5**. A versao fica registrada em `VERSION` e na tag Git
-`v0.4.5`. Veja as entregas em [CHANGELOG.md](CHANGELOG.md).
+Versao atual: **0.5**. A versao fica registrada em `VERSION` e na tag Git
+`v0.5`. Veja as entregas em [CHANGELOG.md](CHANGELOG.md).
 
-Download: [Release v0.4.5](https://github.com/perepepeu/NexusOS/releases/tag/v0.4.5).
+Download: [Release v0.5](https://github.com/perepepeu/NexusOS/releases/tag/v0.5).
 
-A v0.4.5 inclui layouts e idiomas persistentes, grafemas Unicode, fontes PSF2,
-cores e scrollback, autocompletar e ajuda centralizada. Veja as
-[notas da versão](docs/releases/v0.4.5.md) e o [guia de uso](docs/terminal-modern.md).
+A v0.5 separa a HAL, arquitetura, plataforma, drivers e boot, preservando arquivos,
+ELF e terminal. Inclui `devices` e artefatos de build por arquitetura. Veja as
+[notas da versao](docs/releases/v0.5.md) e o [guia de uso](docs/terminal-modern.md).
 
 ## HAL e portabilidade
 
-A v0.5 esta em desenvolvimento. A versao publicada e `VERSION` permanecem em
-**0.4.5**; as novas entregas ficam em [Em desenvolvimento](CHANGELOG.md#em-desenvolvimento).
+A v0.5 mantem o backend x86-64/PC, com os contratos e limites documentados. Veja
+[arquitetura](docs/architecture.md), [desenvolvimento de drivers](docs/driver-development.md)
+e [limites da v0.5](docs/limitations-v0.5.md).
 O [roadmap](docs/roadmap.md) descreve as entregas e o escopo planejado.
 
 A [organizacao do codigo](docs/source-layout.md) separa kernel generico,

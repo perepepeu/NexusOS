@@ -98,5 +98,5 @@ runtime. `make check-processes` exige o marcador da HAL de contexto e testa
 guardas, grupos, wait/kill e recursos. `make check-scheduler` valida preempcao
 sem yield, os 15 GPRs, RFLAGS/DF, suspensao e concorrencia com alocadores.
 As suites de usuario, syscalls, ELF, diagnosticos e arquivos verificam as
-transicoes e a limpeza na CPU. A release conserva 26 suites e incorpora o novo
-teste unitario; a regressao completa final continua reservada a sua etapa.
+transicoes e a limpeza na CPU. A configuracao de release conserva 27 suites e os testes unitarios.
+Os resultados da ISO publicada ficam nas [notas da v0.5](releases/v0.5.md).

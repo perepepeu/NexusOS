@@ -1,5 +1,8 @@
 # Dispositivos e drivers
 
+O [guia de desenvolvimento de drivers](driver-development.md) descreve registro,
+contexto, I/O, erros, testes e integracao ao build.
+
 ## Interfaces e disponibilidade
 
 `hal/device.h` define erros comuns e um catalogo de metadados com ate 32 entradas.
@@ -161,5 +164,5 @@ As unidades novas usam ASan/UBSan com otimizacao para validar estados, IRQs,
 limites/canarios MMIO, PCI command/status, ACK/resend e transmissoes UART parciais.
 Os testes de console continuam cobrindo framebuffer e tambem validam selecao e
 copia do modo. QEMU verifica estados no boot, discos presentes/ausentes/falhos,
-persistencia, layouts, leitura bloqueante e renderizacao. A release inclui 27 suites com a consulta de dispositivos e os alvos unitarios; a regressao final completa permanece
-para a verificacao da ISO final.
+persistencia, layouts, leitura bloqueante e renderizacao. A release inclui 27 suites com a consulta de dispositivos e os alvos unitarios;
+os resultados da ISO publicada ficam nas [notas da v0.5](releases/v0.5.md).

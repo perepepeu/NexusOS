@@ -99,6 +99,5 @@ de VMM e espacos continuam cobrindo tabelas e frames acima de 4 GiB.
 `make check-vmm` inclui autoteste real da HAL: aliases, protecao, ativacao,
 recusa de destruir contexto ativo e retorno integral dos contadores PMM/VMM.
 As suites de PMM, heap/access, processos, syscalls, ELF e diagnosticos exercitam
-as protecoes na CPU e a limpeza apos falhas. `memory-hal` e adicionada como
-26a suite de release, preservando as anteriores; uma selecao de suites nao
-equivale a executar toda a regressao final.
+as protecoes na CPU e a limpeza apos falhas. `memory-hal` integra as 27 suites de release. Uma selecao de suites nao
+equivale a executar toda a regressao; veja as [notas da v0.5](releases/v0.5.md).

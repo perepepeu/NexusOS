@@ -1,4 +1,7 @@
-# Validacao da candidata HAL
+# Validacao historica da candidata HAL
+
+Este documento preserva resultados do desenvolvimento com VERSION=0.4.5.
+A validacao final da v0.5 sera registrada nas [notas da versao](releases/v0.5.md).
 
 ## Escopo e identidade
 
@@ -18,7 +21,7 @@ ate duas suites simultaneas. Em uma ISO ja preparada, o runner tambem aceita
 `python3 scripts/check-release.py --jobs 1` e `--resume` para retomar apenas
 resultados da mesma identidade, entradas e logs intactos.
 
-O relatorio `build/release-check.json` registra versao, hashes de ISO/kernel/ELF
+O relatorio `build/stage14/archive/release-check.json` registra versao, hashes de ISO/kernel/ELF
 nativos e publicos, comandos, resultados, fingerprints e hashes dos logs. As
 copias publicas precisam corresponder aos artefatos nativos. O hash e conferido
 novamente no encerramento. Alteracoes durante a execucao invalidam o resultado.
@@ -77,7 +80,7 @@ cache do host; nao representa throughput bruto de um dispositivo fisico. RAM/hea
 sao snapshots; as janelas e copias repetidas pertencem a uma unica VM por par.
 A amostra pequena de boot nao estabelece significancia estatistica nem um SLA.
 
-`build/performance-check.json` conserva amostras, medianas, metodologia, versao
+`build/stage14/archive/performance-check.json` conserva amostras, medianas, metodologia, versao
 do QEMU, commit do baseline e hashes das duas ISOs. O payload pode ser alterado
 por `--copy-bytes`; resultados de tamanhos diferentes nao devem ser misturados.
 A coleta desta candidata usa o tamanho padrao de 16 KiB.
@@ -109,7 +112,7 @@ alteracao dos artefatos tambem reprovam. O FAT32 termina com fsck externo sem
 escrita e o arquivo original e conferido byte a byte.
 
 `build/stability-progress.json` registra andamento e a ultima amostra;
-`build/stability-check.json` contem inicio, amostras intermediarias, fim,
+`build/stage14/archive/stability-check.json` contem inicio, amostras intermediarias, fim,
 tendencias e resultado final. Progresso nao equivale a aprovacao. O teste
 prolongado e BIOS; UEFI continua coberto pelas suites de release/desempenho.
 

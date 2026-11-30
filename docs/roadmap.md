@@ -1,7 +1,7 @@
 # Roadmap NexusOS v0.5
 
 A v0.5 prepara a HAL e a separacao entre kernel, arquitetura e plataforma.
-A versao publicada continua sendo a v0.4.5; este roteiro nao publica uma nova versao.
+A versao publicada e v0.5; os contratos, limites e resultados estao nas notas da versao.
 
 | Etapa | Assunto | Situacao |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ A versao publicada continua sendo a v0.4.5; este roteiro nao publica uma nova ve
 | 12 | Preservação dos subsistemas genéricos | Concluida |
 | 13 | Sistema de compilação e futuros portes | Concluida |
 | 14 | Segurança, desempenho e regressão | Concluida |
-| 15 | Documentação e publicação | Planejada |
+| 15 | Documentação e publicação | Concluida |
 
 ## 11.5. Consulta de dispositivos no terminal
 
@@ -94,3 +94,9 @@ Validacao da consulta de dispositivos: cinco alvos unitarios e checker de fronte
 dispositivos em quatro cenarios BIOS/UEFI com e sem disco; terminal-modern rapido
 no BIOS, com ajuda dos 57 comandos nos dois idiomas. A regressao completa das
 27 suites configuradas para release continua pendente.
+
+## Publicacao v0.5
+
+Guia de arquitetura, contratos HAL, drivers, ABI, limites e futuros portes
+consolidados. VERSION=0.5; ISO congelada validada e publicada com SHA256.
+Veja as [notas da versao](releases/v0.5.md).

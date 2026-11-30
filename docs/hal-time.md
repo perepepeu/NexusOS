@@ -90,5 +90,5 @@ divisor PIT, BCD/binário, estabilidade do RTC e fallback/limites FAT.
 `make check-time` mede avanço de uptime e a espera de um segundo em BIOS/UEFI,
 além da descrição da fonte nos dois idiomas. `check-interrupts` inclui autoteste
 do relógio real. As suítes de scheduler, syscalls, ATA, FAT32 e energia validam
-os consumidores. A suíte de release preserva as anteriores e acrescenta tempo
-como 25ª suíte; uma execução parcial não equivale à regressão completa.
+os consumidores. A configuracao de release inclui tempo entre suas 27 suites. Uma execucao
+parcial nao equivale a regressao completa; veja as [notas da v0.5](releases/v0.5.md).

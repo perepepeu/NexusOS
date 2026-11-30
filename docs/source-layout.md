@@ -1,7 +1,7 @@
 # Organização do código-fonte
 
-A etapa 2 da v0.5 estabelece fronteiras de diretórios para o kernel existente.
-A versão executável permanece 0.4.5 até a etapa de publicação.
+A v0.5 separa o kernel generico dos backends de arquitetura, plataforma e boot.
+Veja a [visao geral](architecture.md), os contratos HAL e o [guia de drivers](driver-development.md).
 
 | Diretório | Responsabilidade |
 | --- | --- |
