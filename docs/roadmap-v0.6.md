@@ -126,5 +126,31 @@ auditoria de 126 objetos; 12 boots QEMU de mouse/ausencia, layouts, syscalls/rea
 e apresentacao em BIOS/UEFI. Cada mouse presente gerou 12 eventos esperados,
 sem perdas ou desync. [Registro de hashes e limites](measurements/v0.6-mouse-validation.json).
 
+## Etapa 5 — Cursor grafico
+
+Situacao: concluida, 11/11 itens; implementacao e validacoes registradas.
+
+- [x] Criar cursor de seta com identidade visual propria
+- [x] Implementar movimentacao do cursor
+- [x] Preservar posicao e estado dos botoes
+- [x] Implementar hotspot do cursor
+- [x] Desenhar cursor acima das janelas
+- [x] Evitar rastros durante movimentacao
+- [x] Criar cursor de texto
+- [x] Criar cursores de redimensionamento
+- [x] Criar cursor de espera
+- [x] Permitir ocultar e restaurar cursor
+- [x] Validar bordas da tela e movimentacao rapida
+
+O [cursor por software](cursor.md) e composto depois da cena, preparando a ordem
+acima de futuras janelas sem implementar seu gerenciador. Sete desenhos proprios
+de 24x24, hotspot e snapshots de botoes; buffers de cena permanecem limpos.
+
+Validacao: quatro alvos C com ASan/UBSan, bordas em 1920x1080, mil movimentos
+coalescidos, build/ISO, checker e auditoria de 128 objetos. Quatro boots QEMU
+de cursor/apresentacao em BIOS/UEFI; 38 capturas de viewport conferidas, memoria
+recuperada e terminal US/ABNT2 preservado. Veja os
+[resultados e hashes](measurements/v0.6-cursor-validation.json).
+
 Nenhuma etapa seguinte foi recebida ou autorizada. Aguardar novo checklist e
 autorizacao antes de implementar outra parte do subsistema grafico.

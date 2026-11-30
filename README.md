@@ -29,6 +29,11 @@ dirty rectangles, limite de FPS e perfis de qualidade. O consumidor pode dormir
 por evento quando ocioso; testes conferem apresentacao no framebuffer e liberacao
 de memoria em BIOS/UEFI: `make check-graphics-present`.
 
+O [cursor por software](docs/cursor.md) possui seta propria, texto, quatro
+indicadores de resize e espera animada. Fica acima da cena, preserva o fundo e
+os botoes ao mover/ocultar. Para experimentar no QEMU: `make run-cursor`;
+o terminal padrao continua sem ativar um desktop.
+
 ## HAL e portabilidade
 
 A v0.5 mantem o backend x86-64/PC, com os contratos e limites documentados. Veja
@@ -72,8 +77,8 @@ make check-nmi
 make check-time
 ```
 
-A configuracao atual de `make check-release` inclui 29 suites, com apresentacao
-grafica por software e mouse. A release v0.5 foi aprovada nas 27 suites existentes na
+A configuracao atual de `make check-release` inclui 30 suites, com apresentacao
+grafica por software, mouse e cursor. A release v0.5 foi aprovada nas 27 suites existentes na
 publicacao; os hashes estao nas [notas da versao](docs/releases/v0.5.md).
 Resultados adicionais ficam no [CHANGELOG.md](CHANGELOG.md#em-desenvolvimento)
 e nos guias por assunto. Uma ISO de publicacao exige resultados correspondentes
@@ -84,7 +89,8 @@ ao seu SHA256.
 O [mouse PS/2](docs/mouse.md) compartilha o transporte com o teclado, com IRQ12,
 movimento limitado a area visivel, tres botoes e roda quando suportada.
 `devices` inclui mouse0 e seus erros; US/ABNT2 continuam disponiveis. Ainda nao
-ha cursor grafico ou driver USB. Teste dedicado: `make check-mouse`.
+ha driver USB; o [cursor grafico](docs/cursor.md) e uma camada do apresentador.
+Teste dedicado do mouse: `make check-mouse`.
 
 O [catalogo de dispositivos](docs/devices.md) informa inicializacao, disponibilidade
 e falhas dos drivers. Portas e MMIO passam pela HAL, e a plataforma PC cuida da

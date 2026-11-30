@@ -2,7 +2,8 @@
 
 O desenvolvimento da v0.6 acrescenta o driver mouse0 ao catalogo e a leitura
 de movimento, tres botoes e roda vertical. O terminal permanece funcional,
-sem desenhar cursor ou interpretar eventos como interacao com janelas. Nenhum
+sem interpretar eventos como interacao com janelas. O [cursor](cursor.md) consome
+esses eventos separadamente no apresentador. Nenhum
 driver USB ou servidor grafico e implementado nesta entrega. A versao publicada
 e o download do topo do README continuam 0.5.
 

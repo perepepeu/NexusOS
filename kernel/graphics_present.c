@@ -58,6 +58,7 @@ enum gfx_present_result gfx_present_init(struct gfx_presenter *p,const struct gf
     uint64_t generation=add(p->state.generation,1);
     p->state=(struct gfx_present_state){.output=*output,.ops=*ops,.context=context,.config=config,.ready=true,.generation=generation};
     struct gfx_present_state *s=&p->state;
+    (void)gfx_cursor_init(&s->cursor,(uint32_t)output->width,(uint32_t)output->height);s->displayed_cursor=s->cursor;
     s->buffers[0]=(struct gfx_surface){a,bytes,output->width,output->height,output->width*4,output->format};
     s->buffers[1]=s->buffers[0];s->buffers[1].pixels=b;s->stats.buffer_bytes=2*bytes;
     copy_rect(&s->buffers[0],output,full(s));copy_rect(&s->buffers[1],output,full(s));
@@ -69,6 +70,8 @@ enum gfx_present_result gfx_present_destroy(struct gfx_presenter *p) {
     struct gfx_present_state *s=&p->state;
     if (!permitted(s)) { unlock(p);return GFX_PRESENT_INVALID; }
     struct gfx_present_ops ops=s->ops;void *context=s->context;
+    struct gfx_rect old=clipped(s,gfx_cursor_bounds(&s->displayed_cursor));
+    if (old.width && old.height) copy_rect(&s->output,&s->buffers[s->front],old);
     ops.release(context,s->buffers[0].pixels,s->buffers[0].bytes);ops.release(context,s->buffers[1].pixels,s->buffers[1].bytes);
     uint64_t generation=s->generation;
     *s=(struct gfx_present_state){.generation=generation};unlock(p);notify(ops,context);return GFX_PRESENT_OK;
@@ -114,7 +117,14 @@ enum gfx_present_result gfx_frame_end(struct gfx_frame *f) { return finish(f,fal
 enum gfx_present_result gfx_frame_abort(struct gfx_frame *f) { return finish(f,true); }
 static enum gfx_present_result due(struct gfx_present_state *s,uint64_t now,uint64_t *wait) {
     *wait=0;
-    if (!s->dirty_count) return GFX_PRESENT_IDLE;
+    if (s->cursor.visible && s->cursor.shape==GFX_CURSOR_WAIT) {
+        s->cursor.phase=(uint8_t)((now/GFX_CURSOR_WAIT_NS)%8);
+        s->cursor_pending=!gfx_cursor_same_visual(&s->cursor,&s->displayed_cursor);
+    }
+    if (!s->dirty_count && !s->cursor_pending) {
+        if (s->cursor.visible && s->cursor.shape==GFX_CURSOR_WAIT) { *wait=GFX_CURSOR_WAIT_NS-now%GFX_CURSOR_WAIT_NS;return GFX_PRESENT_DEFERRED; }
+        return GFX_PRESENT_IDLE;
+    }
     uint64_t interval=period(s);
     if (now>UINT64_MAX-interval || (s->presented && now<s->last_present)) return GFX_PRESENT_CLOCK;
     if (s->presented && now-s->last_present<interval) { *wait=interval-(now-s->last_present);return GFX_PRESENT_DEFERRED; }
@@ -144,6 +154,15 @@ enum gfx_present_result gfx_present(struct gfx_presenter *p,uint64_t *wait) {
         copy_rect(&s->buffers[s->front],&s->buffers[back],s->dirty[i]);
         pixels+=(uint64_t)s->dirty[i].width*s->dirty[i].height;
     }
+    struct gfx_rect old=clipped(s,gfx_cursor_bounds(&s->displayed_cursor)),next=clipped(s,gfx_cursor_bounds(&s->cursor));
+    if (old.width && old.height) { copy_rect(&s->output,&s->buffers[back],old);pixels+=(uint64_t)old.width*old.height; }
+    if (next.width && next.height) {
+        if (next.x!=old.x || next.y!=old.y || next.width!=old.width || next.height!=old.height) {
+            copy_rect(&s->output,&s->buffers[back],next);pixels+=(uint64_t)next.width*next.height;
+        }
+        struct gfx_context overlay;(void)gfx_context_init(&overlay,&s->output);(void)gfx_cursor_draw(&overlay,&s->cursor);
+    }
+    s->displayed_cursor=s->cursor;s->cursor_pending=false;
     s->front=back;s->dirty_count=0;s->presented=true;s->last_present=start;
     uint64_t end=s->ops.now_ns(s->context),elapsed=end>=start ? end-start:0;
     if (end<start) s->stats.clock_anomalies=add(s->stats.clock_anomalies,1);
@@ -169,4 +188,18 @@ enum gfx_present_result gfx_present_snapshot(struct gfx_presenter *p,struct gfx_
     struct gfx_present_state *s=&p->state;if (!permitted(s)) { unlock(p);return GFX_PRESENT_INVALID; }
     *out=s->stats;out->dirty_count=s->dirty_count;out->quality=s->config.quality;out->effective_fps=fps(s);
     unlock(p);return GFX_PRESENT_OK;
+}
+enum gfx_present_result gfx_present_cursor_update(struct gfx_presenter *p,const struct gfx_cursor *cursor) {
+    if (!p || !gfx_cursor_valid(cursor)) return GFX_PRESENT_INVALID;
+    if (!lock(p)) return GFX_PRESENT_BUSY;
+    struct gfx_present_state *s=&p->state;
+    if (!permitted(s) || cursor->width!=s->output.width || cursor->height!=s->output.height) { unlock(p);return GFX_PRESENT_INVALID; }
+    s->cursor=*cursor;s->cursor_pending=!gfx_cursor_same_visual(cursor,&s->displayed_cursor);
+    struct gfx_present_ops ops=s->ops;void *context=s->context;unlock(p);notify(ops,context);return GFX_PRESENT_OK;
+}
+enum gfx_present_result gfx_present_cursor_snapshot(struct gfx_presenter *p,struct gfx_cursor *cursor) {
+    if (!p || !cursor) return GFX_PRESENT_INVALID;
+    if (!lock(p)) return GFX_PRESENT_BUSY;
+    struct gfx_present_state *s=&p->state;if (!permitted(s)) { unlock(p);return GFX_PRESENT_INVALID; }
+    *cursor=s->cursor;unlock(p);return GFX_PRESENT_OK;
 }

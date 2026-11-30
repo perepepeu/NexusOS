@@ -22,9 +22,21 @@ check-settings-unit: build/include/messages.h build/include/unicode.inc
 
 .PHONY: check-renderer-unit
 .PHONY: check-graphics-present-unit check-process-event-unit
+.PHONY: check-cursor-unit
+check-cursor-unit:
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -O2 -g -fsanitize=address,undefined -Ikernel/include -Ihal/include tests/cursor_test.c kernel/graphics_cursor.c kernel/graphics_present.c kernel/graphics2d.c -o build/tests/cursor
+	build/tests/cursor
+check-release: check-cursor-unit
+.PHONY: check-cursor run-cursor
+check-cursor: iso check-cursor-unit
+	python3 scripts/check-cursor.py
+run-cursor: iso
+	python3 scripts/check-cursor.py --prepare-only
+	$(QEMU) $(QEMUFLAGS) -cdrom build/nexusos-cursor.iso -display $(DISPLAY_BACKEND) -serial mon:stdio
 check-graphics-present-unit:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -O2 -g -pthread -fsanitize=address,undefined -Ikernel/include -Ihal/include tests/graphics_present_test.c kernel/graphics_present.c kernel/graphics2d.c -o build/tests/graphics-present
+	gcc -std=c11 -Wall -Wextra -Werror -O2 -g -pthread -fsanitize=address,undefined -Ikernel/include -Ihal/include tests/graphics_present_test.c kernel/graphics_present.c kernel/graphics_cursor.c kernel/graphics2d.c -o build/tests/graphics-present
 	build/tests/graphics-present
 check-process-event-unit:
 	mkdir -p build/tests

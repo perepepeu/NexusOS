@@ -16,4 +16,5 @@ enum gfx_present_result gfx_present_kernel_destroy(struct gfx_present_kernel *);
  * BUSY returns immediately; caller may sleep/yield instead of retry spinning. */
 enum gfx_present_result gfx_present_kernel_wait(struct gfx_present_kernel *);
 void graphics_present_selftest(const struct video_mode *);
+void cursor_selftest(const struct video_mode *);
 #endif

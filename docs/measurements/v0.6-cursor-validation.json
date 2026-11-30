@@ -1,0 +1,1473 @@
+{
+  "date": "2026-11-30",
+  "timezone": "America/Bahia",
+  "scope": "v0.6 stage 5: original software cursor overlay; no window manager or automatic desktop",
+  "passed": true,
+  "version_file": "0.5",
+  "source_hash_encoding": "File bytes with CRLF normalized to LF, matching Git text attributes",
+  "sources_sha256": {
+    "Makefile": "eb6ec33857dd0aacdb16b5708055db9ff3184d15e36aa3a51b492613e1783373",
+    "kernel/cursor_selftest.c": "b21b2eb8bd4e597a91b962c8aded9c104efa5b253a0e1ea25bd52491de791e62",
+    "kernel/graphics_cursor.c": "d3c3081b9868210659a6b4b7e87fbaacb28b7e51376989067ac6e03d335ffb2c",
+    "kernel/graphics_present.c": "a7e10fd7be43386624c6f7ed074a7d94f144f9b05035940d117c3a4b577a1d79",
+    "kernel/include/graphics_cursor.h": "39064c14b4e70941f1cd57f8d04d9912b63975cd8387cc99c839afc9348820ba",
+    "kernel/include/graphics_present.h": "6a98906aa020bda0dd06a2f119db4a62e97360928acbdeae070ebf9763e0b484",
+    "kernel/include/graphics_present_kernel.h": "fc6572a7279e344fb2d16ce9006841631f29bbe38a89a26c263cbb0081f9e33c",
+    "kernel/main.c": "f6cf4b0292c96bfa09b426e05a94cd707dd6c8a156b841119dda6ac5cefa5d8e",
+    "mk/kernel.mk": "97f00393a0df66ddef3191f032dc131456ce7aa6a0784e565b82b3f0178f46a2",
+    "scripts/check-cursor.py": "3e46f7f968fb12e06656246e0cc7561a4e46d611690f00758d34daf7384f79fc",
+    "scripts/check-release.py": "5c0a140adaf108f08371b729198ad3689c7f73775be9ff88bb54966e9aa7d0c8",
+    "tests/cursor_test.c": "132f2f53b6f8f8a2a2b4038609a848a37119858d9650a84d3593241d18720b46"
+  },
+  "tested_artifacts_sha256": {
+    "build/kernel.elf": "972bf50627451e90a2a00f79238793e0954944704d68d06178c55a35a9fb53a5",
+    "build/nexusos-cursor.iso": "2e306d4f058f9416f21855239dbe223c43bb0e728c4be830f5948483841cff18",
+    "build/nexusos-graphics-present.iso": "912d2098d8dc4256a2701da0035c82654909990edde7f3fb8fe3be3237f5b9a3"
+  },
+  "logs_sha256": {
+    "build/v0.6-stage5/unit.log": "7b2352610eaed73e5987be1f52af73d6b75a4490c8d233b3cd37e4dc7ec9e188",
+    "build/v0.6-stage5/build.log": "935ca53098658ff268621d714299d6df7b2f40d80f8567f2d93ff85b424b2a24",
+    "build/v0.6-stage5/cursor.log": "438b75c9b4f7e3388c5fb2306f3abdc48112f2cc357176fdaeb2a6e8f309a2bf",
+    "build/v0.6-stage5/graphics.log": "6d6074f021f8f1d84384248dce68c329f38c4ab0624170dff7991bc1d4fb43db"
+  },
+  "c_unit_targets_passed": [
+    "check-cursor-unit",
+    "check-graphics-present-unit",
+    "check-graphics2d-unit",
+    "check-console-unit"
+  ],
+  "test_flags": "-O2 -fsanitize=address,undefined (new cursor/presentation targets)",
+  "source_layout_passed": true,
+  "kernel_objects_audited": 128,
+  "qemu_commands": [
+    "python3 scripts/check-cursor.py",
+    "python3 scripts/check-graphics-present.py"
+  ],
+  "qemu_boots": 4,
+  "exact_viewport_captures": 38,
+  "host_tests": {
+    "full_hd_borders": [
+      1920,
+      1080
+    ],
+    "cursor_shapes": 7,
+    "coalesced_moves_per_format": 1000,
+    "formats": 4,
+    "scene_buffers_cursor_free": true
+  },
+  "cursor": {
+    "passed": true,
+    "kernel_sha256": "972bf50627451e90a2a00f79238793e0954944704d68d06178c55a35a9fb53a5",
+    "iso_sha256": "2e306d4f058f9416f21855239dbe223c43bb0e728c4be830f5948483841cff18",
+    "sprite_atlas_sha256": "8c28c2143aa88b0f19738f0cd19b42898e2d643423553738aa96ad9b2d4a2b24",
+    "viewport": [
+      64,
+      48
+    ],
+    "results": [
+      {
+        "mode": "bios",
+        "passed": true,
+        "states": [
+          {
+            "type": 0,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 2,
+            "hy": 2,
+            "phase": 0,
+            "scene": 0,
+            "frame": 3
+          },
+          {
+            "type": 0,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 1,
+            "hx": 2,
+            "hy": 2,
+            "phase": 0,
+            "scene": 0,
+            "frame": 3
+          },
+          {
+            "type": 0,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 2,
+            "hy": 2,
+            "phase": 0,
+            "scene": 0,
+            "frame": 3
+          },
+          {
+            "type": 0,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 2,
+            "hx": 2,
+            "hy": 2,
+            "phase": 0,
+            "scene": 0,
+            "frame": 3
+          },
+          {
+            "type": 0,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 2,
+            "hy": 2,
+            "phase": 0,
+            "scene": 0,
+            "frame": 3
+          },
+          {
+            "type": 0,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 4,
+            "hx": 2,
+            "hy": 2,
+            "phase": 0,
+            "scene": 0,
+            "frame": 3
+          },
+          {
+            "type": 0,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 2,
+            "hy": 2,
+            "phase": 0,
+            "scene": 0,
+            "frame": 3
+          },
+          {
+            "type": 1,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 11,
+            "hy": 11,
+            "phase": 0,
+            "scene": 0,
+            "frame": 4
+          },
+          {
+            "type": 2,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 11,
+            "hy": 11,
+            "phase": 0,
+            "scene": 0,
+            "frame": 5
+          },
+          {
+            "type": 3,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 11,
+            "hy": 11,
+            "phase": 0,
+            "scene": 0,
+            "frame": 6
+          },
+          {
+            "type": 4,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 11,
+            "hy": 11,
+            "phase": 0,
+            "scene": 0,
+            "frame": 7
+          },
+          {
+            "type": 5,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 11,
+            "hy": 11,
+            "phase": 0,
+            "scene": 0,
+            "frame": 8
+          },
+          {
+            "type": 5,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 0,
+            "hy": 0,
+            "phase": 0,
+            "scene": 0,
+            "frame": 9
+          },
+          {
+            "type": 5,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 11,
+            "hy": 11,
+            "phase": 0,
+            "scene": 0,
+            "frame": 10
+          },
+          {
+            "type": 5,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 11,
+            "hy": 11,
+            "phase": 0,
+            "scene": 1,
+            "frame": 11
+          },
+          {
+            "type": 5,
+            "visible": 0,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 11,
+            "hy": 11,
+            "phase": 0,
+            "scene": 1,
+            "frame": 12
+          },
+          {
+            "type": 5,
+            "visible": 0,
+            "x": 39,
+            "y": 29,
+            "buttons": 0,
+            "hx": 11,
+            "hy": 11,
+            "phase": 0,
+            "scene": 1,
+            "frame": 12
+          },
+          {
+            "type": 5,
+            "visible": 0,
+            "x": 39,
+            "y": 29,
+            "buttons": 1,
+            "hx": 11,
+            "hy": 11,
+            "phase": 0,
+            "scene": 1,
+            "frame": 12
+          },
+          {
+            "type": 5,
+            "visible": 1,
+            "x": 39,
+            "y": 29,
+            "buttons": 1,
+            "hx": 11,
+            "hy": 11,
+            "phase": 0,
+            "scene": 1,
+            "frame": 13
+          },
+          {
+            "type": 5,
+            "visible": 1,
+            "x": 39,
+            "y": 29,
+            "buttons": 0,
+            "hx": 11,
+            "hy": 11,
+            "phase": 0,
+            "scene": 1,
+            "frame": 13
+          },
+          {
+            "type": 0,
+            "visible": 1,
+            "x": 39,
+            "y": 29,
+            "buttons": 0,
+            "hx": 2,
+            "hy": 2,
+            "phase": 0,
+            "scene": 1,
+            "frame": 14
+          },
+          {
+            "type": 0,
+            "visible": 1,
+            "x": 63,
+            "y": 47,
+            "buttons": 0,
+            "hx": 2,
+            "hy": 2,
+            "phase": 0,
+            "scene": 1,
+            "frame": 15
+          },
+          {
+            "type": 0,
+            "visible": 1,
+            "x": 0,
+            "y": 0,
+            "buttons": 0,
+            "hx": 2,
+            "hy": 2,
+            "phase": 0,
+            "scene": 1,
+            "frame": 16
+          },
+          {
+            "type": 0,
+            "visible": 1,
+            "x": 63,
+            "y": 0,
+            "buttons": 0,
+            "hx": 2,
+            "hy": 2,
+            "phase": 0,
+            "scene": 1,
+            "frame": 17
+          },
+          {
+            "type": 0,
+            "visible": 1,
+            "x": 0,
+            "y": 47,
+            "buttons": 0,
+            "hx": 2,
+            "hy": 2,
+            "phase": 0,
+            "scene": 1,
+            "frame": 18
+          },
+          {
+            "type": 0,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 2,
+            "hy": 2,
+            "phase": 0,
+            "scene": 1,
+            "frame": 19
+          },
+          {
+            "type": 6,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 11,
+            "hy": 11,
+            "phase": 4,
+            "scene": 1,
+            "frame": 20
+          },
+          {
+            "type": 6,
+            "visible": 0,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 11,
+            "hy": 11,
+            "phase": 6,
+            "scene": 1,
+            "frame": 23
+          }
+        ],
+        "screenshots": [
+          {
+            "path": "build/cursor-bios-0.ppm",
+            "sha256": "20254e4da2df00c488280370cb07c1f2fbcdc8062e62ca36bb1f557106c87322",
+            "state": {
+              "type": 0,
+              "visible": 1,
+              "x": 63,
+              "y": 47,
+              "buttons": 0,
+              "hx": 2,
+              "hy": 2,
+              "phase": 0,
+              "scene": 0,
+              "frame": 2
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-bios-1.ppm",
+            "sha256": "4216b9a2c22280290694f2fcf5167a61fed9c85712eb64422d3098cff2dab300",
+            "state": {
+              "type": 0,
+              "visible": 1,
+              "x": 32,
+              "y": 24,
+              "buttons": 0,
+              "hx": 2,
+              "hy": 2,
+              "phase": 0,
+              "scene": 0,
+              "frame": 3
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-bios-2.ppm",
+            "sha256": "cf58b02cfcdf661a2ca9f77bf6da1d680a4fd4ac36a5faae9d4695b6f04aec88",
+            "state": {
+              "type": 1,
+              "visible": 1,
+              "x": 32,
+              "y": 24,
+              "buttons": 0,
+              "hx": 11,
+              "hy": 11,
+              "phase": 0,
+              "scene": 0,
+              "frame": 4
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-bios-3.ppm",
+            "sha256": "2462080d13cdb10d9efab980d4c2155dce4722991bebddda7dfab34e6aae8eef",
+            "state": {
+              "type": 2,
+              "visible": 1,
+              "x": 32,
+              "y": 24,
+              "buttons": 0,
+              "hx": 11,
+              "hy": 11,
+              "phase": 0,
+              "scene": 0,
+              "frame": 5
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-bios-4.ppm",
+            "sha256": "80475a6a89c60b75167ce5301663d0bfdd57e0a7511c1a78f62d044faba5cd91",
+            "state": {
+              "type": 3,
+              "visible": 1,
+              "x": 32,
+              "y": 24,
+              "buttons": 0,
+              "hx": 11,
+              "hy": 11,
+              "phase": 0,
+              "scene": 0,
+              "frame": 6
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-bios-5.ppm",
+            "sha256": "d6b157da29d49a42b4d4f6bd4fe3e2078dd26ef47edf030f690fa09d491966ab",
+            "state": {
+              "type": 4,
+              "visible": 1,
+              "x": 32,
+              "y": 24,
+              "buttons": 0,
+              "hx": 11,
+              "hy": 11,
+              "phase": 0,
+              "scene": 0,
+              "frame": 7
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-bios-6.ppm",
+            "sha256": "6a8cb36dd0d7fa2e882f416c1a9a12417237b0ba510d14471df29a77a5958f9a",
+            "state": {
+              "type": 5,
+              "visible": 1,
+              "x": 32,
+              "y": 24,
+              "buttons": 0,
+              "hx": 11,
+              "hy": 11,
+              "phase": 0,
+              "scene": 0,
+              "frame": 8
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-bios-7.ppm",
+            "sha256": "0042b5446c708ea9e75e46567db64adbce53ae501fbd52d40bc2efd88cd8601d",
+            "state": {
+              "type": 5,
+              "visible": 1,
+              "x": 32,
+              "y": 24,
+              "buttons": 0,
+              "hx": 0,
+              "hy": 0,
+              "phase": 0,
+              "scene": 0,
+              "frame": 9
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-bios-8.ppm",
+            "sha256": "6a8cb36dd0d7fa2e882f416c1a9a12417237b0ba510d14471df29a77a5958f9a",
+            "state": {
+              "type": 5,
+              "visible": 1,
+              "x": 32,
+              "y": 24,
+              "buttons": 0,
+              "hx": 11,
+              "hy": 11,
+              "phase": 0,
+              "scene": 0,
+              "frame": 10
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-bios-9.ppm",
+            "sha256": "61baa6c086506671d0791d377daa7f954b8b31e6fd48941d5d235d9bd27609ce",
+            "state": {
+              "type": 5,
+              "visible": 1,
+              "x": 32,
+              "y": 24,
+              "buttons": 0,
+              "hx": 11,
+              "hy": 11,
+              "phase": 0,
+              "scene": 1,
+              "frame": 11
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-bios-10.ppm",
+            "sha256": "b6a9768d49c15c42d56bd9ee977fa23bb7d3f0bb4d6b1c39b2fdf001ff83fd7f",
+            "state": {
+              "type": 5,
+              "visible": 0,
+              "x": 32,
+              "y": 24,
+              "buttons": 0,
+              "hx": 11,
+              "hy": 11,
+              "phase": 0,
+              "scene": 1,
+              "frame": 12
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-bios-11.ppm",
+            "sha256": "cc017ab9cf1269a2f9c17b85a39bd60d4fb9773c9964f2275ac5f915da72e47b",
+            "state": {
+              "type": 5,
+              "visible": 1,
+              "x": 39,
+              "y": 29,
+              "buttons": 1,
+              "hx": 11,
+              "hy": 11,
+              "phase": 0,
+              "scene": 1,
+              "frame": 13
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-bios-12.ppm",
+            "sha256": "f747fb8dcd0f2a608e73565374d0f3cab0e33be5af53d2314ebf89c51f0fc974",
+            "state": {
+              "type": 0,
+              "visible": 1,
+              "x": 39,
+              "y": 29,
+              "buttons": 0,
+              "hx": 2,
+              "hy": 2,
+              "phase": 0,
+              "scene": 1,
+              "frame": 14
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-bios-13.ppm",
+            "sha256": "830b93fb49eaddb972d04e5aad047f418995b28b1a44d1c0688cd82b6a6b813c",
+            "state": {
+              "type": 0,
+              "visible": 1,
+              "x": 63,
+              "y": 47,
+              "buttons": 0,
+              "hx": 2,
+              "hy": 2,
+              "phase": 0,
+              "scene": 1,
+              "frame": 15
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-bios-14.ppm",
+            "sha256": "4346dd9f788c5f7d9b3e97456e1de04942159a7572a035a909f07f100c00ac51",
+            "state": {
+              "type": 0,
+              "visible": 1,
+              "x": 0,
+              "y": 0,
+              "buttons": 0,
+              "hx": 2,
+              "hy": 2,
+              "phase": 0,
+              "scene": 1,
+              "frame": 16
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-bios-15.ppm",
+            "sha256": "9092c315142a10b234ae900db2aa44eef5a1b3ca5aabe0043a0aa0ac4ff0b604",
+            "state": {
+              "type": 0,
+              "visible": 1,
+              "x": 63,
+              "y": 0,
+              "buttons": 0,
+              "hx": 2,
+              "hy": 2,
+              "phase": 0,
+              "scene": 1,
+              "frame": 17
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-bios-16.ppm",
+            "sha256": "094c34514a5cf2ff641245a60dba177de9ec216db08f66a34065c5b79cad37a8",
+            "state": {
+              "type": 0,
+              "visible": 1,
+              "x": 0,
+              "y": 47,
+              "buttons": 0,
+              "hx": 2,
+              "hy": 2,
+              "phase": 0,
+              "scene": 1,
+              "frame": 18
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-bios-17.ppm",
+            "sha256": "83176a3c01995111175a725edd0b8c05abd6348f6c7d67d7468181c3c40b3ccd",
+            "state": {
+              "type": 6,
+              "visible": 1,
+              "x": 32,
+              "y": 24,
+              "buttons": 0,
+              "hx": 11,
+              "hy": 11,
+              "phase": 5,
+              "scene": 1,
+              "frame": 21
+            },
+            "animated": true
+          },
+          {
+            "path": "build/cursor-bios-18.ppm",
+            "sha256": "b6a9768d49c15c42d56bd9ee977fa23bb7d3f0bb4d6b1c39b2fdf001ff83fd7f",
+            "state": {
+              "type": 6,
+              "visible": 0,
+              "x": 32,
+              "y": 24,
+              "buttons": 0,
+              "hx": 11,
+              "hy": 11,
+              "phase": 6,
+              "scene": 1,
+              "frame": 23
+            },
+            "animated": false
+          }
+        ],
+        "pmm_before": 8,
+        "pmm_after": 8,
+        "heap_before": 0,
+        "heap_after": 0,
+        "log": "build/cursor-bios.log",
+        "log_sha256": "e9f150c96236a2d88e7d55b066aed2d50ffc99af9ebe24af927c1834851e50f1"
+      },
+      {
+        "mode": "uefi",
+        "passed": true,
+        "states": [
+          {
+            "type": 0,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 2,
+            "hy": 2,
+            "phase": 0,
+            "scene": 0,
+            "frame": 3
+          },
+          {
+            "type": 0,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 1,
+            "hx": 2,
+            "hy": 2,
+            "phase": 0,
+            "scene": 0,
+            "frame": 3
+          },
+          {
+            "type": 0,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 2,
+            "hy": 2,
+            "phase": 0,
+            "scene": 0,
+            "frame": 3
+          },
+          {
+            "type": 0,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 2,
+            "hx": 2,
+            "hy": 2,
+            "phase": 0,
+            "scene": 0,
+            "frame": 3
+          },
+          {
+            "type": 0,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 2,
+            "hy": 2,
+            "phase": 0,
+            "scene": 0,
+            "frame": 3
+          },
+          {
+            "type": 0,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 4,
+            "hx": 2,
+            "hy": 2,
+            "phase": 0,
+            "scene": 0,
+            "frame": 3
+          },
+          {
+            "type": 0,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 2,
+            "hy": 2,
+            "phase": 0,
+            "scene": 0,
+            "frame": 3
+          },
+          {
+            "type": 1,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 11,
+            "hy": 11,
+            "phase": 0,
+            "scene": 0,
+            "frame": 4
+          },
+          {
+            "type": 2,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 11,
+            "hy": 11,
+            "phase": 0,
+            "scene": 0,
+            "frame": 5
+          },
+          {
+            "type": 3,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 11,
+            "hy": 11,
+            "phase": 0,
+            "scene": 0,
+            "frame": 6
+          },
+          {
+            "type": 4,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 11,
+            "hy": 11,
+            "phase": 0,
+            "scene": 0,
+            "frame": 7
+          },
+          {
+            "type": 5,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 11,
+            "hy": 11,
+            "phase": 0,
+            "scene": 0,
+            "frame": 8
+          },
+          {
+            "type": 5,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 0,
+            "hy": 0,
+            "phase": 0,
+            "scene": 0,
+            "frame": 9
+          },
+          {
+            "type": 5,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 11,
+            "hy": 11,
+            "phase": 0,
+            "scene": 0,
+            "frame": 10
+          },
+          {
+            "type": 5,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 11,
+            "hy": 11,
+            "phase": 0,
+            "scene": 1,
+            "frame": 11
+          },
+          {
+            "type": 5,
+            "visible": 0,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 11,
+            "hy": 11,
+            "phase": 0,
+            "scene": 1,
+            "frame": 12
+          },
+          {
+            "type": 5,
+            "visible": 0,
+            "x": 39,
+            "y": 29,
+            "buttons": 0,
+            "hx": 11,
+            "hy": 11,
+            "phase": 0,
+            "scene": 1,
+            "frame": 12
+          },
+          {
+            "type": 5,
+            "visible": 0,
+            "x": 39,
+            "y": 29,
+            "buttons": 1,
+            "hx": 11,
+            "hy": 11,
+            "phase": 0,
+            "scene": 1,
+            "frame": 12
+          },
+          {
+            "type": 5,
+            "visible": 1,
+            "x": 39,
+            "y": 29,
+            "buttons": 1,
+            "hx": 11,
+            "hy": 11,
+            "phase": 0,
+            "scene": 1,
+            "frame": 13
+          },
+          {
+            "type": 5,
+            "visible": 1,
+            "x": 39,
+            "y": 29,
+            "buttons": 0,
+            "hx": 11,
+            "hy": 11,
+            "phase": 0,
+            "scene": 1,
+            "frame": 13
+          },
+          {
+            "type": 0,
+            "visible": 1,
+            "x": 39,
+            "y": 29,
+            "buttons": 0,
+            "hx": 2,
+            "hy": 2,
+            "phase": 0,
+            "scene": 1,
+            "frame": 14
+          },
+          {
+            "type": 0,
+            "visible": 1,
+            "x": 63,
+            "y": 47,
+            "buttons": 0,
+            "hx": 2,
+            "hy": 2,
+            "phase": 0,
+            "scene": 1,
+            "frame": 15
+          },
+          {
+            "type": 0,
+            "visible": 1,
+            "x": 0,
+            "y": 0,
+            "buttons": 0,
+            "hx": 2,
+            "hy": 2,
+            "phase": 0,
+            "scene": 1,
+            "frame": 16
+          },
+          {
+            "type": 0,
+            "visible": 1,
+            "x": 63,
+            "y": 0,
+            "buttons": 0,
+            "hx": 2,
+            "hy": 2,
+            "phase": 0,
+            "scene": 1,
+            "frame": 17
+          },
+          {
+            "type": 0,
+            "visible": 1,
+            "x": 0,
+            "y": 47,
+            "buttons": 0,
+            "hx": 2,
+            "hy": 2,
+            "phase": 0,
+            "scene": 1,
+            "frame": 18
+          },
+          {
+            "type": 0,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 2,
+            "hy": 2,
+            "phase": 0,
+            "scene": 1,
+            "frame": 19
+          },
+          {
+            "type": 6,
+            "visible": 1,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 11,
+            "hy": 11,
+            "phase": 7,
+            "scene": 1,
+            "frame": 20
+          },
+          {
+            "type": 6,
+            "visible": 0,
+            "x": 32,
+            "y": 24,
+            "buttons": 0,
+            "hx": 11,
+            "hy": 11,
+            "phase": 1,
+            "scene": 1,
+            "frame": 23
+          }
+        ],
+        "screenshots": [
+          {
+            "path": "build/cursor-uefi-0.ppm",
+            "sha256": "d66d5b77ae544de2f1be0b41448ee192c67e77b34c5d845367acc73310bb7bb3",
+            "state": {
+              "type": 0,
+              "visible": 1,
+              "x": 63,
+              "y": 47,
+              "buttons": 0,
+              "hx": 2,
+              "hy": 2,
+              "phase": 0,
+              "scene": 0,
+              "frame": 2
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-uefi-1.ppm",
+            "sha256": "1e1c97258e87e25da43236879a223ec83aa9c57a2edf6e6cc81fb042b4f30750",
+            "state": {
+              "type": 0,
+              "visible": 1,
+              "x": 32,
+              "y": 24,
+              "buttons": 0,
+              "hx": 2,
+              "hy": 2,
+              "phase": 0,
+              "scene": 0,
+              "frame": 3
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-uefi-2.ppm",
+            "sha256": "ae426f7d42d2f79d84b4f955bce5d5b4de994936ac3f7538c14eff21f0e331af",
+            "state": {
+              "type": 1,
+              "visible": 1,
+              "x": 32,
+              "y": 24,
+              "buttons": 0,
+              "hx": 11,
+              "hy": 11,
+              "phase": 0,
+              "scene": 0,
+              "frame": 4
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-uefi-3.ppm",
+            "sha256": "4d020d8ccb61c6ea438260fcbeb039e1cd0a228d6fc69e3ced174014f52fa286",
+            "state": {
+              "type": 2,
+              "visible": 1,
+              "x": 32,
+              "y": 24,
+              "buttons": 0,
+              "hx": 11,
+              "hy": 11,
+              "phase": 0,
+              "scene": 0,
+              "frame": 5
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-uefi-4.ppm",
+            "sha256": "060b9811f5a4e0842273dd33c29ec6238180aaf62cd550fba910422ddd2329a5",
+            "state": {
+              "type": 3,
+              "visible": 1,
+              "x": 32,
+              "y": 24,
+              "buttons": 0,
+              "hx": 11,
+              "hy": 11,
+              "phase": 0,
+              "scene": 0,
+              "frame": 6
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-uefi-5.ppm",
+            "sha256": "2e88a241471b6c2270db531b184e9afb26f8ae7d4f0ec97a8e75313ef5ba404e",
+            "state": {
+              "type": 4,
+              "visible": 1,
+              "x": 32,
+              "y": 24,
+              "buttons": 0,
+              "hx": 11,
+              "hy": 11,
+              "phase": 0,
+              "scene": 0,
+              "frame": 7
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-uefi-6.ppm",
+            "sha256": "1c3b24d3d8a875221719d87a1f7fef25baaddcb23588322660ae34e58f122676",
+            "state": {
+              "type": 5,
+              "visible": 1,
+              "x": 32,
+              "y": 24,
+              "buttons": 0,
+              "hx": 11,
+              "hy": 11,
+              "phase": 0,
+              "scene": 0,
+              "frame": 8
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-uefi-7.ppm",
+            "sha256": "60c75aebe48f2e47a5698128420608e8f3f11143628aa16e52760ef26e4be7f5",
+            "state": {
+              "type": 5,
+              "visible": 1,
+              "x": 32,
+              "y": 24,
+              "buttons": 0,
+              "hx": 0,
+              "hy": 0,
+              "phase": 0,
+              "scene": 0,
+              "frame": 9
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-uefi-8.ppm",
+            "sha256": "1c3b24d3d8a875221719d87a1f7fef25baaddcb23588322660ae34e58f122676",
+            "state": {
+              "type": 5,
+              "visible": 1,
+              "x": 32,
+              "y": 24,
+              "buttons": 0,
+              "hx": 11,
+              "hy": 11,
+              "phase": 0,
+              "scene": 0,
+              "frame": 10
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-uefi-9.ppm",
+            "sha256": "16bea051f8c50a06800a2e78f27ef1bff18329375551ae01a154d4d135246f3c",
+            "state": {
+              "type": 5,
+              "visible": 1,
+              "x": 32,
+              "y": 24,
+              "buttons": 0,
+              "hx": 11,
+              "hy": 11,
+              "phase": 0,
+              "scene": 1,
+              "frame": 11
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-uefi-10.ppm",
+            "sha256": "5cc423b758a27172d19bcef31d56ad660880ca11dd4dd47e0e66421669f077ad",
+            "state": {
+              "type": 5,
+              "visible": 0,
+              "x": 32,
+              "y": 24,
+              "buttons": 0,
+              "hx": 11,
+              "hy": 11,
+              "phase": 0,
+              "scene": 1,
+              "frame": 12
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-uefi-11.ppm",
+            "sha256": "cb54a03729d8e5f9e850411e148b157b56e354ac24698c91ea7d8b22950f8fd2",
+            "state": {
+              "type": 5,
+              "visible": 1,
+              "x": 39,
+              "y": 29,
+              "buttons": 1,
+              "hx": 11,
+              "hy": 11,
+              "phase": 0,
+              "scene": 1,
+              "frame": 13
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-uefi-12.ppm",
+            "sha256": "76025521c87ee9d6c847ac9372c1c21fdbe3d45bd9989fac38c9d07d13a95da7",
+            "state": {
+              "type": 0,
+              "visible": 1,
+              "x": 39,
+              "y": 29,
+              "buttons": 0,
+              "hx": 2,
+              "hy": 2,
+              "phase": 0,
+              "scene": 1,
+              "frame": 14
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-uefi-13.ppm",
+            "sha256": "30f7f7299f6734d54b87caba1d959b052ece9aef47d9c14b18b4708c32b4d982",
+            "state": {
+              "type": 0,
+              "visible": 1,
+              "x": 63,
+              "y": 47,
+              "buttons": 0,
+              "hx": 2,
+              "hy": 2,
+              "phase": 0,
+              "scene": 1,
+              "frame": 15
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-uefi-14.ppm",
+            "sha256": "c8dcb672eab2cb74328398eab41e8d7a78500ab2baff2cf1edb65068db3afdd9",
+            "state": {
+              "type": 0,
+              "visible": 1,
+              "x": 0,
+              "y": 0,
+              "buttons": 0,
+              "hx": 2,
+              "hy": 2,
+              "phase": 0,
+              "scene": 1,
+              "frame": 16
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-uefi-15.ppm",
+            "sha256": "ca909a2b3d22d02adf9ab5d73fafa5dcdf2cb149b401f38bf642f59f19faecb6",
+            "state": {
+              "type": 0,
+              "visible": 1,
+              "x": 63,
+              "y": 0,
+              "buttons": 0,
+              "hx": 2,
+              "hy": 2,
+              "phase": 0,
+              "scene": 1,
+              "frame": 17
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-uefi-16.ppm",
+            "sha256": "0b02c465a41193e8dfc8fa41bb4c14824e8ddece21dea477102a5211907255b5",
+            "state": {
+              "type": 0,
+              "visible": 1,
+              "x": 0,
+              "y": 47,
+              "buttons": 0,
+              "hx": 2,
+              "hy": 2,
+              "phase": 0,
+              "scene": 1,
+              "frame": 18
+            },
+            "animated": false
+          },
+          {
+            "path": "build/cursor-uefi-17.ppm",
+            "sha256": "e429fbacf9abe1d27e273a5a952feccfd8ec489f91e6b90d21340a02d2c88042",
+            "state": {
+              "type": 6,
+              "visible": 1,
+              "x": 32,
+              "y": 24,
+              "buttons": 0,
+              "hx": 11,
+              "hy": 11,
+              "phase": 0,
+              "scene": 1,
+              "frame": 21
+            },
+            "animated": true
+          },
+          {
+            "path": "build/cursor-uefi-18.ppm",
+            "sha256": "5cc423b758a27172d19bcef31d56ad660880ca11dd4dd47e0e66421669f077ad",
+            "state": {
+              "type": 6,
+              "visible": 0,
+              "x": 32,
+              "y": 24,
+              "buttons": 0,
+              "hx": 11,
+              "hy": 11,
+              "phase": 1,
+              "scene": 1,
+              "frame": 23
+            },
+            "animated": false
+          }
+        ],
+        "pmm_before": 8,
+        "pmm_after": 8,
+        "heap_before": 0,
+        "heap_after": 0,
+        "log": "build/cursor-uefi.log",
+        "log_sha256": "99ed1aca61017828b9e059f1b9e3ce5405ef1afb408c8cad65ce01960297a19e"
+      }
+    ]
+  },
+  "graphics": {
+    "passed": true,
+    "kernel_sha256": "972bf50627451e90a2a00f79238793e0954944704d68d06178c55a35a9fb53a5",
+    "iso_sha256": "912d2098d8dc4256a2701da0035c82654909990edde7f3fb8fe3be3237f5b9a3",
+    "clock_resolution_ns": 10000000,
+    "viewport": [
+      64,
+      48
+    ],
+    "results": [
+      {
+        "mode": "bios",
+        "metrics": {
+          "frames": 3,
+          "output_pixels": 3074,
+          "buffer_bytes": 24576,
+          "render_max_ns": 70000000,
+          "present_max_ns": 0,
+          "last_frame_ns": 0,
+          "frame_max_ns": 70000000
+        },
+        "pmm_before": 8,
+        "pmm_after": 8,
+        "heap_before": 0,
+        "heap_after": 0,
+        "passed": true,
+        "serial_log": "build/graphics-present-bios.log",
+        "log_sha256": "180fad3bc1a50d9df28175758353781c2d976c04facd21863dd3c39554072949"
+      },
+      {
+        "mode": "uefi",
+        "metrics": {
+          "frames": 3,
+          "output_pixels": 3074,
+          "buffer_bytes": 24576,
+          "render_max_ns": 90000000,
+          "present_max_ns": 0,
+          "last_frame_ns": 0,
+          "frame_max_ns": 90000000
+        },
+        "pmm_before": 8,
+        "pmm_after": 8,
+        "heap_before": 0,
+        "heap_after": 0,
+        "passed": true,
+        "serial_log": "build/graphics-present-uefi.log",
+        "log_sha256": "59d24d38d93cbe4a7099943928d9627116eee643eb1026420e3ab0eb13abeeb1"
+      }
+    ],
+    "limits": "Dedicated boot selftest restores the framebuffer before terminal starts. Render load is 16 AA ellipses; zero times can occur below 10ms clock resolution. No vblank/GPU/desktop claim."
+  },
+  "limits": [
+    "QEMU cursor viewport is 64x48; maximum 1920x1080 border/restore tests execute on the host.",
+    "Animated wait screenshots accept one of eight complete phases because telemetry precedes capture. No vblank, tearing-free copy or latency claim.",
+    "Default terminal does not use cursor overlay; dedicated selftest restores output and mouse bounds before returning.",
+    "Full configured 30-suite regression and stability soak were not rerun; no window manager, USB or user-mode graphical server added."
+  ]
+}
