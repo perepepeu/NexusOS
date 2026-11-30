@@ -140,6 +140,9 @@ bool process_core_block(struct process_manager *s, enum process_block_reason rea
             if (n == THREAD_MAX - 1) return false;
         }
         t->waiting_for = value;
+    } else if (reason == PROCESS_BLOCK_EVENT) {
+        if (!value) return false;
+        t->waiting_for=value;
     } else if (reason != PROCESS_BLOCK_INPUT && reason != PROCESS_BLOCK_SUSPEND) return false;
     remove_ready(s, s->current);
     t->info.state = PROCESS_BLOCKED; t->info.blocked_on = reason; sync_states(s); return true;
@@ -207,6 +210,14 @@ bool thread_core_resume(struct process_manager *s, uint64_t tid) {
     int slot = thread_core_find(s, tid);
     if (slot < 0 || s->tasks[slot].info.state != PROCESS_BLOCKED || s->tasks[slot].info.blocked_on != PROCESS_BLOCK_SUSPEND) return false;
     make_ready(s, (unsigned int)slot); sync_states(s); return true;
+}
+void process_core_event_wake(struct process_manager *s,uint64_t event) {
+    if (!s || !s->ready || !event) return;
+    for (unsigned int i=0;i<THREAD_MAX;++i) {
+        struct thread_control_block *t=&s->tasks[i];
+        if (t->info.state==PROCESS_BLOCKED && t->info.blocked_on==PROCESS_BLOCK_EVENT && t->waiting_for==event) make_ready(s,i);
+    }
+    sync_states(s);
 }
 void process_core_input_wake(struct process_manager *s) {
     if (!s || !s->ready) return;

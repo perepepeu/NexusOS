@@ -1,0 +1,114 @@
+{
+  "date": "2026-11-29",
+  "timezone": "America/Bahia",
+  "scope": "v0.6 stage 3: CPU double buffering, dirty presentation, FPS, timings, quality profiles and kernel event wait",
+  "passed": true,
+  "version_file": "0.5",
+  "source_hash_encoding": "File bytes with CRLF normalized to LF, matching Git text attributes",
+  "sources_sha256": {
+    "Makefile": "a777490d8bd8bf1c7ce84ff32fd020f7402dd69a6c375d5b3e23c0b5ceb3079c",
+    "mk/kernel.mk": "cf0f185bd580e9718381ef956021434c3c22b540488182a6400ad25d8ce8a067",
+    "kernel/main.c": "3ef42abaa5f4aa69efd9181e626e7f171832299f6e0371a9b69ff7f8b4c57753",
+    "kernel/process.c": "acb23a917f656ebf2d05bf368400648e9f5098e6b9ad79826cf4fdd0d057740f",
+    "kernel/process_core.c": "974e587759a5acfda2fcda57413ef29619107299c2abdb5fdd825e61376f3304",
+    "kernel/include/process.h": "34ed24239d90b44cd77e9b575cbd40d678d091dd807038d32b5291c91773a2b2",
+    "kernel/include/process_internal.h": "de210407d0efdcb708c105696960978e1183ade1c496e2352e808f7388d6542e",
+    "scripts/check-release.py": "6bb573943c23487a8de89039f5730ab4a36f38bffda3b86b93ad16a9ca757040",
+    "kernel/graphics_present.c": "e8bac0e740ae06a448745c4303c3d61e39e203fae62df8b1bb55c137380eda70",
+    "kernel/graphics_present_kernel.c": "6813440f8f3acc2cce1deac0f4658df470f1a260cb517b4702de6759cfbddf05",
+    "kernel/graphics_present_selftest.c": "158ae4fcc8d2f08e5ed9ff70c1d298b2f9018cf22c427c3468e0d43332f59200",
+    "kernel/include/graphics_present.h": "675a08bf6a18e72617da6a62bb4e554e8b90f7fbfca9d00d79739a218f3246d8",
+    "kernel/include/graphics_present_kernel.h": "6d65fb42827e55613f8425040263491b21a19a6a69155d3ae237a7d79d249ad3",
+    "scripts/check-graphics-present.py": "3edba94e7d33498c0d48da38f613a747bdb08b86a65a0e92ecf3c7097cb9fab0",
+    "tests/graphics_present_test.c": "660c4833030b0ce1bd2c01ec14d342eea4d47b8d33beb7b95610bc702f35f2d3",
+    "tests/process_event_test.c": "23e5d4fa9111c1f6a766cb9bc0f5e6e84e30a650c2d0344cd79005172fed61b3"
+  },
+  "artifacts_sha256": {
+    "build/kernel.elf": "c094ff50edfda9f2bc68d3c3b754abbfd76ec06f34011b71a2c1ed9c52337540",
+    "build/nexusos.iso": "941f63ec27cffb61fb0e7e34fd546a1232693059b0ee1c52a7dc770605d7c104",
+    "build/nexusos-graphics-present.iso": "e19025ca436ca1379c35ea8e5c16a15ea0b98bf3619970be13fc28f1d367859f",
+    "build/nexusos-scheduler.iso": "eaa1e73df2e8e964f0acf1b2c492a802744e46ed9a69a56af8d4580880ef1f22",
+    "build/nexusos-terminal.iso": "ab5d812856454b555fb91de8816ab1295f02819ae73855dcaaf9012a4c342944",
+    "build/nexusos-terminal-limits.iso": "60f5e525fd333a407bbbdd00fdf5a66c3fbf9136b412612f2a1525042ed2cd32",
+    "build/nexusos-elf.iso": "7bce5732867e095e2c127fb49979a1686e5ba33711c00cdcf8e29d2b69118546"
+  },
+  "logs_sha256": {
+    "build/v0.6-stage3/unit.log": "0fd0faab815bd6155aebe5ba9b0c09c84cfef71fb523b831ab2235a9de9fbf27",
+    "build/v0.6-stage3/build.log": "0d42c947411cec64b1bf1577fa75ad58fda1f118d0554c165f1f4cb3a9492977",
+    "build/v0.6-stage3/qemu.log": "6eded913db79a99eb4a5ea5864b28e60af95022d96a9825d2ca08944c86c6672",
+    "build/v0.6-stage3/scheduler.log": "42625720c4c47f7038ed105e9eb433c4e30ff8b5326f2d2223c5d9d92a43389f",
+    "build/v0.6-stage3/terminal.log": "252670ea5c2d1a73672acded7f5d3e960ca765ecd923779a8fee29f7ebfe99b5",
+    "build/v0.6-stage3/elf.log": "f1bc4fa683e58a2f164af428ecaa31c3607f8f3ccfacd2f39b27e9840a53ac9e"
+  },
+  "local_commands": [
+    "make check-graphics-present-unit check-process-event-unit check-processes-unit check-scheduler-unit check-graphics2d-unit check-console-unit check-source-layout",
+    "make iso check-privileged"
+  ],
+  "c_unit_targets_passed": 6,
+  "sanitizers": "ASan/UBSan; new unit targets built with -O2",
+  "kernel_objects_audited": 120,
+  "qemu_commands": [
+    "python3 scripts/check-graphics-present.py",
+    "python3 scripts/check-kernel.py --scheduler --quick",
+    "python3 scripts/check-kernel.py --terminal --quick",
+    "python3 scripts/check-kernel.py --elf --quick"
+  ],
+  "qemu_boots": 10,
+  "graphics": {
+    "passed": true,
+    "kernel_sha256": "c094ff50edfda9f2bc68d3c3b754abbfd76ec06f34011b71a2c1ed9c52337540",
+    "iso_sha256": "e19025ca436ca1379c35ea8e5c16a15ea0b98bf3619970be13fc28f1d367859f",
+    "clock_resolution_ns": 10000000,
+    "viewport": [
+      64,
+      48
+    ],
+    "results": [
+      {
+        "mode": "bios",
+        "metrics": {
+          "frames": 3,
+          "output_pixels": 3074,
+          "buffer_bytes": 24576,
+          "render_max_ns": 190000000,
+          "present_max_ns": 0,
+          "last_frame_ns": 0,
+          "frame_max_ns": 190000000
+        },
+        "pmm_before": 8,
+        "pmm_after": 8,
+        "heap_before": 0,
+        "heap_after": 0,
+        "passed": true,
+        "serial_log": "build/graphics-present-bios.log",
+        "log_sha256": "cb44c29c28d58304077490d99e59eaba507b6bcec1affaf38bfc4b7149a6b0cf"
+      },
+      {
+        "mode": "uefi",
+        "metrics": {
+          "frames": 3,
+          "output_pixels": 3074,
+          "buffer_bytes": 24576,
+          "render_max_ns": 190000000,
+          "present_max_ns": 0,
+          "last_frame_ns": 0,
+          "frame_max_ns": 190000000
+        },
+        "pmm_before": 8,
+        "pmm_after": 8,
+        "heap_before": 0,
+        "heap_after": 0,
+        "passed": true,
+        "serial_log": "build/graphics-present-uefi.log",
+        "log_sha256": "93339a08be1db082285020c6f1edd0b945aa40017841392bfcb8ef4b878412e0"
+      }
+    ],
+    "limits": "Dedicated boot selftest restores the framebuffer before terminal starts. Render load is 16 AA ellipses; zero times can occur below 10ms clock resolution. No vblank/GPU/desktop claim."
+  },
+  "limits": [
+    "Host fake clock validates exact FPS/degradation policy; kernel measurements use 10ms HAL resolution.",
+    "One graphics-test boot per firmware, 64x48 viewport, 16 AA ellipses in first frame; no full desktop performance claim.",
+    "No vblank/page flip, SMP or hostile-user mapping isolation added.",
+    "Full configured 28-suite release regression and prolonged stability not rerun."
+  ]
+}

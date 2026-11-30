@@ -38,6 +38,7 @@ bool process_core_queue_valid(struct process_manager *s);
 bool thread_core_suspend(struct process_manager *s, uint64_t tid);
 bool thread_core_resume(struct process_manager *s, uint64_t tid);
 void process_core_input_wake(struct process_manager *s);
+void process_core_event_wake(struct process_manager *s,uint64_t event);
 int process_core_find(struct process_manager *s, uint64_t pid);
 int thread_core_find(struct process_manager *s, uint64_t tid);
 int process_core_free_slot(struct process_manager *s);

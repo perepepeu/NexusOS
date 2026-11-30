@@ -8,7 +8,7 @@
 enum { PROCESS_MAX = 32, THREAD_MAX = 64, PROCESS_NAME = 24 };
 enum { SCHEDULER_QUANTUM_TICKS = 5, SCHEDULER_TICK_HZ = HAL_TIME_HZ };
 enum process_state { PROCESS_UNUSED, PROCESS_READY, PROCESS_RUNNING, PROCESS_BLOCKED, PROCESS_TERMINATED };
-enum process_block_reason { PROCESS_NOT_BLOCKED, PROCESS_BLOCK_SLEEP, PROCESS_BLOCK_WAIT, PROCESS_BLOCK_JOIN, PROCESS_BLOCK_MIXED, PROCESS_BLOCK_INPUT, PROCESS_BLOCK_SUSPEND };
+enum process_block_reason { PROCESS_NOT_BLOCKED, PROCESS_BLOCK_SLEEP, PROCESS_BLOCK_WAIT, PROCESS_BLOCK_JOIN, PROCESS_BLOCK_MIXED, PROCESS_BLOCK_INPUT, PROCESS_BLOCK_SUSPEND, PROCESS_BLOCK_EVENT };
 struct scheduler_info { uint64_t switches, preemptions, deferred_ticks; unsigned int ready, quantum_ticks, slice_ticks; };
 struct process_info {
     uint64_t pid, parent, cpu_ticks;
@@ -55,5 +55,12 @@ void scheduler_selftest(void);
 /* Integracao com teclado: chamadas com IRQs desabilitadas; wake nao troca contexto. */
 bool process_keyboard_block(void);
 void process_keyboard_wake(void);
+/* Kernel-only event counter; zero initialize and retain while any waiter exists.
+ * One CPU, task context with IRQs enabled. Sequence/check/block is atomic w.r.t.
+ * notify, so a signal arriving before wait cannot be lost. No allocation/polling. */
+struct process_event { uint64_t sequence; };
+uint64_t process_event_sequence(struct process_event *);
+bool process_event_wait(struct process_event *,uint64_t observed);
+void process_event_notify(struct process_event *);
 void process_selftest(bool guard_fault);
 #endif

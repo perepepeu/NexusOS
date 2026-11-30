@@ -66,5 +66,35 @@ build/ISO e auditoria de 117 objetos; boot, terminal/limites e ELF em BIOS/UEFI
 (8 inicializacoes). Registros e hashes em
 [validacao do motor](measurements/v0.6-2d-validation.json).
 
+## Etapa 3 — Buffers e desempenho grafico
+
+Situacao: concluida, 13/13 itens; implementacao e validacoes registradas.
+
+- [x] Implementar double buffering
+- [x] Implementar apresentacao do backbuffer
+- [x] Implementar dirty rectangles
+- [x] Agrupar regioes modificadas
+- [x] Evitar redesenho integral desnecessario
+- [x] Definir frequencia maxima de atualizacao
+- [x] Evitar busy waiting durante o repouso
+- [x] Sincronizar alteracoes nas superficies
+- [x] Medir tempo de renderizacao dos frames
+- [x] Validar consumo e liberacao dos buffers
+- [x] Implementar limitacao de FPS
+- [x] Permitir reducao de qualidade grafica em maquinas lentas
+- [x] Preservar renderizacao por software sem GPU dedicada
+
+Contratos, perfis e limites: [buffers e apresentacao](graphics-buffers.md).
+Dois buffers logicos de ate 16 MiB, superficie de saida emprestada e um unico
+dono por lease. Regioes sao declaradas antes de desenhar, definindo o clip do
+motor 2D. Apresentacao/espera nao implementam servidor grafico ou novos drivers.
+
+Validacao: seis alvos C com ASan/UBSan, checker de fontes, build/ISO e auditoria
+de 120 objetos; dez inicializacoes QEMU de apresentacao, escalonador, terminal
+e ELF em BIOS/UEFI. No teste grafico, PMM 8->8 paginas e heap 0->0 apos os
+ciclos; cada firmware apresentou tres frames com 24576 bytes de buffers.
+Metricas, comandos e hashes estao no
+[registro de validacao](measurements/v0.6-buffers-validation.json).
+
 Nenhuma etapa seguinte foi recebida ou autorizada. Aguardar novo checklist e
 autorizacao antes de implementar outra parte do subsistema grafico.

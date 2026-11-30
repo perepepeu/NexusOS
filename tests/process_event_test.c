@@ -1,0 +1,22 @@
+#include <process_internal.h>
+#include <assert.h>
+#include <stdio.h>
+int main(void) {
+    struct process_manager s={0};assert(process_core_init(&s) && process_core_add_idle(&s));
+    int a=thread_core_create(&s,"event-a"),b=thread_core_create(&s,"event-b");assert(a>0 && b>0);
+    assert(!process_core_block(&s,PROCESS_BLOCK_EVENT,0,0));
+    assert(process_core_block(&s,PROCESS_BLOCK_EVENT,123,0));assert(process_core_pick(&s,0)==a);
+    assert(process_core_block(&s,PROCESS_BLOCK_EVENT,456,0));assert(process_core_pick(&s,0)==b);
+    assert(process_core_block(&s,PROCESS_BLOCK_EVENT,123,0));assert(process_core_pick(&s,0)==1);
+    process_core_tick(&s,100000);assert(s.tasks[0].info.state==PROCESS_BLOCKED && !s.ready_count);
+    process_core_event_wake(&s,999);assert(!s.ready_count);
+    process_core_event_wake(&s,123);assert(s.ready_count==2 && s.tasks[a].info.state==PROCESS_BLOCKED);
+    process_core_event_wake(&s,123);assert(s.ready_count==2);
+    process_core_event_wake(&s,456);assert(s.ready_count==3 && process_core_queue_valid(&s));
+    s.tasks[1].info.state=PROCESS_READY;int next=process_core_pick(&s,100000);assert(next==0);
+    assert(process_core_block(&s,PROCESS_BLOCK_EVENT,123,100000));assert(process_core_pick(&s,100000)==b);
+    assert(process_core_block(&s,PROCESS_BLOCK_EVENT,123,100000));assert(process_core_pick(&s,100000)==a);
+    uint64_t tid=s.tasks[b].info.tid;assert(thread_core_finish(&s,tid,-9));
+    process_core_event_wake(&s,123);assert(s.tasks[b].info.state==PROCESS_TERMINATED && process_core_queue_valid(&s));
+    puts("OK: event waiters, selective broadcast, no tick polling, repeated wake, ready-queue invariants and terminated waiter.");
+}

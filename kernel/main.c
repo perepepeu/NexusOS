@@ -7,6 +7,7 @@
 #include <hal/selftest.h>
 #include <console.h>
 #include <framebuffer.h>
+#include <graphics_present_kernel.h>
 #include <log.h>
 #include <panic.h>
 #include <interrupts.h>
@@ -230,6 +231,7 @@ void kmain(void) {
         log_info("device","Driver %s: %s erro=%u",device.name,hal_device_state_name(device.state),(unsigned int)device.error);
     }
     if (input_ready) {
+        if (boot_option("selftest=graphics-present")) graphics_present_selftest(video_error==HAL_DEVICE_OK ? &mode:NULL);
         if (boot_option("selftest=sysread")) syscall_read_selftest();
         if (boot_option("selftest=keyboard") || boot_option("selftest=keyboard-echo"))
             keyboard_loop(boot_option("selftest=keyboard"));

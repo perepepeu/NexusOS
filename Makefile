@@ -21,6 +21,20 @@ check-settings-unit: build/include/messages.h build/include/unicode.inc
 	build/tests/settings
 
 .PHONY: check-renderer-unit
+.PHONY: check-graphics-present-unit check-process-event-unit
+check-graphics-present-unit:
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -O2 -g -pthread -fsanitize=address,undefined -Ikernel/include -Ihal/include tests/graphics_present_test.c kernel/graphics_present.c kernel/graphics2d.c -o build/tests/graphics-present
+	build/tests/graphics-present
+check-process-event-unit:
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -O2 -g -fsanitize=address,undefined -Ikernel/include -Ihal/include tests/process_event_test.c kernel/process_core.c -o build/tests/process-event
+	build/tests/process-event
+check-release: check-graphics-present-unit check-process-event-unit
+.PHONY: check-graphics-present
+check-graphics-present: iso check-graphics-present-unit check-process-event-unit
+	python3 scripts/check-graphics-present.py
+
 .PHONY: check-graphics2d-unit
 check-graphics2d-unit: build/include/terminus_font.inc build/include/unicode.inc
 	mkdir -p build/tests

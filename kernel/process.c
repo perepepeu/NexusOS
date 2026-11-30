@@ -202,6 +202,22 @@ bool process_keyboard_block(void) {
     schedule(); return true;
 }
 void process_keyboard_wake(void) { process_core_input_wake(&manager); }
+uint64_t process_event_sequence(struct process_event *event) {
+    KASSERT(event && hal_interrupts_enabled());
+    hal_interrupt_state_t flags=hal_interrupt_save();uint64_t value=event->sequence;hal_interrupt_restore(flags);return value;
+}
+bool process_event_wait(struct process_event *event,uint64_t observed) {
+    if (!event || !manager.ready) return false;
+    KASSERT(hal_interrupts_enabled());hal_interrupt_state_t flags=hal_interrupt_save();
+    if (event->sequence!=observed) { hal_interrupt_restore(flags);return true; }
+    bool ok=process_core_block(&manager,PROCESS_BLOCK_EVENT,(uint64_t)(uintptr_t)event,hal_time_ticks());
+    if (ok) schedule();
+    hal_interrupt_restore(flags);return ok;
+}
+void process_event_notify(struct process_event *event) {
+    KASSERT(event && hal_interrupts_enabled());hal_interrupt_state_t flags=hal_interrupt_save();
+    ++event->sequence;process_core_event_wake(&manager,(uint64_t)(uintptr_t)event);hal_interrupt_restore(flags);
+}
 void process_yield(void) {
     if (!manager.ready) return;
     KASSERT(hal_interrupts_enabled()); hal_interrupt_state_t flags = hal_interrupt_save();

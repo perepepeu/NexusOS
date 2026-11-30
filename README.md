@@ -24,6 +24,11 @@ formas, recorte, blitting, alpha, gradientes, sombras e redimensionamento.
 Reutiliza o renderizador de texto por uma ponte RGB/BGR e possui testes exatos
 de pixels: `make check-graphics2d-unit`.
 
+A [apresentacao por software](docs/graphics-buffers.md) usa dois buffers,
+dirty rectangles, limite de FPS e perfis de qualidade. O consumidor pode dormir
+por evento quando ocioso; testes conferem apresentacao no framebuffer e liberacao
+de memoria em BIOS/UEFI: `make check-graphics-present`.
+
 ## HAL e portabilidade
 
 A v0.5 mantem o backend x86-64/PC, com os contratos e limites documentados. Veja
@@ -67,11 +72,12 @@ make check-nmi
 make check-time
 ```
 
-A configuracao atual de `make check-release` inclui 27 suites: as 26 anteriores
-mais a consulta de dispositivos no terminal. Os resultados das verificacoes parciais ficam no
-[CHANGELOG.md](CHANGELOG.md#em-desenvolvimento). A candidata foi verificada nas 27 suites; os hashes e resultados estao no
-[guia de validacao](docs/validation.md). A ISO de publicacao exige resultado
-correspondente ao seu SHA256.
+A configuracao atual de `make check-release` inclui 28 suites, com apresentacao
+grafica por software. A release v0.5 foi aprovada nas 27 suites existentes na
+publicacao; os hashes estao nas [notas da versao](docs/releases/v0.5.md).
+Resultados adicionais ficam no [CHANGELOG.md](CHANGELOG.md#em-desenvolvimento)
+e nos guias por assunto. Uma ISO de publicacao exige resultados correspondentes
+ao seu SHA256.
 
 ## Dispositivos e video
 
