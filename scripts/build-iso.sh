@@ -21,6 +21,10 @@ if test -f "$source_root/user/ipc-probe.elf"; then
     python3 scripts/check-elf-arch.py x86_64 "$source_root/user/ipc-probe.elf"
     cp "$source_root/user/ipc-probe.elf" "$staging/boot/programs/"
 fi
+if test -f "$source_root/user/window-probe.elf"; then
+    python3 scripts/check-elf-arch.py x86_64 "$source_root/user/window-probe.elf"
+    cp "$source_root/user/window-probe.elf" "$staging/boot/programs/"
+fi
 if test -f "$source_root/user/fsio.elf"; then
     python3 scripts/check-elf-arch.py x86_64 "$source_root/user/fsio.elf"
     cp "$source_root/user/fsio.elf" "$staging/boot/programs/"

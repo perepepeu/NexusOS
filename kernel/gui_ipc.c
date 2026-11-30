@@ -12,6 +12,11 @@ static struct process_event *client_event(uint64_t handle) {
 }
 static void notify_all(void) { for (size_t i=0;i<=GUI_IPC_CLIENTS;++i) process_event_notify_irq(&changed[i]); }
 static void notify_input(void) {
+    if (broker.capture_input) {
+        process_event_notify_irq(&changed[GUI_IPC_CLIENTS]);
+        for (size_t i=0;i<GUI_IPC_CLIENTS;++i) if (broker.clients[i].events.lost && !broker.clients[i].events.before_loss) process_event_notify_irq(&changed[i]);
+        return;
+    }
     for (size_t i=0;i<GUI_IPC_WINDOWS;++i) if (broker.windows[i].handle==broker.focus && broker.focus) {
         process_event_notify_irq(client_event(broker.windows[i].endpoint));return;
     }
@@ -29,10 +34,15 @@ int64_t gui_ipc_open(struct gui_connection *out) {
     hal_interrupt_restore(flags);return handle<0 ? handle:0;
 }
 int64_t gui_ipc_send(uint64_t handle,const struct gui_message *message) {
-    hal_interrupt_state_t flags=hal_interrupt_save();uint64_t focused=broker.focus;
+    hal_interrupt_state_t flags=hal_interrupt_save();uint64_t focused=broker.focus;bool captured=broker.capture_input;
     int64_t result=gui_core_send(&broker,process_current_pid(),handle,message,hal_time_monotonic_ns());
     if (!result) process_event_notify_irq(process_current_pid()==broker.server ? client_event(handle):&changed[GUI_IPC_CLIENTS]);
-    if (focused && !broker.focus) keyboard_cancel_composition();
+    if (process_current_pid()==broker.server && handle==broker.server_handle && message) {
+        if (message->opcode==GUI_SERVER_ALLOCATE && result>0) process_event_notify_irq(client_event(message->object));
+        if (message->opcode==GUI_SERVER_ROUTE && (result==0 || result==-USER_EAGAIN))
+            for (size_t i=0;i<GUI_IPC_WINDOWS;++i) if (broker.windows[i].handle==message->object) process_event_notify_irq(client_event(broker.windows[i].endpoint));
+    }
+    if ((focused && !broker.focus) || captured!=broker.capture_input) keyboard_cancel_composition();
     hal_interrupt_restore(flags);return result;
 }
 int64_t gui_ipc_receive(uint64_t handle,struct gui_packet *out,uint64_t timeout_ms) {
@@ -49,20 +59,20 @@ int64_t gui_ipc_receive(uint64_t handle,struct gui_packet *out,uint64_t timeout_
     }
 }
 int64_t gui_ipc_close(uint64_t handle) {
-    hal_interrupt_state_t flags=hal_interrupt_save();uint64_t focused=broker.focus;
+    hal_interrupt_state_t flags=hal_interrupt_save();uint64_t focused=broker.focus;bool captured=broker.capture_input;
     int64_t result=gui_core_close(&broker,process_current_pid(),handle);
     if (!result) notify_all();
-    if (focused && !broker.focus) keyboard_cancel_composition();
+    if ((focused && !broker.focus) || (captured && !broker.capture_input)) keyboard_cancel_composition();
     hal_interrupt_restore(flags);return result;
 }
 void gui_ipc_reap(uint64_t owner) {
-    hal_interrupt_state_t flags=hal_interrupt_save();bool owned=broker.server==owner;uint64_t focused=broker.focus;
+    hal_interrupt_state_t flags=hal_interrupt_save();bool owned=broker.server==owner;uint64_t focused=broker.focus;bool captured=broker.capture_input;
     for (size_t i=0;i<GUI_IPC_CLIENTS;++i) owned|=broker.clients[i].owner==owner;
     if (owned && owner) { gui_core_reap(&broker,owner);notify_all(); }
-    if (focused && !broker.focus) keyboard_cancel_composition();
+    if ((focused && !broker.focus) || (captured && !broker.capture_input)) keyboard_cancel_composition();
     hal_interrupt_restore(flags);
 }
-bool gui_input_active(void) { return broker.server && broker.focus; }
+bool gui_input_active(void) { return broker.server && (broker.focus || broker.capture_input); }
 void gui_input_key(const struct key_event *key) {
     hal_interrupt_state_t flags=hal_interrupt_save();struct gui_message m=gui_message_new(GUI_EVENT_KEY,0,0);
     m.data[0]=key->keycode;m.data[1]=key->action;m.data[2]=key->modifiers;m.data[3]=(int32_t)key->character;m.data[4]=(int32_t)key->extra;m.data[5]=key->pressed;

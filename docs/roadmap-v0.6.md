@@ -214,5 +214,41 @@ e layouts. No teste IPC, PMM 8->8 e heap 0->0 apos kill/desconexao; os dois
 clientes atenderam entrada durante frames fora da tela. Veja os
 [resultados e hashes](measurements/v0.6-gui-ipc-validation.json).
 
+## Etapa 8 — Gerenciador de janelas
+
+Situacao: concluida, 20/20 itens; implementacao e validacoes registradas.
+
+- [x] Definir identificadores e estruturas de janela
+- [x] Associar janelas aos processos proprietarios
+- [x] Implementar criacao e destruicao de janelas
+- [x] Implementar titulos e bordas arredondadas
+- [x] Implementar movimentacao por arraste
+- [x] Implementar redimensionamento
+- [x] Implementar minimizar
+- [x] Implementar maximizar
+- [x] Implementar restaurar tamanho e posicao
+- [x] Implementar botao de fechamento
+- [x] Implementar botao de minimizar
+- [x] Implementar botao de maximizar
+- [x] Implementar foco de teclado
+- [x] Implementar ordenacao Z-order
+- [x] Implementar hit testing
+- [x] Implementar limites e dimensoes minimas
+- [x] Implementar diferenciacao visual entre janelas ativas e inativas
+- [x] Associar janelas aos respectivos icones do Dock
+- [x] Liberar automaticamente janelas de processos encerrados
+- [x] Impedir manipulacao nao autorizada de janelas alheias
+
+O [gerenciador portavel](window-manager.md) separa modelo, decoracoes e IPC.
+O diagnostico oferece janelas funcionais de dois processos Ring 3, com seletor
+dos icones associados e retorno ao terminal; compositor e Dock completo nao
+sao antecipados. O mesmo modelo e validado no host e executado em modo usuario.
+
+Validacao: sete alvos C com -O2/ASan/UBSan, oito direcoes de resize, cinco mil
+gestos hostis, quotas, permissoes e recuperacao de entrada; checker, build/ISO
+e auditoria de 140 objetos. Sete boots QEMU de janelas, F12, IPC e layouts;
+14 capturas com pixels conferidos, revisao visual e PMM 8->8/heap 0->0.
+Veja os [resultados e hashes](measurements/v0.6-windows-validation.json).
+
 Nenhuma etapa seguinte foi recebida ou autorizada. Aguardar novo checklist e
 autorizacao antes de implementar outra parte do subsistema grafico.

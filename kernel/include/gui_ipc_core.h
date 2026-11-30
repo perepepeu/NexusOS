@@ -11,6 +11,9 @@ struct gui_broker {
     uint64_t serial,epoch,server,server_handle,sequence,focus;
     unsigned int next_client;
     bool next_notice;
+    bool capture_input,next_input,route_available;
+    struct gui_packet route;
+    struct gui_queue input;
     struct gui_queue notices;
     struct gui_endpoint clients[GUI_IPC_CLIENTS];
     struct gui_window windows[GUI_IPC_WINDOWS];

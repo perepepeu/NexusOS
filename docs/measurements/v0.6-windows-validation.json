@@ -1,0 +1,301 @@
+{
+  "date": "2026-11-30",
+  "timezone": "America/Bahia",
+  "passed": true,
+  "scope": "v0.6 stage 8: portable owned window manager, decorations and IPC integration; diagnostic preview with independent Ring 3 apps",
+  "version_file": "0.5",
+  "source_hash_encoding": "CRLF normalized to LF, matching staged Git text attributes",
+  "sources_sha256": {
+    "Makefile": "228fbeff69848264fc9669627639c6d768094a3e6d0f569923c960a46d513ba7",
+    "gui/include/window_ipc.h": "26f99cd11a96dc420974b0df44df356405cd5158d845c8877d2bff5582b23cdd",
+    "gui/include/window_manager.h": "f7657944b055c53616bade396f2509c57abbf0f99ae65a938180fa3146a272fc",
+    "gui/window_ipc.c": "2690c5c703fb3c46fefbad7d00eccd8042b9fd016f40b5dee9b415480fa366bc",
+    "gui/window_manager.c": "8f1a39e4f59b964fdd6e0297b3f0b6440f96aaf1e2ff2e5f4ddff125ab23b98a",
+    "gui/window_paint.c": "cf1d1f2fcafeb8a7d17d3f1a3b97f6f063e60f202bb7f2cb33206b5fb867264b",
+    "kernel/gui_ipc.c": "024e25eb61461c8beb9b6e42f1aa73ed2b05511f2e8fadc7db452297b78e5372",
+    "kernel/gui_ipc_core.c": "bb6e863ecae03c8ace4ba423f87d51a6aee5cc8a3240fbf9d6df96fa59dd7db0",
+    "kernel/include/graphics_icons.h": "cba2d84c5d1cb7041da2001ed94d4c40d85716ad07486585967a3891fce1982f",
+    "kernel/include/graphics_present_kernel.h": "2bda81c5bebf90835fa04606b1e2d96858ef7c3169053f5bd44b04b67e7130dd",
+    "kernel/include/graphics_resources.h": "41e3416a59a04f14d0e73939f0eb97906e40aca3295b19fa4b59cb2a014da390",
+    "kernel/include/gui_ipc_abi.h": "47760703530c4bc9ae0e8cdb84d6c887f6dacbd39273d5ed3fe812c860df7d56",
+    "kernel/include/gui_ipc_core.h": "dafae3e53668e0e9d64af4a9aaad969cdba4ff27c9652fb59ac942da412930c7",
+    "kernel/main.c": "1132636ad4190470bf8577e4da121379567207fd10d38d71f0c4070196b584c4",
+    "kernel/mouse.c": "dc341f403611852caf8478871e64315cbb2fc5af328086de102118795057fab8",
+    "kernel/window_selftest.c": "077c696113ae2669fed4dac62b2365bcc9efb593ea4c58c3b59da936220be897",
+    "mk/kernel.mk": "cf2e91f73ecb5c5ca15a0b4d0a6e8cadb741cc6c5cd41212ea9c7d4e5e17e9e6",
+    "scripts/build-iso.sh": "6a2ed594cdf856dba563a3d51135d0cb3b61708594a773fa8cb0d1edc35646b4",
+    "scripts/check-release.py": "15d43dabbdf855225dbe8695bce295b7b762fbe2cc080b2ab1f2102c1e4a90e5",
+    "scripts/check-source-layout.py": "f9ba4bc2dcb61f51e7696f0cd875eac545bee3fe2078403c94b3a8d776c02006",
+    "scripts/check-windows.py": "34c81298db6dba03944b5b7310557d8b726ab91ea562cfa191a7629283d34274",
+    "tests/window_manager_test.c": "9113207c377e05a514a9ef2c64f9dd62d7434c86007d157b05a106070ff4e2c4",
+    "user/window_probe.c": "2c22b7d532d427269da44a372b8644f4794dfd85fbbbc04c10297575dcfcea7d"
+  },
+  "tested_artifacts_sha256": {
+    "build/nexusos-windows.iso": "73468aca1fa5cc914b6013255138f700d3c9b82585e2884dcbd06f3aae3dbb94",
+    "build/kernel.elf": "e60a76a46dc20d3a61497b561765a1a5fe4aea74a36888309678880d5f943343",
+    "build/x86_64/user/window-probe.elf": "2655b1aab2326d793d8c683578aa6938b09008f4d32524ef000869264a67c623",
+    "build/nexusos-gui-ipc.iso": "89e5e315621aae8753defe6a943e29d452fc5943b0c17a8e8033905f3d60579f",
+    "build/x86_64/user/ipc-probe.elf": "65e33b3b40575ffbce41de7c0737a0f474600be62a4d50e445c30db81629543b"
+  },
+  "base_iso_sha256_after_regression": "ae9e50f74d669b6e6d1bd41acf5c5b7afa5e38868f565ed46cb5acbfd5206487",
+  "logs_sha256": {
+    "build/v0.6-stage8/unit.log": "b6420876c7feb4f3ad98817b00b35e14355af7b51d91383d768a6b2976b86e5d",
+    "build/v0.6-stage8/build-final.log": "3098aa99ed8ef58ef368599d8c4e9dbce5b434ddda81b7b928f72fd96d96127e",
+    "build/v0.6-stage8/windows.log": "dff1a701a1c40585a80f57919221d39b84afa92704a7fb774b5eb535cf5bf1e5",
+    "build/v0.6-stage8/ipc.log": "284146c4f33fac796dff5428cdb1489970c720294fbd6a1bc263058b431c9f6c",
+    "build/v0.6-stage8/layouts.log": "e18e0a234ba5131b8100bc4c13ea5608be934490e8c288b9c840bedbd26a06d6",
+    "build/keyboard-layouts-bios.log": "b99b149371cec4bf4c4f790ca0806a5efe76dacfc9e0864733e97a31dfd2fcf5",
+    "build/keyboard-layouts-uefi.log": "423fab67e8bbe9b90bc8c93ab7297db54b45feba1baffb4f33237f11930dd047"
+  },
+  "c_unit_targets_passed": [
+    "check-windows-unit",
+    "check-gui-ipc-unit",
+    "check-graphics-resources-unit",
+    "check-cursor-unit",
+    "check-graphics-present-unit",
+    "check-process-event-unit",
+    "check-syscall-dispatch-unit"
+  ],
+  "sanitizers": "All seven C targets: ASan/UBSan and -O2; new windows target has -fno-sanitize-recover=all",
+  "host_checks": [
+    "ownership/foreign-handle rejection, verified PID and per-process/global quotas",
+    "UTF-8 titles and bounded fragment assembly",
+    "rounded hit testing and exact interior pixels/canaries",
+    "drag, eight resize directions, extreme coordinates, 5000 gestures and minimum/workarea limits",
+    "focus/Z-order, normal/maximized/minimized restoration and maximize button restoration",
+    "Dock entry identity, dead-owner cleanup/capture cancellation",
+    "raw-input capture, one-use forwarding tokens, queue capacity rollback",
+    "input/metadata-loss distinction, resynchronization until release",
+    "10000 coalesced moves and 1000 IPC teardown cycles (regression target)"
+  ],
+  "source_layout_passed": true,
+  "kernel_objects_audited": 140,
+  "qemu_commands": [
+    "python3 scripts/check-windows.py",
+    "python3 scripts/check-gui-ipc.py",
+    "python3 scripts/check-keyboard-layouts.py"
+  ],
+  "qemu_boots": 7,
+  "windows": {
+    "passed": true,
+    "artifacts_sha256": {
+      "build/nexusos-windows.iso": "73468aca1fa5cc914b6013255138f700d3c9b82585e2884dcbd06f3aae3dbb94",
+      "build/kernel.elf": "e60a76a46dc20d3a61497b561765a1a5fe4aea74a36888309678880d5f943343",
+      "build/x86_64/user/window-probe.elf": "2655b1aab2326d793d8c683578aa6938b09008f4d32524ef000869264a67c623"
+    },
+    "viewport": [
+      640,
+      480
+    ],
+    "emergency_exit": {
+      "mode": "bios",
+      "passed": true,
+      "live_windows": 2,
+      "pmm_before": 8,
+      "pmm_after": 8,
+      "heap_before": 0,
+      "heap_after": 0,
+      "serial_log": "build/windows-exit-bios.log",
+      "log_sha256": "4b645c96c8401c9f16ebe0e9fddab4a147a15041721e267521a707bad0b5d236"
+    },
+    "limits": "Portable manager tested by diagnostic kernel supervisor and two independent Ring3 apps. Diagnostic icon selector, not a full Dock. No shared application surfaces/compositor or automatic GUI boot.",
+    "results": [
+      {
+        "mode": "bios",
+        "passed": true,
+        "pmm_before": 8,
+        "pmm_after": 8,
+        "heap_before": 0,
+        "heap_after": 0,
+        "serial_log": "build/windows-bios.log",
+        "log_sha256": "d799197d3464a4f4f8e79399aacea37de9effcd380e0f77fc2aacf44b59af489",
+        "observed_snapshots": 54,
+        "captures": [
+          {
+            "label": "initial",
+            "path": "build/windows-bios-initial.png",
+            "sha256": "56f6c874a3ce3917842e65f7cfabccafc8c6fe2ba401f9d22a20cf06d22f00cb",
+            "exact_interior_pixels": 897
+          },
+          {
+            "label": "dragged",
+            "path": "build/windows-bios-dragged.png",
+            "sha256": "1ecb0ba358975a7bec596fdfd6ccb893d9d18c27c243a327b079c9405ebcf83a",
+            "exact_interior_pixels": 857
+          },
+          {
+            "label": "resized",
+            "path": "build/windows-bios-resized.png",
+            "sha256": "809cc9a99b7fca360659ed916b1cea18bb015b8465819baf8082290f0eb61f44",
+            "exact_interior_pixels": 836
+          },
+          {
+            "label": "minimized",
+            "path": "build/windows-bios-minimized.png",
+            "sha256": "0f6e2b38db6c440bd0a4a854a5180c0d6399bc7b5f603134aaa6017a61748af5",
+            "exact_interior_pixels": 903
+          },
+          {
+            "label": "maximized",
+            "path": "build/windows-bios-maximized.png",
+            "sha256": "bce12d5b7cafe70ff3f589b5f37f9f0792bf76e56c24ead2aa2ced355ebff295",
+            "exact_interior_pixels": 932
+          },
+          {
+            "label": "restored",
+            "path": "build/windows-bios-restored.png",
+            "sha256": "02292a9cf2dc352c491dd83eed92226c63840c7a69f2fcc6e4ee4f4ae7cc5904",
+            "exact_interior_pixels": 839
+          },
+          {
+            "label": "process-cleanup",
+            "path": "build/windows-bios-process-cleanup.png",
+            "sha256": "1186df8846823bd03a1e9249374ff8298212076c5ce8731794ca6a99b1595264",
+            "exact_interior_pixels": 890
+          }
+        ],
+        "owners": [
+          {
+            "id": 4,
+            "pid": 2,
+            "endpoint": 2
+          },
+          {
+            "id": 5,
+            "pid": 3,
+            "endpoint": 3
+          }
+        ]
+      },
+      {
+        "mode": "uefi",
+        "passed": true,
+        "pmm_before": 8,
+        "pmm_after": 8,
+        "heap_before": 0,
+        "heap_after": 0,
+        "serial_log": "build/windows-uefi.log",
+        "log_sha256": "cadd4c1d7e6ff231bf76b36dec081d1662f5d06722e49b9c6d5d966dbbc1842f",
+        "observed_snapshots": 54,
+        "captures": [
+          {
+            "label": "initial",
+            "path": "build/windows-uefi-initial.png",
+            "sha256": "56f6c874a3ce3917842e65f7cfabccafc8c6fe2ba401f9d22a20cf06d22f00cb",
+            "exact_interior_pixels": 897
+          },
+          {
+            "label": "dragged",
+            "path": "build/windows-uefi-dragged.png",
+            "sha256": "1ecb0ba358975a7bec596fdfd6ccb893d9d18c27c243a327b079c9405ebcf83a",
+            "exact_interior_pixels": 857
+          },
+          {
+            "label": "resized",
+            "path": "build/windows-uefi-resized.png",
+            "sha256": "809cc9a99b7fca360659ed916b1cea18bb015b8465819baf8082290f0eb61f44",
+            "exact_interior_pixels": 836
+          },
+          {
+            "label": "minimized",
+            "path": "build/windows-uefi-minimized.png",
+            "sha256": "0f6e2b38db6c440bd0a4a854a5180c0d6399bc7b5f603134aaa6017a61748af5",
+            "exact_interior_pixels": 903
+          },
+          {
+            "label": "maximized",
+            "path": "build/windows-uefi-maximized.png",
+            "sha256": "bce12d5b7cafe70ff3f589b5f37f9f0792bf76e56c24ead2aa2ced355ebff295",
+            "exact_interior_pixels": 932
+          },
+          {
+            "label": "restored",
+            "path": "build/windows-uefi-restored.png",
+            "sha256": "02292a9cf2dc352c491dd83eed92226c63840c7a69f2fcc6e4ee4f4ae7cc5904",
+            "exact_interior_pixels": 839
+          },
+          {
+            "label": "process-cleanup",
+            "path": "build/windows-uefi-process-cleanup.png",
+            "sha256": "1186df8846823bd03a1e9249374ff8298212076c5ce8731794ca6a99b1595264",
+            "exact_interior_pixels": 890
+          }
+        ],
+        "owners": [
+          {
+            "id": 4,
+            "pid": 2,
+            "endpoint": 2
+          },
+          {
+            "id": 5,
+            "pid": 3,
+            "endpoint": 3
+          }
+        ]
+      }
+    ]
+  },
+  "ipc_regression": {
+    "passed": true,
+    "artifacts_sha256": {
+      "build/nexusos-gui-ipc.iso": "89e5e315621aae8753defe6a943e29d452fc5943b0c17a8e8033905f3d60579f",
+      "build/kernel.elf": "e60a76a46dc20d3a61497b561765a1a5fe4aea74a36888309678880d5f943343",
+      "build/x86_64/user/ipc-probe.elf": "65e33b3b40575ffbce41de7c0737a0f474600be62a4d50e445c30db81629543b"
+    },
+    "results": [
+      {
+        "mode": "bios",
+        "passed": true,
+        "ring3_clients": 2,
+        "requests": 14,
+        "offscreen_animation_frames": 17,
+        "pmm_before": 8,
+        "pmm_after": 8,
+        "heap_before": 0,
+        "heap_after": 0,
+        "serial_log": "build/gui-ipc-bios.log",
+        "log_sha256": "dc5487cf930b2bcfefbe2a21fc8efafc669b9adedc63a8381afcbb9b13ac2385"
+      },
+      {
+        "mode": "uefi",
+        "passed": true,
+        "ring3_clients": 2,
+        "requests": 14,
+        "offscreen_animation_frames": 15,
+        "pmm_before": 8,
+        "pmm_after": 8,
+        "heap_before": 0,
+        "heap_after": 0,
+        "serial_log": "build/gui-ipc-uefi.log",
+        "log_sha256": "51789c4ae4996fa553ce3c7d511315879ac9f45e33e25a6cef55923b44b8bbc5"
+      }
+    ],
+    "limits": "Supervisor in kernel; two independent test apps in Ring 3. Animation renders offscreen 64x48, not a desktop or window manager."
+  },
+  "keyboard_layouts": [
+    {
+      "mode": "bios",
+      "passed": true
+    },
+    {
+      "mode": "uefi",
+      "passed": true
+    }
+  ],
+  "pixel_checked_window_captures": 14,
+  "exact_interior_pixel_comparisons": 12308,
+  "visual_review": [
+    "build/windows-bios-restored.png inspected: rounded decorations, gray palette, active/inactive contrast, clipped titles and associated icons"
+  ],
+  "release_suites_configured": 33,
+  "limits": [
+    "Stage 8 only. Portable manager and painter are integrated by a diagnostic kernel supervisor; the definitive user graphical server/compositor and shared app surfaces remain future stages.",
+    "Two real Ring 3 test clients execute the portable model, receive focused input, update their own titles and react to close events. Their content area does not yet contain a shell or file manager.",
+    "Bottom icon selector demonstrates per-window Dock associations; it is not the full Dock.",
+    "Screenshots compare exact safe interior/background pixels while avoiding cursor/antialias/font edges; no full-frame pixel oracle or FPS/latency benchmark is claimed.",
+    "Window model has fixed slots and borrowed paint destination. Broker metadata has fixed kernel BSS; PMM/heap restoration refers to dynamic diagnostic resources.",
+    "Host QMP movement is injected in steps of at most 100 per axis to respect emulated PS/2 reporting; guest gesture code handles extreme coordinates separately in host tests.",
+    "Full 33-suite release regression and prolonged stability tests were not run. VERSION/download stay 0.5 and normal boot stays terminal."
+  ]
+}

@@ -18,4 +18,5 @@ enum gfx_present_result gfx_present_kernel_wait(struct gfx_present_kernel *);
 void graphics_present_selftest(const struct video_mode *);
 void cursor_selftest(const struct video_mode *);
 void graphics_resources_selftest(const struct video_mode *);
+void window_selftest(const struct video_mode *);
 #endif

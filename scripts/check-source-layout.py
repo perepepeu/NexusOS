@@ -6,9 +6,9 @@ root = Path(__file__).resolve().parents[1]
 errors = []
 private = root / "arch/x86_64/include"
 public_roots = [root / name for name in (
-    "kernel/include", "hal/include", "boot/limine/include", "platform/pc/include"
+    "kernel/include", "hal/include", "boot/limine/include", "platform/pc/include", "gui/include"
 )]
-for folder in ("kernel", "hal", "drivers", "platform", "boot"):
+for folder in ("kernel", "hal", "drivers", "platform", "boot", "gui"):
     for path in (root / folder).rglob("*"):
         if path.suffix not in (".c", ".h", ".asm") or path.name == "limine.h":
             continue

@@ -5,9 +5,9 @@ KERNEL_OBJECTS := $(addprefix $(BUILD_DIR)/obj/,$(addsuffix .o,$(basename $(KERN
 
 MAKE_CONFIG := Makefile toolchain.mk mk/kernel.mk mk/toolchains/$(TOOLCHAIN).mk mk/arch/$(ARCH).mk
 BUILD_CONFIG := $(BUILD_DIR)/config.stamp
-USER_PROGRAMS := alpha beta fault busy fsio hold fsfault syscall-test read-test ipc-probe
+USER_PROGRAMS := alpha beta fault busy fsio hold fsfault syscall-test read-test ipc-probe window-probe
 PUBLIC_USER_ELFS := $(addprefix $(BUILD_ROOT)/user/,$(addsuffix .elf,$(USER_PROGRAMS)))
-USER_OBJECTS := $(addprefix $(BUILD_DIR)/user/,elf_alpha.o elf_beta.o elf_fault.o elf_busy.o elf_fsio.o elf_fshold.o elf_fsfault.o syscall_test.o syscall_registers.o read_test.o elf_start.o ipc_probe.o)
+USER_OBJECTS := $(addprefix $(BUILD_DIR)/user/,elf_alpha.o elf_beta.o elf_fault.o elf_busy.o elf_fsio.o elf_fshold.o elf_fsfault.o syscall_test.o syscall_registers.o read_test.o elf_start.o ipc_probe.o window_probe.o wm_model.o wm_utf8.o wm_runtime.o)
 
 .DEFAULT_GOAL := iso
 .DELETE_ON_ERROR:
@@ -15,6 +15,18 @@ OVMF ?= /usr/share/OVMF/OVMF_CODE_4M.fd
 DISPLAY_BACKEND ?= gtk
 
 .PHONY: check-settings-unit
+.PHONY: check-windows-unit
+check-windows-unit: build/include/terminus_font.inc build/include/unicode.inc build/include/messages.h
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -O2 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Igui/include -Ikernel/include -Ibuild/include tests/window_manager_test.c gui/window_manager.c gui/window_paint.c gui/window_ipc.c kernel/gui_ipc_core.c kernel/graphics_resources.c kernel/graphics_text.c kernel/graphics2d.c kernel/renderer.c kernel/font.c kernel/psf2.c kernel/grapheme.c kernel/utf8.c kernel/i18n.c -o build/tests/windows
+	build/tests/windows
+check-release: check-windows-unit
+.PHONY: check-windows run-windows
+check-windows: iso check-windows-unit check-gui-ipc-unit
+	python3 scripts/check-windows.py
+run-windows: iso
+	python3 scripts/check-windows.py --prepare-only
+	$(QEMU) $(QEMUFLAGS) -cdrom build/nexusos-windows.iso -display $(DISPLAY_BACKEND) -serial mon:stdio
 .PHONY: check-gui-ipc-unit
 check-gui-ipc-unit:
 	mkdir -p build/tests
@@ -123,7 +135,7 @@ check-toolchain:
 setup-limine:
 	bash scripts/setup-limine.sh
 
-KERNEL_CFLAGS := $(CFLAGS) $(ARCH_KERNEL_CFLAGS) -fno-asynchronous-unwind-tables -fno-unwind-tables -O2 -Ikernel/include -Ihal/include -Iboot/limine/include -I$(PLATFORM_DIR)/include -Ibuild/include -I$(BUILD_DIR)/include -MMD -MP
+KERNEL_CFLAGS := $(CFLAGS) $(ARCH_KERNEL_CFLAGS) -fno-asynchronous-unwind-tables -fno-unwind-tables -O2 -Igui/include -Ikernel/include -Ihal/include -Iboot/limine/include -I$(PLATFORM_DIR)/include -Ibuild/include -I$(BUILD_DIR)/include -MMD -MP
 
 kernel: check-source-layout $(BUILD_ROOT)/kernel.elf
 
@@ -140,7 +152,7 @@ $(BUILD_DIR)/include/syscall_abi.inc: kernel/include/syscall_abi.h scripts/gen-s
 	mkdir -p $(@D)
 	python3 scripts/gen-syscall-abi.py $< $@
 
-USER_CFLAGS := $(CFLAGS) -fno-asynchronous-unwind-tables -fno-unwind-tables -Os -MMD -MP -Iuser/include -I$(USER_ARCH_DIR)/include -Ikernel/include -Ihal/include -Iboot/limine/include -I$(PLATFORM_DIR)/include
+USER_CFLAGS := $(CFLAGS) -fno-asynchronous-unwind-tables -fno-unwind-tables -Os -MMD -MP -Iuser/include -I$(USER_ARCH_DIR)/include -Igui/include -Ikernel/include -Ihal/include -Iboot/limine/include -I$(PLATFORM_DIR)/include
 
 $(BUILD_DIR)/user/%.o: user/%.c user/include/syscall.h user/include/syscall_transport.h $(USER_ARCH_DIR)/include/arch/syscall_transport.h kernel/include/syscall_abi.h Makefile
 	mkdir -p $(@D)
@@ -159,6 +171,19 @@ $(BUILD_DIR)/user/alpha.elf: $(BUILD_DIR)/user/elf_alpha.o $(BUILD_DIR)/user/elf
 $(BUILD_DIR)/user/ipc-probe.elf: $(BUILD_DIR)/user/ipc_probe.o $(BUILD_DIR)/user/elf_start.o $(USER_ELF_LINKER) $(BUILD_CONFIG) $(MAKE_CONFIG) scripts/check-elf-arch.py
 	python3 scripts/check-elf-arch.py $(ARCH) $(filter %.o,$^)
 	$(LD) $(LDFLAGS) -z max-page-size=0x1000 -T $(USER_ELF_LINKER) $(BUILD_DIR)/user/elf_start.o $(BUILD_DIR)/user/ipc_probe.o -o $@
+
+$(BUILD_DIR)/user/wm_model.o: gui/window_manager.c
+	mkdir -p $(@D)
+	$(CC) $(USER_CFLAGS) -c $< -o $@
+$(BUILD_DIR)/user/wm_utf8.o: kernel/utf8.c
+	mkdir -p $(@D)
+	$(CC) $(USER_CFLAGS) -c $< -o $@
+$(BUILD_DIR)/user/wm_runtime.o: kernel/runtime.c
+	mkdir -p $(@D)
+	$(CC) $(USER_CFLAGS) -c $< -o $@
+$(BUILD_DIR)/user/window-probe.elf: $(BUILD_DIR)/user/window_probe.o $(BUILD_DIR)/user/elf_start.o $(BUILD_DIR)/user/wm_model.o $(BUILD_DIR)/user/wm_utf8.o $(BUILD_DIR)/user/wm_runtime.o $(USER_ELF_LINKER) $(BUILD_CONFIG) $(MAKE_CONFIG) scripts/check-elf-arch.py
+	python3 scripts/check-elf-arch.py $(ARCH) $(filter %.o,$^)
+	$(LD) $(LDFLAGS) -z max-page-size=0x1000 -T $(USER_ELF_LINKER) $(filter %.o,$^) -o $@
 
 $(BUILD_DIR)/user/beta.elf: $(BUILD_DIR)/user/elf_beta.o $(BUILD_DIR)/user/elf_start.o $(USER_ELF_LINKER) $(BUILD_CONFIG) $(MAKE_CONFIG) scripts/check-elf-arch.py
 	python3 scripts/check-elf-arch.py $(ARCH) $(filter %.o,$^)

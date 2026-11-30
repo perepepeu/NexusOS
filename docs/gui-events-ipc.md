@@ -6,6 +6,10 @@ validacao de memoria de usuario e o escalonador existentes. O transporte e
 funcional entre processos Ring 3 e um compositor autorizado pelo supervisor.
 O boot normal continua no terminal, sem iniciar uma sessao grafica.
 
+O [gerenciador de janelas](window-manager.md) acrescenta captura pelo servidor,
+encaminhamento por token de uso unico, titulos e icones. Seu guia documenta
+os opcodes 38/39, 48..52 e 269, preservando o transporte abaixo.
+
 ## Fronteiras e propriedade
 
 Somente codigo do supervisor no kernel chama `gui_ipc_start(pid)` para conceder
@@ -23,8 +27,8 @@ eventos de controle e zero para entrada fisica/avisos internos.
 
 O broker registra identificadores de janela para validar os eventos: oito
 globais, quatro por cliente. Esses registros nao criam superficies, decoracoes
-ou janelas visiveis. O gerenciador de janelas, o compositor visual e a politica
-de estado continuam sujeitos as proximas etapas autorizadas. O servidor decide
+ou janelas visiveis. O gerenciador usa esses registros como identidades;
+composicao de superficies permanece para etapas posteriores. O servidor decide
 quando aceitar pedidos e emitir os eventos correspondentes.
 
 Identificadores positivos nunca sao reciclados, mesmo apos fechar a sessao.
@@ -132,7 +136,7 @@ aplicativos continuam processos independentes. Fechamento de um cliente
 invalida seu handle e desperta suas outras threads. Contadores de espera sao
 permanentes, separados dos slots, evitando referencias a objetos liberados.
 
-O broker ocupa aproximadamente 183 KiB de BSS fixa, incluindo filas e
+O broker ocupa aproximadamente 189 KiB de BSS fixa, incluindo filas e
 metadados; esse custo existe no kernel mesmo com a GUI desligada. Nao ha
 alocacao sob flood nem crescimento com numero de mensagens. Fechar um endpoint
 libera seus slots/logica de propriedade e apaga o conteudo; a reserva estatica

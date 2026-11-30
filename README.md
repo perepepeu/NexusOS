@@ -44,7 +44,13 @@ Para validar texto, imagens e liberacao de recursos: `make check-graphics-resour
 espera bloqueante com prazo e comunicacao validada com um compositor autorizado.
 Teclado, mouse, foco e ciclo de vida de janelas usam identificadores isolados por
 PID. Dois aplicativos Ring 3 e entrada fisica sao testados no QEMU com
-`make check-gui-ipc`; o gerenciador visual de janelas ainda sera desenvolvido.
+`make check-gui-ipc`.
+
+O [gerenciador de janelas](docs/window-manager.md) oferece titulos Unicode,
+bordas arredondadas, arraste, resize, foco/Z-order e minimizar/maximizar/restaurar,
+com propriedade validada e associacao aos icones. Experimente o modo diagnostico
+com dois aplicativos Ring 3: `make run-windows` (F12 retorna ao terminal).
+O compositor de superficies dos aplicativos e o desktop completo ainda serao desenvolvidos.
 
 ## HAL e portabilidade
 
@@ -89,8 +95,8 @@ make check-nmi
 make check-time
 ```
 
-A configuracao atual de `make check-release` inclui 32 suites, com apresentacao
-grafica, mouse, cursor, recursos de texto/imagem e IPC. A release v0.5 foi aprovada nas 27 suites existentes na
+A configuracao atual de `make check-release` inclui 33 suites, com apresentacao
+grafica, mouse, cursor, recursos de texto/imagem, IPC e janelas. A release v0.5 foi aprovada nas 27 suites existentes na
 publicacao; os hashes estao nas [notas da versao](docs/releases/v0.5.md).
 Resultados adicionais ficam no [CHANGELOG.md](CHANGELOG.md#em-desenvolvimento)
 e nos guias por assunto. Uma ISO de publicacao exige resultados correspondentes

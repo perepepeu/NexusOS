@@ -23,6 +23,7 @@ static void disconnect(struct gui_broker *b) {
     b->server=b->server_handle=b->focus=0;b->next_client=0;b->next_notice=false;
     memset(b->clients,0,sizeof b->clients);memset(b->windows,0,sizeof b->windows);
     memset(&b->notices,0,sizeof b->notices);
+    memset(&b->input,0,sizeof b->input);b->capture_input=b->next_input=b->route_available=false;b->route=(struct gui_packet){0};
 }
 int64_t gui_core_start(struct gui_broker *b,uint64_t server) {
     if (!b || !server) return -USER_EINVAL;
@@ -46,6 +47,12 @@ static bool zeros(const struct gui_message *m,unsigned int first) { for (unsigne
 static bool dimensions(const struct gui_message *m) { return m->data[0]>0 && m->data[0]<=1920 && m->data[1]>0 && m->data[1]<=1080 && zeros(m,2); }
 static bool valid(const struct gui_message *m,uint64_t epoch) {
     if (!m || m->major || m->minor!=1 || m->bytes!=64 || m->reserved || m->epoch!=epoch) return false;
+    if (m->opcode==GUI_REQUEST_TITLE_CHUNK) {
+        if (m->flags || !m->request_id || m->data[0]<0 || m->data[0]>127 || m->data[1]<0 || m->data[1]>16 || m->data[0]+m->data[1]>127) return false;
+        const uint8_t *bytes=(const uint8_t *)&m->data[2];for (unsigned int i=(unsigned int)m->data[1];i<16;++i) if (bytes[i]) return false;
+        return true;
+    }
+    if (m->opcode==GUI_REQUEST_ICON) return !m->flags && m->request_id && m->data[0]>=0 && m->data[0]<12 && zeros(m,1);
     if (m->opcode>=GUI_REQUEST_CREATE && m->opcode<=GUI_REQUEST_RESTORE) {
         if (m->flags!=GUI_MESSAGE_REQUEST || !m->request_id) return false;
         return m->opcode==GUI_REQUEST_CREATE || m->opcode==GUI_REQUEST_RESIZE ? dimensions(m):zeros(m,0);
@@ -54,6 +61,7 @@ static bool valid(const struct gui_message *m,uint64_t epoch) {
     switch (m->opcode) {
     case GUI_EVENT_CREATED:case GUI_EVENT_RESIZED:return dimensions(m);
     case GUI_EVENT_FOCUS:return (m->data[0]==0 || m->data[0]==1) && zeros(m,1);
+    case GUI_EVENT_MOVED:return m->data[0]>=0 && m->data[0]<1920 && m->data[1]>=0 && m->data[1]<1080 && zeros(m,2);
     case GUI_EVENT_CLOSED:case GUI_EVENT_MINIMIZED:case GUI_EVENT_MAXIMIZED:case GUI_EVENT_RESTORED:return zeros(m,0);
     default:return false; /* Hardware and loss events are kernel-only. */
     }
@@ -74,8 +82,43 @@ static bool push(struct gui_broker *b,struct gui_queue *q,uint64_t sender,const 
     if (q->count==GUI_IPC_CAPACITY) return false;
     q->items[(q->head+q->count++)%GUI_IPC_CAPACITY]=(struct gui_packet){sender,++b->sequence,now,*m};return true;
 }
+static int64_t control(struct gui_broker *b,uint64_t actor,const struct gui_message *m,uint64_t now) {
+    if (actor!=b->server) return -USER_EACCES;
+    if (!m || m->major || m->minor!=1 || m->bytes!=64 || m->reserved || m->epoch!=b->epoch || m->flags || !m->request_id) return -USER_EINVAL;
+    if (m->opcode==GUI_SERVER_CAPTURE) {
+        if (m->object || (m->data[0]!=0 && m->data[0]!=1) || !zeros(m,1)) return -USER_EINVAL;
+        b->capture_input=m->data[0]!=0;b->route_available=false;memset(&b->input,0,sizeof b->input);return 0;
+    }
+    struct gui_endpoint *e=endpoint(b,m->object);
+    if (m->opcode==GUI_SERVER_IDENTIFY || m->opcode==GUI_SERVER_CAPACITY) {
+        if (!zeros(m,0)) return -USER_EINVAL;
+        if (!e) return -USER_EACCES;
+        return m->opcode==GUI_SERVER_IDENTIFY ? (int64_t)e->owner:(int64_t)(GUI_IPC_CAPACITY-e->events.count);
+    }
+    if (m->opcode==GUI_SERVER_ALLOCATE) {
+        if (!e) return -USER_EACCES;
+        if (!dimensions(m)) return -USER_EINVAL;
+        struct gui_message created=gui_message_new(GUI_EVENT_CREATED,b->epoch,0);created.data[0]=m->data[0];created.data[1]=m->data[1];
+        uint64_t serial=b->serial;int64_t result=gui_core_send(b,actor,e->handle,&created,now);return result ? result:(int64_t)(serial+1);
+    }
+    if (m->opcode==GUI_SERVER_ROUTE) {
+        if (!zeros(m,2)) return -USER_EINVAL;
+        uint64_t token=(uint32_t)m->data[0]|(uint64_t)(uint32_t)m->data[1]<<32;
+        struct gui_window *w=window(b,m->object);
+        if (!b->capture_input || !b->route_available || token!=b->route.sequence || !w || b->focus!=w->handle) return -USER_EACCES;
+        e=endpoint(b,w->endpoint);if (!e) return -USER_EACCES;
+        struct gui_message event=b->route.message;event.object=w->handle;b->route_available=false;
+        if (!push(b,&e->events,0,&event,b->route.timestamp_ns,event.opcode==GUI_EVENT_MOVE)) {
+            if (e->events.lost!=UINT64_MAX) ++e->events.lost;
+            e->events.before_loss=e->events.count;return -USER_EAGAIN;
+        }
+        return 0;
+    }
+    return -USER_EINVAL;
+}
 int64_t gui_core_send(struct gui_broker *b,uint64_t actor,uint64_t handle,const struct gui_message *m,uint64_t now) {
     if (!b->server) return -USER_ENOTCONN;
+    if (handle==b->server_handle) return control(b,actor,m,now);
     struct gui_endpoint *e=endpoint(b,handle);
     if (!e || (actor!=e->owner && actor!=b->server)) return -USER_EACCES;
     if (!valid(m,b->epoch)) return -USER_EINVAL;
@@ -116,22 +159,35 @@ static bool pop(struct gui_queue *q,struct gui_packet *out) {
 static bool notice(struct gui_broker *b,struct gui_packet *out) {
     if (b->notices.lost) {
         struct gui_message m=gui_message_new(GUI_EVENT_LOST,b->epoch,0);
-        m.data[0]=b->notices.lost>INT32_MAX ? INT32_MAX:(int32_t)b->notices.lost;
+        m.data[0]=b->notices.lost>INT32_MAX ? INT32_MAX:(int32_t)b->notices.lost;m.data[1]=1;
         *out=(struct gui_packet){0,0,0,m};b->notices.lost=0;return true;
     }
     return pop(&b->notices,out);
+}
+static bool input_take(struct gui_broker *b,struct gui_packet *out) {
+    if (b->input.lost && !b->input.before_loss) {
+        struct gui_message m=gui_message_new(GUI_EVENT_LOST,b->epoch,0);m.data[0]=b->input.lost>INT32_MAX ? INT32_MAX:(int32_t)b->input.lost;
+        *out=(struct gui_packet){0,0,0,m};b->input.lost=0;return true;
+    }
+    if (!pop(&b->input,out)) return false;
+    if (b->input.before_loss) --b->input.before_loss;
+    b->route=*out;b->route_available=true;return true;
 }
 int64_t gui_core_receive(struct gui_broker *b,uint64_t actor,uint64_t handle,struct gui_packet *out) {
     if (!out) return -USER_EINVAL;
     if (!b->server) return -USER_ENOTCONN;
     if (!gui_core_access(b,actor,handle)) return -USER_EACCES;
     if (actor==b->server) {
+        b->route_available=false;
+        if (b->next_input && input_take(b,out)) { b->next_input=false;return 0; }
+        b->next_input=true;
         if (b->next_notice && notice(b,out)) { b->next_notice=false;return 0; }
         for (unsigned int i=0;i<GUI_IPC_CLIENTS;++i) {
             unsigned int n=(b->next_client+i)%GUI_IPC_CLIENTS;
             if (pop(&b->clients[n].requests,out)) { b->next_client=(n+1)%GUI_IPC_CLIENTS;b->next_notice=true;return 0; }
         }
         if (notice(b,out)) { b->next_notice=false;return 0; }
+        if (input_take(b,out)) { b->next_input=false;return 0; }
     } else {
         struct gui_endpoint *e=endpoint(b,handle);
         if (e->events.lost && !e->events.before_loss) {
@@ -161,6 +217,17 @@ int64_t gui_core_close(struct gui_broker *b,uint64_t actor,uint64_t handle) {
     gui_core_reap(b,actor);return 0;
 }
 bool gui_core_input(struct gui_broker *b,const struct gui_message *input,uint64_t now) {
+    if (b->capture_input && b->server) {
+        struct gui_message m=*input;m.epoch=b->epoch;m.object=0;
+        if (!push(b,&b->input,0,&m,now,m.opcode==GUI_EVENT_MOVE)) {
+            if (b->input.lost!=UINT64_MAX) ++b->input.lost;
+            b->input.before_loss=b->input.count;
+            for (size_t i=0;i<GUI_IPC_CLIENTS;++i) if (b->clients[i].owner) {
+                struct gui_queue *q=&b->clients[i].events;if (q->lost!=UINT64_MAX) ++q->lost;q->before_loss=q->count;
+            }
+        }
+        return true;
+    }
     struct gui_window *w=window(b,b->focus);if (!w) return false;
     struct gui_endpoint *e=endpoint(b,w->endpoint);if (!e) return false;
     struct gui_message m=*input;m.epoch=b->epoch;m.object=w->handle;

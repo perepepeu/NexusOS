@@ -17,8 +17,10 @@ static void mouse_byte(void *context,uint8_t byte,enum hal_device_error error) {
     struct mouse_sample sample;
     if (ps2_mouse_decode(&decoder,byte,hal_time_ticks(),&sample)) {
         if (mouse_core_submit(&state,sample,hal_time_monotonic_ns()) && gui_input_active()) {
-            const struct mouse_event *event=&state.queue[(state.head+state.count-1)%MOUSE_QUEUE_CAPACITY];
-            gui_input_mouse(event);
+            struct mouse_event event=state.queue[(state.head+state.count-1)%MOUSE_QUEUE_CAPACITY];
+            /* Legacy-reader overflow does not mean the independent GUI tap
+             * lost input. The GUI broker accounts for its own queue losses. */
+            event.flags=sample.flags;gui_input_mouse(&event);
         }
     }
 }
