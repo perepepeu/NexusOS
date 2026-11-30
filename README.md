@@ -40,6 +40,12 @@ recorte. Imagens BMP 24/32-bit sao carregadas pelo VFS com validacao de limites;
 doze icones proprios e recursos de pintura de controles usam pt-BR/en-US.
 Para validar texto, imagens e liberacao de recursos: `make check-graphics-resources`.
 
+[Eventos e IPC grafico](docs/gui-events-ipc.md) oferecem filas por aplicativo,
+espera bloqueante com prazo e comunicacao validada com um compositor autorizado.
+Teclado, mouse, foco e ciclo de vida de janelas usam identificadores isolados por
+PID. Dois aplicativos Ring 3 e entrada fisica sao testados no QEMU com
+`make check-gui-ipc`; o gerenciador visual de janelas ainda sera desenvolvido.
+
 ## HAL e portabilidade
 
 A v0.5 mantem o backend x86-64/PC, com os contratos e limites documentados. Veja
@@ -83,8 +89,8 @@ make check-nmi
 make check-time
 ```
 
-A configuracao atual de `make check-release` inclui 31 suites, com apresentacao
-grafica por software, mouse, cursor e recursos de texto/imagem. A release v0.5 foi aprovada nas 27 suites existentes na
+A configuracao atual de `make check-release` inclui 32 suites, com apresentacao
+grafica, mouse, cursor, recursos de texto/imagem e IPC. A release v0.5 foi aprovada nas 27 suites existentes na
 publicacao; os hashes estao nas [notas da versao](docs/releases/v0.5.md).
 Resultados adicionais ficam no [CHANGELOG.md](CHANGELOG.md#em-desenvolvimento)
 e nos guias por assunto. Uma ISO de publicacao exige resultados correspondentes

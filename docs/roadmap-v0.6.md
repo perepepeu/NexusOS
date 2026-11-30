@@ -182,5 +182,37 @@ em BIOS/UEFI, fontes/configuracao e recuperacao em BIOS, incluindo duas particoe
 PMM 8->8 paginas, heap 0->0 e descritores 0->0 no autoteste grafico. Veja os
 [resultados e hashes](measurements/v0.6-graphics-resources-validation.json).
 
+## Etapa 7 — Sistema de eventos e comunicacao IPC
+
+Situacao: concluida, 15/15 itens; implementacao e validacoes registradas.
+
+- [x] Definir formato dos eventos graficos
+- [x] Implementar eventos de teclado
+- [x] Implementar eventos de movimento, clique e rolagem
+- [x] Implementar eventos de foco
+- [x] Implementar eventos de criacao e fechamento de janela
+- [x] Implementar eventos de redimensionamento
+- [x] Implementar eventos de minimizar, maximizar e restaurar
+- [x] Criar filas de eventos por aplicativo ou janela
+- [x] Implementar espera bloqueante por eventos
+- [x] Implementar comunicacao IPC minima para a GUI
+- [x] Validar mensagens, tamanhos e permissoes
+- [x] Tratar filas cheias e perda de eventos
+- [x] Evitar envio indevido de eventos entre aplicativos
+- [x] Liberar filas apos encerramento do processo
+- [x] Preservar responsividade durante animacoes
+
+O [guia de eventos e IPC](gui-events-ipc.md) descreve o perfil NGP 0.1,
+syscalls 18..21, filas por PID, propriedade, foco e limpeza. Registros de
+janela validam os eventos; o gerenciador visual nao e antecipado. O teste
+integra dois aplicativos Ring 3, entrada fisica e composicao fora da tela.
+
+Validacao: sete alvos C com ASan/UBSan, 384 vetores de teclado, dez mil
+movimentos agrupados, mil ciclos de limpeza, checker, build/ISO e auditoria
+de 136 objetos. Dez boots QEMU em BIOS/UEFI: IPC, syscalls/read, apresentacao
+e layouts. No teste IPC, PMM 8->8 e heap 0->0 apos kill/desconexao; os dois
+clientes atenderam entrada durante frames fora da tela. Veja os
+[resultados e hashes](measurements/v0.6-gui-ipc-validation.json).
+
 Nenhuma etapa seguinte foi recebida ou autorizada. Aguardar novo checklist e
 autorizacao antes de implementar outra parte do subsistema grafico.

@@ -1,0 +1,204 @@
+{
+  "date": "2026-11-30",
+  "timezone": "America/Bahia",
+  "passed": true,
+  "scope": "v0.6 stage 7: GUI events and isolated bounded IPC; no visual window manager or default GUI startup",
+  "version_file": "0.5",
+  "source_hash_encoding": "CRLF normalized to LF, matching staged Git text attributes",
+  "sources_sha256": {
+    "Makefile": "8a9e495e855a457fc47c9c4d67aff17e15ab82939eeb3be3fe6f02c1b0037f70",
+    "kernel/gui_ipc.c": "b6d2effb7c09fad861d7a73107d5b110103e4eb003e9ea93d156f94e64c48955",
+    "kernel/gui_ipc_core.c": "87c5c27877b0f3e48a4f3a03b85c069400f820739094a8006b856d8130cb2c6b",
+    "kernel/gui_ipc_selftest.c": "2ab818db6454cdb6604b594893a4f28e44248e7951e58cf4290ac698d18c47f2",
+    "kernel/include/gui_ipc.h": "239e7ba3b35b1563c7db0bec479f978967a40ab044642d4e005fdacc55ffe31d",
+    "kernel/include/gui_ipc_abi.h": "3de71130cca2286187b1b23f5c27aee64affa461e694db9f6d8d468ff7248d05",
+    "kernel/include/gui_ipc_core.h": "f264228823a49040ec0ce9e54984a125a2bd5fb6ac6391817962f6d5ea69a277",
+    "kernel/include/process.h": "402185759caf40f546699b11322a119b7381e44de8565a706a17b4e5dc378547",
+    "kernel/include/process_internal.h": "b4cc6ba90611a2106bc886f17d72e8c2c8f5552f964e3acc5a5fd9269593cccf",
+    "kernel/include/syscall_abi.h": "905019947bd8b317f065cb2d7624a188cf5b04f29f361599d5088478904e35f5",
+    "kernel/keyboard.c": "668200ba3d7a50930793cb851f091ecf83ab889459737d2345b33ced28168854",
+    "kernel/main.c": "0f347a4bb077ecd2e41d32853320ff4bbab165ac9edd0d19b5af4f2adf1db9c2",
+    "kernel/mouse.c": "dccbde3f7b9051925857c377c5a7a6937b545c52efd3845c770f7497277b35a0",
+    "kernel/process.c": "4e8d225b4fa70cc9babeb21b64c56c5aae083364c69ea39f6780122c14eb0450",
+    "kernel/process_core.c": "6f0f012403596f53c1db10b0344664ed717b9ad958aac1b2bc0a91da107694e8",
+    "kernel/syscall_dispatch.c": "a33ba5103e78c526e45bc4b474a9373be1c23e805118b837aa80224521096c59",
+    "mk/kernel.mk": "116b1a552a9cb07dc002ad8266d2a4a6e60c0bc3deb53f9905a8c81622ad251f",
+    "scripts/build-iso.sh": "6ba9aa7fe2ea5369385326e98eb140fabfcba24a5a9a99070d5c3a3e2072b6fa",
+    "scripts/check-gui-ipc.py": "17ccbc797a57773bcd47fd87e59cb2bc5a02c602b44fd42d2285a4b95d24ca72",
+    "scripts/check-release.py": "7dd157b5f89dfa69029ab1c686145e12eb0f372661870b2a4e0746ffcf22cb9a",
+    "scripts/check-source-layout.py": "fd71b498c92520062446d967414c681ee9172a1a772cf195eee7eb6da23eab88",
+    "tests/gui_ipc_test.c": "5ae0d9f0278f801e40d6f63f8a103aa0ef28737f15344ee24100254461bc538c",
+    "tests/process_event_test.c": "744c317f03b302f8cbb61adfca664807fb97f5f2638ffc354668857e8d0a0a81",
+    "tests/syscall_dispatch_test.c": "9d27dff9a61667cabd9e1231f5ad222954b72f40eee15447c0111e31756d8c69",
+    "user/include/gui_ipc.h": "0eeb1fe4023da0634e896eaef7960225f7c63e2806d4aeea9a87c09a953631d5",
+    "user/ipc_probe.c": "bda94056fb019b0ed499bc269c50f4a708ad5e0ecc3edfc628a2be223b33f1ac"
+  },
+  "tested_artifacts_sha256": {
+    "build/nexusos-gui-ipc.iso": "419440bf39aafe784b1b49f4992ef07c3bd0894d68b902eeabd6ebef25e2aac0",
+    "build/kernel.elf": "4f5feeeafb29b3a69de0c095391581c1ae3658b210ca1e8eb9b97b98d097af90",
+    "build/x86_64/user/ipc-probe.elf": "8402a88866596a8da030d179c8b119c3b75cce5a360fa4da8bedb4fc31ef0fc4",
+    "build/nexusos-syscalls.iso": "d844f1ea94955d24110d0486955ba88bc9cf581c20fd6095070e20cbc86c0d38",
+    "build/nexusos-sysread.iso": "094fa47058288525fb8ac9217a306f1507e71852b7dcb99892da8e7f8175f5d4",
+    "build/nexusos-graphics-present.iso": "adc31d10cc7f2000c7331d6e460159ddb06a7d6b71898a128e7c2b6b2f0c3ade"
+  },
+  "base_iso_sha256_after_regression": "de828f334d3d417ddbea5fddb797aaee2a035e6d2ef5a72d45f02c3900bf5e55",
+  "logs_sha256": {
+    "build/v0.6-stage7/unit.log": "d290571e8aae66e172f8bb362041a2478c72ed812dee4735f6e8401b442af19e",
+    "build/v0.6-stage7/build-final.log": "911c370587681a5b9e8e556a280592728f399eed85001be986b0fae4ebc1eec7",
+    "build/v0.6-stage7/ipc.log": "284146c4f33fac796dff5428cdb1489970c720294fbd6a1bc263058b431c9f6c",
+    "build/v0.6-stage7/syscalls.log": "fa99f745edd648899fdcb430da22ffa41e6536d3efb6976e9bb991586b264ec3",
+    "build/v0.6-stage7/graphics.log": "d4fc92885f980909ab19fa7d0c6bba8b703c7d860060b8484ed456a2910d6934",
+    "build/v0.6-stage7/layouts.log": "e18e0a234ba5131b8100bc4c13ea5608be934490e8c288b9c840bedbd26a06d6",
+    "build/boot-syscalls-128-bios.log": "fef529f26e27898b89413b73e71bf951961e99bf42276d5609a6f684845b4fe3",
+    "build/boot-syscalls-128-uefi.log": "9804172ad850c99474732998c6e54ca486100e7699a2a4a13d76c8881d8915a5",
+    "build/boot-sysread-128-bios.log": "6e944212ddf9541dcb8ad7ad11c4e06504ba0c84137d70eac8023f3b6bc9a539",
+    "build/boot-sysread-128-uefi.log": "978faa786627133a485268923fb9ec317ca2a7df385cd5fbaf50fa5635294108",
+    "build/keyboard-layouts-bios.log": "41f625469e3d32382087e27c1df711ec2f160c52b1027457dda653cd0bff4481",
+    "build/keyboard-layouts-uefi.log": "9a4ced6efaf0558373a214f6a9632d1af753879607e991850ef06d476e28905f"
+  },
+  "c_unit_targets_passed": [
+    "check-gui-ipc-unit",
+    "check-process-event-unit",
+    "check-syscall-dispatch-unit",
+    "check-scheduler-unit",
+    "check-processes-unit",
+    "check-keyboard-unit",
+    "check-mouse-unit"
+  ],
+  "sanitizers": "ASan/UBSan on all seven C targets; new IPC target uses -O2 and -fno-sanitize-recover=all",
+  "host_tests": {
+    "coalesced_moves": 10000,
+    "teardown_cycles": 1000,
+    "keyboard_layout_vectors": 384,
+    "scheduler_cycles": 5000,
+    "ipc_broker_static_bytes": 187216,
+    "per_client_queue_capacity": 64,
+    "client_limit": 16,
+    "window_limit": 8,
+    "windows_per_client": 4,
+    "checks": [
+      "owner/role/epoch/stale handles",
+      "strict fixed message validation and increasing request IDs",
+      "queue-full lifecycle rollback and fair request/notice selection",
+      "input-loss ordering between old key-downs and newly accepted releases",
+      "saturated motion deltas and preserved flags",
+      "process timeout wraparound and reset"
+    ]
+  },
+  "source_layout_passed": true,
+  "kernel_objects_audited": 136,
+  "qemu_commands": [
+    "python3 scripts/check-gui-ipc.py",
+    "python3 scripts/check-kernel.py --syscalls --quick",
+    "python3 scripts/check-graphics-present.py",
+    "python3 scripts/check-keyboard-layouts.py"
+  ],
+  "qemu_boots": 10,
+  "gui_ipc": {
+    "passed": true,
+    "artifacts_sha256": {
+      "build/nexusos-gui-ipc.iso": "419440bf39aafe784b1b49f4992ef07c3bd0894d68b902eeabd6ebef25e2aac0",
+      "build/kernel.elf": "4f5feeeafb29b3a69de0c095391581c1ae3658b210ca1e8eb9b97b98d097af90",
+      "build/x86_64/user/ipc-probe.elf": "8402a88866596a8da030d179c8b119c3b75cce5a360fa4da8bedb4fc31ef0fc4"
+    },
+    "results": [
+      {
+        "mode": "bios",
+        "passed": true,
+        "ring3_clients": 2,
+        "requests": 14,
+        "offscreen_animation_frames": 14,
+        "pmm_before": 8,
+        "pmm_after": 8,
+        "heap_before": 0,
+        "heap_after": 0,
+        "serial_log": "build/gui-ipc-bios.log",
+        "log_sha256": "86c83eab622dfb040876ced954a417f558c539699509b02a2707256ee1777d5a"
+      },
+      {
+        "mode": "uefi",
+        "passed": true,
+        "ring3_clients": 2,
+        "requests": 14,
+        "offscreen_animation_frames": 14,
+        "pmm_before": 8,
+        "pmm_after": 8,
+        "heap_before": 0,
+        "heap_after": 0,
+        "serial_log": "build/gui-ipc-uefi.log",
+        "log_sha256": "8c5f62cb725b73ba40848a76d0e416b6dc612e159bd0ac7f0a1adc85817a3b96"
+      }
+    ],
+    "limits": "Supervisor in kernel; two independent test apps in Ring 3. Animation renders offscreen 64x48, not a desktop or window manager."
+  },
+  "graphics_presentation_regression": {
+    "passed": true,
+    "kernel_sha256": "4f5feeeafb29b3a69de0c095391581c1ae3658b210ca1e8eb9b97b98d097af90",
+    "iso_sha256": "adc31d10cc7f2000c7331d6e460159ddb06a7d6b71898a128e7c2b6b2f0c3ade",
+    "clock_resolution_ns": 10000000,
+    "viewport": [
+      64,
+      48
+    ],
+    "results": [
+      {
+        "mode": "bios",
+        "metrics": {
+          "frames": 3,
+          "output_pixels": 3074,
+          "buffer_bytes": 24576,
+          "render_max_ns": 150000000,
+          "present_max_ns": 10000000,
+          "last_frame_ns": 0,
+          "frame_max_ns": 160000000
+        },
+        "pmm_before": 8,
+        "pmm_after": 8,
+        "heap_before": 0,
+        "heap_after": 0,
+        "passed": true,
+        "serial_log": "build/graphics-present-bios.log",
+        "log_sha256": "6e693c4c9f2180bd9055418675be995dd00f271aedc3c12a0ba4db13e151b62f"
+      },
+      {
+        "mode": "uefi",
+        "metrics": {
+          "frames": 3,
+          "output_pixels": 3074,
+          "buffer_bytes": 24576,
+          "render_max_ns": 130000000,
+          "present_max_ns": 0,
+          "last_frame_ns": 0,
+          "frame_max_ns": 130000000
+        },
+        "pmm_before": 8,
+        "pmm_after": 8,
+        "heap_before": 0,
+        "heap_after": 0,
+        "passed": true,
+        "serial_log": "build/graphics-present-uefi.log",
+        "log_sha256": "2bc072082d012a8413d95666d0cfd1d18b6a82cc892b047ababd5733f73bfbf0"
+      }
+    ],
+    "limits": "Dedicated boot selftest restores the framebuffer before terminal starts. Render load is 16 AA ellipses; zero times can occur below 10ms clock resolution. No vblank/GPU/desktop claim."
+  },
+  "keyboard_layouts": [
+    {
+      "mode": "bios",
+      "passed": true
+    },
+    {
+      "mode": "uefi",
+      "passed": true
+    }
+  ],
+  "release_suites_configured": 32,
+  "limits": [
+    "Stage 7 only. Window records validate event ownership; no window manager, new drivers, surface mapping or compositor policy.",
+    "Native IPC test uses a kernel supervisor serving two independent Ring 3 clients through the real syscalls. Compositor grant is kernel-only; production graphical server is a future stage.",
+    "Concurrent animation is offscreen 64x48 software composition, not a desktop or Genie effect. No FPS or latency benchmark is claimed.",
+    "Broker queues/metadata consume fixed kernel BSS even while inactive; PMM/heap 8->8/0->0 refer to dynamic test resources.",
+    "Each process currently has one user thread and no map-changing syscalls; user buffers are checked before receive and copied with revalidation.",
+    "Full 32-suite release regression and prolonged stability test were not executed."
+  ]
+}

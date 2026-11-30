@@ -34,8 +34,14 @@ um retorno negativo e o proprio erro.
 | 15 | chdir | caminho NUL | — | — | 0 |
 | 16 | getcwd | buffer | capacidade | — | Bytes incluindo NUL |
 | 17 | sync | caminho ou NULL=todos | — | — | 0 |
+| 18 | gui_open | gui_connection* | tamanho=16 | — | 0 |
+| 19 | gui_send | endpoint | gui_message* | tamanho=64 | 0 |
+| 20 | gui_receive | endpoint | gui_packet* | timeout_ms | 0 |
+| 21 | gui_close | endpoint | — | — | 0 |
 
-Os numeros existentes 0..7 foram preservados; 8..17 estendem a ABI.
+Os numeros existentes 0..17 foram preservados; 18..21 fornecem a extensao
+de [eventos graficos e IPC](gui-events-ipc.md), com isolamento por PID,
+capability de compositor concedida pelo kernel e filas bloqueantes limitadas.
 `kernel/include/syscall_abi.h` e a fonte das constantes C/NASM; o Makefile gera
 o include NASM. `user/include/syscall.h` fornece wrappers C freestanding.
 Todas as chamadas da tabela estao implementadas.

@@ -4,6 +4,7 @@
 #include <hal/interrupts.h>
 #include <hal/time.h>
 #include <log.h>
+#include <gui_ipc.h>
 static struct mouse_state state;
 static struct ps2_mouse_decoder decoder;
 static hal_device_id device;
@@ -14,7 +15,12 @@ static void mouse_byte(void *context,uint8_t byte,enum hal_device_error error) {
     if (!ready) return;
     if (error!=HAL_DEVICE_OK) { ps2_mouse_decoder_error(&decoder);return; }
     struct mouse_sample sample;
-    if (ps2_mouse_decode(&decoder,byte,hal_time_ticks(),&sample)) (void)mouse_core_submit(&state,sample,hal_time_monotonic_ns());
+    if (ps2_mouse_decode(&decoder,byte,hal_time_ticks(),&sample)) {
+        if (mouse_core_submit(&state,sample,hal_time_monotonic_ns()) && gui_input_active()) {
+            const struct mouse_event *event=&state.queue[(state.head+state.count-1)%MOUSE_QUEUE_CAPACITY];
+            gui_input_mouse(event);
+        }
+    }
 }
 static void mouse_irq(unsigned int line,void *context) { (void)line;(void)context;++irq_count;ps2_poll(); }
 enum hal_device_error mouse_driver_init(uint32_t width,uint32_t height) {

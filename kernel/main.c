@@ -8,6 +8,7 @@
 #include <console.h>
 #include <framebuffer.h>
 #include <graphics_present_kernel.h>
+#include <gui_ipc.h>
 #include <log.h>
 #include <panic.h>
 #include <interrupts.h>
@@ -234,6 +235,7 @@ void kmain(void) {
         log_info("device","Driver %s: %s erro=%u",device.name,hal_device_state_name(device.state),(unsigned int)device.error);
     }
     if (input_ready) {
+        if (boot_option("selftest=gui-ipc")) gui_ipc_selftest();
         if (boot_option("selftest=graphics-resources")) graphics_resources_selftest(video_error==HAL_DEVICE_OK ? &mode:NULL);
         if (boot_option("selftest=cursor")) cursor_selftest(video_error==HAL_DEVICE_OK ? &mode:NULL);
         if (boot_option("selftest=mouse")) mouse_selftest();

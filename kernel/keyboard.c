@@ -8,6 +8,7 @@
 #include <log.h>
 #include <panic.h>
 #include <process.h>
+#include <gui_ipc.h>
 
 enum { QUEUE_SIZE = 64 };
 static struct key_event queue[QUEUE_SIZE];
@@ -54,6 +55,7 @@ bool keyboard_init(void) { return keyboard_driver_init()==HAL_DEVICE_OK; }
 static void decode(uint8_t byte) {
     struct key_event event;
     if(!keyboard_scan_decode(&scan,byte,&event)) return;
+    if (gui_input_active()) { keyboard_layout_apply(&layout,&event);gui_input_key(&event);return; }
     unsigned int next = (head + 1) % QUEUE_SIZE;
     if (next == tail) { ++dropped; layout.dead=0; return; }
     keyboard_layout_apply(&layout,&event);

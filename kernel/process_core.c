@@ -142,15 +142,20 @@ bool process_core_block(struct process_manager *s, enum process_block_reason rea
         t->waiting_for = value;
     } else if (reason == PROCESS_BLOCK_EVENT) {
         if (!value) return false;
-        t->waiting_for=value;
+        t->waiting_for=value;t->sleep_ticks=0;
     } else if (reason != PROCESS_BLOCK_INPUT && reason != PROCESS_BLOCK_SUSPEND) return false;
     remove_ready(s, s->current);
     t->info.state = PROCESS_BLOCKED; t->info.blocked_on = reason; sync_states(s); return true;
 }
+bool process_core_event_block(struct process_manager *s,uint64_t event,uint64_t now,uint64_t ticks) {
+    if (ticks>INT64_MAX || !process_core_block(s,PROCESS_BLOCK_EVENT,event,now)) return false;
+    s->tasks[s->current].sleep_start=now;s->tasks[s->current].sleep_ticks=ticks;return true;
+}
 static void wake_sleepers(struct process_manager *s, uint64_t now) {
     for (unsigned int i = 0; i < THREAD_MAX; ++i) {
         struct thread_control_block *t = &s->tasks[i];
-        if (t->info.state == PROCESS_BLOCKED && t->info.blocked_on == PROCESS_BLOCK_SLEEP && now - t->sleep_start >= t->sleep_ticks) {
+        if (t->info.state == PROCESS_BLOCKED && (t->info.blocked_on == PROCESS_BLOCK_SLEEP ||
+                (t->info.blocked_on==PROCESS_BLOCK_EVENT && t->sleep_ticks)) && now - t->sleep_start >= t->sleep_ticks) {
             make_ready(s, i);
         }
     }

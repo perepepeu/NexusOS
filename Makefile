@@ -5,9 +5,9 @@ KERNEL_OBJECTS := $(addprefix $(BUILD_DIR)/obj/,$(addsuffix .o,$(basename $(KERN
 
 MAKE_CONFIG := Makefile toolchain.mk mk/kernel.mk mk/toolchains/$(TOOLCHAIN).mk mk/arch/$(ARCH).mk
 BUILD_CONFIG := $(BUILD_DIR)/config.stamp
-USER_PROGRAMS := alpha beta fault busy fsio hold fsfault syscall-test read-test
+USER_PROGRAMS := alpha beta fault busy fsio hold fsfault syscall-test read-test ipc-probe
 PUBLIC_USER_ELFS := $(addprefix $(BUILD_ROOT)/user/,$(addsuffix .elf,$(USER_PROGRAMS)))
-USER_OBJECTS := $(addprefix $(BUILD_DIR)/user/,elf_alpha.o elf_beta.o elf_fault.o elf_busy.o elf_fsio.o elf_fshold.o elf_fsfault.o syscall_test.o syscall_registers.o read_test.o elf_start.o)
+USER_OBJECTS := $(addprefix $(BUILD_DIR)/user/,elf_alpha.o elf_beta.o elf_fault.o elf_busy.o elf_fsio.o elf_fshold.o elf_fsfault.o syscall_test.o syscall_registers.o read_test.o elf_start.o ipc_probe.o)
 
 .DEFAULT_GOAL := iso
 .DELETE_ON_ERROR:
@@ -15,6 +15,15 @@ OVMF ?= /usr/share/OVMF/OVMF_CODE_4M.fd
 DISPLAY_BACKEND ?= gtk
 
 .PHONY: check-settings-unit
+.PHONY: check-gui-ipc-unit
+check-gui-ipc-unit:
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -O2 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Ikernel/include tests/gui_ipc_test.c kernel/gui_ipc_core.c -o build/tests/gui-ipc
+	build/tests/gui-ipc
+check-release: check-gui-ipc-unit
+.PHONY: check-gui-ipc
+check-gui-ipc: iso check-gui-ipc-unit check-process-event-unit check-syscall-dispatch-unit
+	python3 scripts/check-gui-ipc.py
 .PHONY: check-graphics-text-unit check-graphics-assets-unit check-graphics-resources-unit
 .PHONY: check-graphics-assets-vfs-unit
 check-graphics-assets-vfs-unit: build/include/terminus_font.inc build/include/unicode.inc
@@ -146,6 +155,10 @@ $(BUILD_DIR)/user/elf_alpha.o $(BUILD_DIR)/user/elf_beta.o $(BUILD_DIR)/user/elf
 $(BUILD_DIR)/user/alpha.elf: $(BUILD_DIR)/user/elf_alpha.o $(BUILD_DIR)/user/elf_start.o $(USER_ELF_LINKER) $(BUILD_CONFIG) $(MAKE_CONFIG) scripts/check-elf-arch.py
 	python3 scripts/check-elf-arch.py $(ARCH) $(filter %.o,$^)
 	$(LD) $(LDFLAGS) -z max-page-size=0x1000 -T $(USER_ELF_LINKER) $(BUILD_DIR)/user/elf_start.o $(BUILD_DIR)/user/elf_alpha.o -o $@
+
+$(BUILD_DIR)/user/ipc-probe.elf: $(BUILD_DIR)/user/ipc_probe.o $(BUILD_DIR)/user/elf_start.o $(USER_ELF_LINKER) $(BUILD_CONFIG) $(MAKE_CONFIG) scripts/check-elf-arch.py
+	python3 scripts/check-elf-arch.py $(ARCH) $(filter %.o,$^)
+	$(LD) $(LDFLAGS) -z max-page-size=0x1000 -T $(USER_ELF_LINKER) $(BUILD_DIR)/user/elf_start.o $(BUILD_DIR)/user/ipc_probe.o -o $@
 
 $(BUILD_DIR)/user/beta.elf: $(BUILD_DIR)/user/elf_beta.o $(BUILD_DIR)/user/elf_start.o $(USER_ELF_LINKER) $(BUILD_CONFIG) $(MAKE_CONFIG) scripts/check-elf-arch.py
 	python3 scripts/check-elf-arch.py $(ARCH) $(filter %.o,$^)

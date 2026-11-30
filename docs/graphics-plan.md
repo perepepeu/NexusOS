@@ -6,6 +6,11 @@ Este documento define contratos para implementacao posterior. Nao existem ainda
 servidor grafico, janelas, comandos `gui`/`exitgui` ou inicializacao grafica.
 `VERSION` e o download publicado permanecem em 0.5.
 
+O [transporte de eventos implementado](gui-events-ipc.md) documenta o perfil
+NGP 0.1 de mensagens fixas, syscalls 18..21 e as partes deste rascunho ainda
+reservadas a futuras etapas. O restante deste documento conserva a auditoria
+e as decisoes originais de planejamento.
+
 ## Auditoria do caminho atual
 
 | Componente e evidencia | Reutilizacao e limites encontrados |

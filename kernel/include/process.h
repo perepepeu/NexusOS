@@ -62,5 +62,8 @@ struct process_event { uint64_t sequence; };
 uint64_t process_event_sequence(struct process_event *);
 bool process_event_wait(struct process_event *,uint64_t observed);
 void process_event_notify(struct process_event *);
+/* Timeout in ticks: zero is infinite. IRQ-safe notify never schedules. */
+bool process_event_wait_timeout(struct process_event *,uint64_t observed,uint64_t ticks);
+void process_event_notify_irq(struct process_event *);
 void process_selftest(bool guard_fault);
 #endif

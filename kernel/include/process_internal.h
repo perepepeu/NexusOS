@@ -39,6 +39,7 @@ bool thread_core_suspend(struct process_manager *s, uint64_t tid);
 bool thread_core_resume(struct process_manager *s, uint64_t tid);
 void process_core_input_wake(struct process_manager *s);
 void process_core_event_wake(struct process_manager *s,uint64_t event);
+bool process_core_event_block(struct process_manager *,uint64_t event,uint64_t now,uint64_t ticks);
 int process_core_find(struct process_manager *s, uint64_t pid);
 int thread_core_find(struct process_manager *s, uint64_t tid);
 int process_core_free_slot(struct process_manager *s);

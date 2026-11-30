@@ -1,6 +1,7 @@
 #include <arch/syscall.h>
 #include <syscall.h>
 #include <process.h>
+#include <gui_ipc.h>
 #include <assert.h>
 #include <setjmp.h>
 #include <stdio.h>
@@ -25,6 +26,10 @@ int64_t sys_readdir(struct address_space *s,uint64_t a,uint64_t b) { return reco
 int64_t sys_chdir(struct address_space *s,uint64_t a) { return record(15,s,a,0,0); }
 int64_t sys_getcwd(struct address_space *s,uint64_t a,uint64_t b) { return record(16,s,a,b,0); }
 int64_t sys_sync(struct address_space *s,uint64_t a) { return record(17,s,a,0,0); }
+int64_t sys_gui_open(struct address_space *s,uint64_t a,uint64_t b) { return record(18,s,a,b,0); }
+int64_t sys_gui_send(struct address_space *s,uint64_t a,uint64_t b,uint64_t c) { return record(19,s,a,b,c); }
+int64_t sys_gui_receive(struct address_space *s,uint64_t a,uint64_t b,uint64_t c) { return record(20,s,a,b,c); }
+int64_t sys_gui_close(uint64_t a) { return record(21,NULL,a,0,0); }
 int64_t sys_sleep(uint64_t a) { return record(7,NULL,a,0,0); }
 int64_t sys_yield(void) { return record(1,NULL,0,0,0); }
 int64_t sys_getpid(void) { return record(2,NULL,0,0,0); }
@@ -37,7 +42,7 @@ int main(void) {
         USER_SYSCALL_READ==6 && USER_SYSCALL_SLEEP==7 && USER_SYSCALL_OPEN==8 &&
         USER_SYSCALL_CLOSE==9 && USER_SYSCALL_SEEK==10 && USER_SYSCALL_STAT==11 &&
         USER_SYSCALL_MKDIR==12 && USER_SYSCALL_UNLINK==13 && USER_SYSCALL_READDIR==14 &&
-        USER_SYSCALL_CHDIR==15 && USER_SYSCALL_GETCWD==16 && USER_SYSCALL_SYNC==17 && USER_SYSCALL_COUNT==18,"ABI numbering");
+        USER_SYSCALL_CHDIR==15 && USER_SYSCALL_GETCWD==16 && USER_SYSCALL_SYNC==17 && USER_SYSCALL_COUNT==22,"ABI numbering");
     struct interrupt_frame frame, original;
     memset(&frame,0xa5,sizeof frame);
     frame.rax=USER_SYSCALL_SEEK; frame.rdi=0xfedcba9876543210ull; frame.rsi=UINT64_MAX-7; frame.rdx=2;
@@ -47,8 +52,8 @@ int main(void) {
     assert(!memcmp(&frame,&original,sizeof frame));
     assert(request.number==10 && request.arguments[0]==frame.rdi && request.arguments[1]==frame.rsi && request.arguments[2]==2);
     struct address_space space={0};
-    static const unsigned int arity[18]={1,0,0,0,0,3,3,1,2,1,3,2,1,2,2,1,2,1};
-    static const bool needs_space[18]={false,false,false,false,false,true,true,false,true,false,false,true,true,true,true,true,true,true};
+    static const unsigned int arity[22]={1,0,0,0,0,3,3,1,2,1,3,2,1,2,2,1,2,1,2,3,3,1};
+    static const bool needs_space[22]={false,false,false,false,false,true,true,false,true,false,false,true,true,true,true,true,true,true,true,true,true,false};
     for (unsigned int call=1;call<USER_SYSCALL_COUNT;++call) {
         request.number=call; selected=-1; memset(received,0,sizeof received); received_space=NULL;
         struct syscall_result result=syscall_dispatch(&space,&request);
@@ -72,5 +77,5 @@ int main(void) {
         assert(!memcmp(&frame,&original,sizeof frame));
     }
     assert(syscall_dispatch(&space,NULL).value==-USER_EINVAL);
-    puts("OK: ABI v1 0..17, argumentos completos, seek negativo, resultado assinado e GPRs preservados.");
+    puts("OK: ABI v1 0..17 preserved, GUI extension 18..21, full arguments, signed results and preserved GPRs.");
 }

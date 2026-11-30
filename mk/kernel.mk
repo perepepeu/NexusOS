@@ -42,6 +42,9 @@ KERNEL_SOURCES := \
     kernel/graphics_assets_vfs.c \
     kernel/graphics_resources.c \
     kernel/graphics_resources_selftest.c \
+    kernel/gui_ipc_core.c \
+    kernel/gui_ipc.c \
+    kernel/gui_ipc_selftest.c \
     kernel/cursor_selftest.c \
     kernel/graphics_present_kernel.c \
     kernel/graphics_present_selftest.c \

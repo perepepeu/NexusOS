@@ -16,6 +16,7 @@
 #include <elf64.h>
 #include <programs.h>
 #include <vfs.h>
+#include <gui_ipc.h>
 
 enum { STACK_PAGES = PROCESS_STACK_PAGES, STACK_STRIDE = PROCESS_STACK_STRIDE };
 static struct process_manager manager;
@@ -45,6 +46,7 @@ static void reap_stacks(void) {
         if (manager.processes[i].used && manager.processes[i].info.state == PROCESS_TERMINATED &&
                 manager.processes[i].info.pid != process_current_pid()) {
             process_resources_reap(manager.processes[i].info.pid);
+            gui_ipc_reap(manager.processes[i].info.pid);
             vfs_process_reap(manager.processes[i].info.pid);
             if (manager.processes[i].space) {
                 KASSERT(address_space_destroy(manager.processes[i].space)); manager.processes[i].space = 0;
@@ -207,15 +209,21 @@ uint64_t process_event_sequence(struct process_event *event) {
     hal_interrupt_state_t flags=hal_interrupt_save();uint64_t value=event->sequence;hal_interrupt_restore(flags);return value;
 }
 bool process_event_wait(struct process_event *event,uint64_t observed) {
+    return process_event_wait_timeout(event,observed,0);
+}
+bool process_event_wait_timeout(struct process_event *event,uint64_t observed,uint64_t ticks) {
     if (!event || !manager.ready) return false;
     KASSERT(hal_interrupts_enabled());hal_interrupt_state_t flags=hal_interrupt_save();
     if (event->sequence!=observed) { hal_interrupt_restore(flags);return true; }
-    bool ok=process_core_block(&manager,PROCESS_BLOCK_EVENT,(uint64_t)(uintptr_t)event,hal_time_ticks());
+    bool ok=process_core_event_block(&manager,(uint64_t)(uintptr_t)event,hal_time_ticks(),ticks);
     if (ok) schedule();
     hal_interrupt_restore(flags);return ok;
 }
 void process_event_notify(struct process_event *event) {
-    KASSERT(event && hal_interrupts_enabled());hal_interrupt_state_t flags=hal_interrupt_save();
+    KASSERT(event && hal_interrupts_enabled());process_event_notify_irq(event);
+}
+void process_event_notify_irq(struct process_event *event) {
+    KASSERT(event);hal_interrupt_state_t flags=hal_interrupt_save();
     ++event->sequence;process_core_event_wake(&manager,(uint64_t)(uintptr_t)event);hal_interrupt_restore(flags);
 }
 void process_yield(void) {
