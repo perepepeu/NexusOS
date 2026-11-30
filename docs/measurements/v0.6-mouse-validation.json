@@ -1,0 +1,478 @@
+{
+  "date": "2026-11-29",
+  "timezone": "America/Bahia",
+  "scope": "v0.6 stage 4: PS/2 mouse and shared keyboard transport; no cursor/window/USB driver",
+  "version_file": "0.5",
+  "passed": true,
+  "source_hash_encoding": "File bytes with CRLF normalized to LF, matching Git text attributes",
+  "sources_sha256": {
+    "Makefile": "f3224bb42657fdd0b41030437d93d7dfb5ab8a86d3701e21add2b141eb20322a",
+    "drivers/keyboard/ps2.c": "1e4899624fe0f67c3dc7c36f93a0385254b250dac0b54f828df335dec8efce42",
+    "drivers/mouse/ps2.c": "58d46ed70357b02013587199f6f8b4f2a9864686767d0ef7034c14a7ae8651e9",
+    "drivers/mouse/ps2_decode.c": "31ef4fd1a8fa32452f26fcb8eb48e9321aff1c46f2c64f68397c3c8caf0180f3",
+    "drivers/ps2/controller.c": "49ec46c9f1afd7294887fa4630925979c91dd25284061bc7daf93d9ccf0ad56b",
+    "kernel/include/keyboard.h": "7a60ce4f589e35802b65d6b0a1a5bc8428cf54542c133fb3be70def5d53e5ddd",
+    "kernel/include/mouse.h": "b406344655c17d059b891220464506c16ba10d44b4c321f04e79309c7beb5c1f",
+    "kernel/include/mouse_core.h": "1efdcdaba78ccf8e8eb34495d188dc2e9dd6a6ad9ce6aaaa2139e2f0f63402cf",
+    "kernel/include/ps2.h": "96207cc962aad02af23273df8d6b7911176fffdf94921b93b0ed96d683d8d600",
+    "kernel/include/ps2_controller.h": "640a73f04237984f08c9953e001b62ebc98d0e8fb14c29da14217e39c39a32bd",
+    "kernel/include/ps2_mouse.h": "47c828ebb4860e548f1d0bca043afc673d3d8a3941494318f5f187a0cf06b4c8",
+    "kernel/keyboard.c": "e311341715fa8c43076b9c5885bc6225a1ad96734374f3ee03ea9015d090d891",
+    "kernel/main.c": "0b0bbf49524c30b66b599eb7107a2694ec67e0e3d82f5d5709d13c10709b89ab",
+    "kernel/mouse.c": "32c54e32dfdfa517a5a18c99f3730fd7d9d74b781f0bdec0454214cbec595470",
+    "kernel/mouse_core.c": "d8aa8425995b4e80542981cb1f13d082a5ce5b4f93e417eeb6eadaec14dc54d3",
+    "kernel/mouse_selftest.c": "2193f8d26fe2f09de0be5c67cf07b6973c0ba222f17ce962a92119912de21288",
+    "kernel/terminal.c": "fac1ff07e626eae24086cb3f43d63a1f45341e05ff2263a82f7509ddbced7b16",
+    "mk/arch/x86_64.mk": "c10823abb96cc6ae605a21d874cfc70dc7393705d7c5411f1608e04e4940aaa2",
+    "mk/kernel.mk": "f5bce555dc1f57b2b96f3d47b4cb696f1d4054daf5bc7e8e0126cad69c77044b",
+    "scripts/check-mouse.py": "ea67e9f69807b82dfe06ed570e5341488773f8f648ec2566a522f699d9a16043",
+    "scripts/check-release.py": "b4b6b0b324f7db88209d5befbea16acca0b0642ca095264707542a638c5dd573",
+    "scripts/check-source-layout.py": "4abc4c74b054f397caa97bd85a284b222221a810990fded26f1f7b1230362aaf",
+    "scripts/terminal-vm.py": "d2d7e4848f8fcef5a125a3d0b0e051693d3eba0b773ac442f73a90ce8fb0245e",
+    "tests/mouse_test.c": "6194e3af02a16e8bc863852302bef1863a129508763194d1c62529e70dc7baba",
+    "tests/ps2_test.c": "b16fb629b41d163ee88ce3c4abdd6defaf49a31d1272f5eb2f25e5e68779fb1a"
+  },
+  "tested_artifacts_sha256": {
+    "build/kernel.elf": "fe4355e233dac45b56c3001e6671b6c5f23b7c7ba6f5dd8a44cc88b02e241fde",
+    "build/nexusos-mouse.iso": "71b583424f6f282f8d67eed397ac7c61a6c995a83d87e917ac2659404957e9fc",
+    "build/nexusos-syscalls.iso": "f1bd772f40f825688f853ab52f0a4fb4c8ab1ac62bf83321469af8fc5ee7cb36",
+    "build/nexusos-sysread.iso": "4ae6f89c20f5f12971c3e0658309242f79726d737c47862ea9d1167c58a08e0b",
+    "build/nexusos-graphics-present.iso": "e5d8fc37b2a368925e916f3b5d216857ff73149048c4b59161f08570a73b885f"
+  },
+  "base_iso_provenance": {
+    "tested_sha256": "7f76b223e085b73438fafc51692331dadad65bd367f99ee2e79bb8002ef67442",
+    "current_sha256": "640e429b015f2680adebada6b8595763a3f9d3d41c1cc551bb037a3b4482dcec",
+    "current_image_tested": false,
+    "reason": "A separate interactive make run rebuilt the base ISO after tests. The kernel SHA256 remains identical. Tests reference the prior base hash and the unchanged scenario images; approval is not transferred to the rebuilt base ISO."
+  },
+  "logs_sha256": {
+    "build/v0.6-stage4/unit.log": "cc7bad135fe51002b5ea3655cd5231b39bb81bdd690fe8931e2db43bd17e75fb",
+    "build/v0.6-stage4/build.log": "409f58708e9d28687e1537568a1186ac8c4eefff98dde4b828c0738cc080ab72",
+    "build/v0.6-stage4/source-layout.log": "9a3f4442d23001184c4f348d49928739a3e88446baeb866cd0ab39039d2a5d1b",
+    "build/v0.6-stage4/mouse.log": "6bde943a1904892686fa837d1242f177ecf613b2cd265f86175cc7f68e6f1f1d",
+    "build/v0.6-stage4/layouts.log": "e18e0a234ba5131b8100bc4c13ea5608be934490e8c288b9c840bedbd26a06d6",
+    "build/v0.6-stage4/syscalls.log": "fa99f745edd648899fdcb430da22ffa41e6536d3efb6976e9bb991586b264ec3",
+    "build/v0.6-stage4/graphics.log": "821e99c91db8870abdbbd3eaa9b2d857dd906de439b48d8ccd88395150c69003"
+  },
+  "c_unit_targets_passed": [
+    "check-ps2-unit",
+    "check-mouse-unit",
+    "check-keyboard-unit",
+    "check-console-unit"
+  ],
+  "sanitizers": "ASan/UBSan; PS/2 and mouse targets compiled with -O2",
+  "layout_vectors": 384,
+  "source_layout_passed": true,
+  "kernel_objects_audited": 126,
+  "qemu_commands": [
+    "python3 scripts/check-mouse.py",
+    "python3 scripts/check-keyboard-layouts.py",
+    "python3 scripts/check-kernel.py --syscalls --quick",
+    "python3 scripts/check-graphics-present.py"
+  ],
+  "qemu_boots": 12,
+  "mouse": {
+    "passed": true,
+    "artifacts": {
+      "build/kernel.elf": "fe4355e233dac45b56c3001e6671b6c5f23b7c7ba6f5dd8a44cc88b02e241fde",
+      "build/nexusos.iso": "7f76b223e085b73438fafc51692331dadad65bd367f99ee2e79bb8002ef67442"
+    },
+    "mouse_iso_sha256": "71b583424f6f282f8d67eed397ac7c61a6c995a83d87e917ac2659404957e9fc",
+    "results": [
+      {
+        "mode": "bios",
+        "present": true,
+        "events": [
+          {
+            "sequence": 2,
+            "x": 53,
+            "y": 41,
+            "dx": -10,
+            "dy": -6,
+            "wheel": 0,
+            "buttons": 0,
+            "changed": 0,
+            "flags": 0,
+            "irq": 2
+          },
+          {
+            "sequence": 3,
+            "x": 57,
+            "y": 44,
+            "dx": 4,
+            "dy": 3,
+            "wheel": 0,
+            "buttons": 0,
+            "changed": 0,
+            "flags": 0,
+            "irq": 4
+          },
+          {
+            "sequence": 4,
+            "x": 63,
+            "y": 47,
+            "dx": 127,
+            "dy": 127,
+            "wheel": 0,
+            "buttons": 0,
+            "changed": 0,
+            "flags": 0,
+            "irq": 6
+          },
+          {
+            "sequence": 5,
+            "x": 0,
+            "y": 0,
+            "dx": -127,
+            "dy": -127,
+            "wheel": 0,
+            "buttons": 0,
+            "changed": 0,
+            "flags": 0,
+            "irq": 8
+          },
+          {
+            "sequence": 6,
+            "x": 0,
+            "y": 0,
+            "dx": 0,
+            "dy": 0,
+            "wheel": 0,
+            "buttons": 1,
+            "changed": 1,
+            "flags": 0,
+            "irq": 10
+          },
+          {
+            "sequence": 7,
+            "x": 0,
+            "y": 0,
+            "dx": 0,
+            "dy": 0,
+            "wheel": 0,
+            "buttons": 0,
+            "changed": 1,
+            "flags": 0,
+            "irq": 12
+          },
+          {
+            "sequence": 8,
+            "x": 0,
+            "y": 0,
+            "dx": 0,
+            "dy": 0,
+            "wheel": 0,
+            "buttons": 2,
+            "changed": 2,
+            "flags": 0,
+            "irq": 14
+          },
+          {
+            "sequence": 9,
+            "x": 0,
+            "y": 0,
+            "dx": 0,
+            "dy": 0,
+            "wheel": 0,
+            "buttons": 0,
+            "changed": 2,
+            "flags": 0,
+            "irq": 16
+          },
+          {
+            "sequence": 10,
+            "x": 0,
+            "y": 0,
+            "dx": 0,
+            "dy": 0,
+            "wheel": 0,
+            "buttons": 4,
+            "changed": 4,
+            "flags": 0,
+            "irq": 18
+          },
+          {
+            "sequence": 11,
+            "x": 0,
+            "y": 0,
+            "dx": 0,
+            "dy": 0,
+            "wheel": 0,
+            "buttons": 0,
+            "changed": 4,
+            "flags": 0,
+            "irq": 20
+          },
+          {
+            "sequence": 12,
+            "x": 0,
+            "y": 0,
+            "dx": 0,
+            "dy": 0,
+            "wheel": -1,
+            "buttons": 0,
+            "changed": 0,
+            "flags": 0,
+            "irq": 22
+          },
+          {
+            "sequence": 13,
+            "x": 0,
+            "y": 0,
+            "dx": 0,
+            "dy": 0,
+            "wheel": 1,
+            "buttons": 0,
+            "changed": 0,
+            "flags": 0,
+            "irq": 24
+          }
+        ],
+        "irq_count": 24,
+        "dropped": 0,
+        "desync": 0,
+        "layouts": [
+          "US",
+          "ABNT2"
+        ],
+        "passed": true,
+        "log": "build/mouse-bios.log",
+        "log_sha256": "dc1ff053e9c4d70e692d34e005123a6aa1db35f3e1e73f00e0b204caf2fde83b"
+      },
+      {
+        "mode": "bios",
+        "present": false,
+        "machine": "q35,i8042=off",
+        "passed": true,
+        "limits": "Real controller absence also removes PS/2 keyboard; AUX-only absence with preserved keyboard is covered by host protocol tests.",
+        "log": "build/mouse-absent-bios.log",
+        "log_sha256": "e6c72944c99ae460a946329500db036e336549c923db01ce319d3899620ac56c"
+      },
+      {
+        "mode": "uefi",
+        "present": true,
+        "events": [
+          {
+            "sequence": 2,
+            "x": 53,
+            "y": 41,
+            "dx": -10,
+            "dy": -6,
+            "wheel": 0,
+            "buttons": 0,
+            "changed": 0,
+            "flags": 0,
+            "irq": 2
+          },
+          {
+            "sequence": 3,
+            "x": 57,
+            "y": 44,
+            "dx": 4,
+            "dy": 3,
+            "wheel": 0,
+            "buttons": 0,
+            "changed": 0,
+            "flags": 0,
+            "irq": 4
+          },
+          {
+            "sequence": 4,
+            "x": 63,
+            "y": 47,
+            "dx": 127,
+            "dy": 127,
+            "wheel": 0,
+            "buttons": 0,
+            "changed": 0,
+            "flags": 0,
+            "irq": 6
+          },
+          {
+            "sequence": 5,
+            "x": 0,
+            "y": 0,
+            "dx": -127,
+            "dy": -127,
+            "wheel": 0,
+            "buttons": 0,
+            "changed": 0,
+            "flags": 0,
+            "irq": 8
+          },
+          {
+            "sequence": 6,
+            "x": 0,
+            "y": 0,
+            "dx": 0,
+            "dy": 0,
+            "wheel": 0,
+            "buttons": 1,
+            "changed": 1,
+            "flags": 0,
+            "irq": 10
+          },
+          {
+            "sequence": 7,
+            "x": 0,
+            "y": 0,
+            "dx": 0,
+            "dy": 0,
+            "wheel": 0,
+            "buttons": 0,
+            "changed": 1,
+            "flags": 0,
+            "irq": 12
+          },
+          {
+            "sequence": 8,
+            "x": 0,
+            "y": 0,
+            "dx": 0,
+            "dy": 0,
+            "wheel": 0,
+            "buttons": 2,
+            "changed": 2,
+            "flags": 0,
+            "irq": 14
+          },
+          {
+            "sequence": 9,
+            "x": 0,
+            "y": 0,
+            "dx": 0,
+            "dy": 0,
+            "wheel": 0,
+            "buttons": 0,
+            "changed": 2,
+            "flags": 0,
+            "irq": 16
+          },
+          {
+            "sequence": 10,
+            "x": 0,
+            "y": 0,
+            "dx": 0,
+            "dy": 0,
+            "wheel": 0,
+            "buttons": 4,
+            "changed": 4,
+            "flags": 0,
+            "irq": 18
+          },
+          {
+            "sequence": 11,
+            "x": 0,
+            "y": 0,
+            "dx": 0,
+            "dy": 0,
+            "wheel": 0,
+            "buttons": 0,
+            "changed": 4,
+            "flags": 0,
+            "irq": 20
+          },
+          {
+            "sequence": 12,
+            "x": 0,
+            "y": 0,
+            "dx": 0,
+            "dy": 0,
+            "wheel": -1,
+            "buttons": 0,
+            "changed": 0,
+            "flags": 0,
+            "irq": 22
+          },
+          {
+            "sequence": 13,
+            "x": 0,
+            "y": 0,
+            "dx": 0,
+            "dy": 0,
+            "wheel": 1,
+            "buttons": 0,
+            "changed": 0,
+            "flags": 0,
+            "irq": 24
+          }
+        ],
+        "irq_count": 24,
+        "dropped": 0,
+        "desync": 0,
+        "layouts": [
+          "US",
+          "ABNT2"
+        ],
+        "passed": true,
+        "log": "build/mouse-uefi.log",
+        "log_sha256": "4e8dbc9c273dba5d224f7ff25873e51a4b1ba6da6d4ecc1ed56ba953365764bf"
+      },
+      {
+        "mode": "uefi",
+        "present": false,
+        "machine": "q35,i8042=off",
+        "passed": true,
+        "limits": "Real controller absence also removes PS/2 keyboard; AUX-only absence with preserved keyboard is covered by host protocol tests.",
+        "log": "build/mouse-absent-uefi.log",
+        "log_sha256": "966515992c73f3926aae5da504f9559d6c3ef923a6762731a3b0b48bb97af7f2"
+      }
+    ]
+  },
+  "graphics": {
+    "passed": true,
+    "kernel_sha256": "fe4355e233dac45b56c3001e6671b6c5f23b7c7ba6f5dd8a44cc88b02e241fde",
+    "iso_sha256": "e5d8fc37b2a368925e916f3b5d216857ff73149048c4b59161f08570a73b885f",
+    "clock_resolution_ns": 10000000,
+    "viewport": [
+      64,
+      48
+    ],
+    "results": [
+      {
+        "mode": "bios",
+        "metrics": {
+          "frames": 3,
+          "output_pixels": 3074,
+          "buffer_bytes": 24576,
+          "render_max_ns": 160000000,
+          "present_max_ns": 0,
+          "last_frame_ns": 0,
+          "frame_max_ns": 160000000
+        },
+        "pmm_before": 8,
+        "pmm_after": 8,
+        "heap_before": 0,
+        "heap_after": 0,
+        "passed": true,
+        "serial_log": "build/graphics-present-bios.log",
+        "log_sha256": "d8260e060c3522e545d9536c5b1abae1d6969e78b4694ed3f1623b9fe556982c"
+      },
+      {
+        "mode": "uefi",
+        "metrics": {
+          "frames": 3,
+          "output_pixels": 3074,
+          "buffer_bytes": 24576,
+          "render_max_ns": 90000000,
+          "present_max_ns": 0,
+          "last_frame_ns": 0,
+          "frame_max_ns": 90000000
+        },
+        "pmm_before": 8,
+        "pmm_after": 8,
+        "heap_before": 0,
+        "heap_after": 0,
+        "passed": true,
+        "serial_log": "build/graphics-present-uefi.log",
+        "log_sha256": "7aa7e1e1ab89c478902b5bb063fd5ca5a0901f19b350eda6ff23be244e55b1dd"
+      }
+    ],
+    "limits": "Dedicated boot selftest restores the framebuffer before terminal starts. Render load is 16 AA ellipses; zero times can occur below 10ms clock resolution. No vblank/GPU/desktop claim."
+  },
+  "limits": [
+    "Real QEMU absence disables the entire i8042 and removes PS/2 keyboard too; AUX-only absence with keyboard preserved is exercised separately in host mocks.",
+    "Present mouse cases are QEMU IntelliMouse ID 3. Standard ID 0 and ID 4 decoding are covered by host tests.",
+    "No physical hardware, USB, cursor/window interaction, hotplug, SMP, full 29-suite release regression or prolonged stability test claimed."
+  ]
+}

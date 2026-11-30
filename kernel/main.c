@@ -12,6 +12,7 @@
 #include <panic.h>
 #include <interrupts.h>
 #include <keyboard.h>
+#include <mouse.h>
 #include <serial.h>
 #include <terminal.h>
 #include <power.h>
@@ -226,11 +227,14 @@ void kmain(void) {
     if(boot_option("selftest=power-fallback"))power_boot.firmware.acpi_rsdp=0;
     power_init(&power_boot);
     bool input_ready=keyboard_init();
+    (void)mouse_driver_init(video_error==HAL_DEVICE_OK && mode.surface.width<=INT32_MAX ? (uint32_t)mode.surface.width:1,
+                            video_error==HAL_DEVICE_OK && mode.surface.height<=INT32_MAX ? (uint32_t)mode.surface.height:1);
     for(hal_device_id id=1;id<=hal_device_count();++id) {
         struct hal_device_info device;KASSERT(hal_device_info(id,&device));
         log_info("device","Driver %s: %s erro=%u",device.name,hal_device_state_name(device.state),(unsigned int)device.error);
     }
     if (input_ready) {
+        if (boot_option("selftest=mouse")) mouse_selftest();
         if (boot_option("selftest=graphics-present")) graphics_present_selftest(video_error==HAL_DEVICE_OK ? &mode:NULL);
         if (boot_option("selftest=sysread")) syscall_read_selftest();
         if (boot_option("selftest=keyboard") || boot_option("selftest=keyboard-echo"))

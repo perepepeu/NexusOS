@@ -8,10 +8,10 @@ class TerminalVM:
     # this erase-line + empty prompt + caret sequence.
     prompt=re.compile(rb"\r\x1b\[2Knexus:[^\r\n]*> \r\x1b\[[0-9]+C")
     editor=re.compile(rb"\r\x1b\[2K([^\r\n]*)\r\x1b\[[0-9]+C")
-    def __init__(self,mode,label,disk=None,layout="us",iso="build/nexusos.iso"):
+    def __init__(self,mode,label,disk=None,layout="us",iso="build/nexusos.iso",machine="q35",expect_prompt=True):
         self.mode=mode;self.label=label;self.layout=layout;self.directory=tempfile.TemporaryDirectory(prefix="nexus-modern-")
         root=Path(self.directory.name);sock=root/"qmp.sock";self.log=Path(f"build/{label}-{mode}.log");self.output=self.log.open("wb")
-        args=["qemu-system-x86_64","-machine","q35","-accel","tcg","-m","128M","-boot","d","-net","none","-cdrom",str(iso),
+        args=["qemu-system-x86_64","-machine",machine,"-accel","tcg","-m","128M","-boot","d","-net","none","-cdrom",str(iso),
               "-display","none","-serial","stdio","-monitor","none","-no-reboot","-qmp",f"unix:{sock},server=on,wait=off"]
         if disk:args += ["-device","piix3-ide,id=storageide","-drive",f"file={disk},if=none,id=disk,format=raw","-device","ide-hd,drive=disk,bus=storageide.0,unit=0"]
         if mode=="uefi":
@@ -19,7 +19,8 @@ class TerminalVM:
             args += ["-drive","if=pflash,format=raw,unit=0,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd","-drive",f"if=pflash,format=raw,unit=1,file={variables}"]
         self.process=subprocess.Popen(args,stdout=self.output,stderr=subprocess.STDOUT);self.monitor=None
         try:
-            self.wait(sock.exists,"QMP");self.monitor=power.Monitor(str(sock));self.wait(lambda:self.prompt.search(self.log.read_bytes()) is not None,"initial prompt")
+            self.wait(sock.exists,"QMP");self.monitor=power.Monitor(str(sock))
+            if expect_prompt:self.wait(lambda:self.prompt.search(self.log.read_bytes()) is not None,"initial prompt")
         except Exception:self.close();raise
     def clean(self,start=0):return re.sub(rb"\x1b\[[0-?]*[ -/]*[@-~]",b"",self.log.read_bytes()[start:])
     def wait(self,predicate,label,timeout=90):

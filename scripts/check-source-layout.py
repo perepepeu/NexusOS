@@ -41,6 +41,9 @@ boundaries={
     "kernel/power.c":r'\b(?:inb|inw|outb|outw|platform_power_s5|hal_machine_reboot)\s*\(',
     "kernel/hal_power.c":r'\b(?:inb|inw|outb|outw|platform_power_s5|hal_machine_reboot)\s*\(',
     "kernel/keyboard.c":r'\b(?:inb|inw|inl|outb|outw|outl)\s*\(',
+    "kernel/mouse.c":r'\b(?:inb|inw|inl|outb|outw|outl)\s*\(',
+    "kernel/mouse_core.c":r'\b(?:inb|inw|inl|outb|outw|outl)\s*\(',
+    "kernel/terminal.c":r'\b(?:inb|inw|inl|outb|outw|outl)\s*\(',
     "kernel/console.c":r'\b(?:boot_framebuffer|boot_video|BOOT_FRAMEBUFFER_RGB)\b',
     "drivers/storage/ata_runtime.c":r'\b0x(?:cf8|cfc)\b',
 }

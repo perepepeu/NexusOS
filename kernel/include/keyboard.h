@@ -19,7 +19,7 @@ struct key_event {
 bool keyboard_init(void);
 bool keyboard_ready(void);
 void keyboard_irq(void);
-/* IRQ-masked input drain only; wakeups remain in the actual IRQ handler. */
+/* Shared PS/2 drain: may ready input waiters, never renders or switches context. */
 void keyboard_poll(void);
 bool keyboard_read(struct key_event *event);
 void keyboard_wait(struct key_event *event);

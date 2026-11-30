@@ -18,6 +18,9 @@ KERNEL_SOURCES := \
     kernel/hal_context.c \
     kernel/runtime.c \
     kernel/keyboard_scan.c \
+    kernel/mouse.c \
+    kernel/mouse_core.c \
+    kernel/mouse_selftest.c \
     kernel/keyboard_layout.c \
     kernel/utf8.c \
     kernel/keyboard_text.c \

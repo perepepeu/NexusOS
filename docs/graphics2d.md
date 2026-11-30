@@ -4,7 +4,8 @@ O motor e uma biblioteca C de rasterizacao por CPU, compilada no kernel e
 independente de hardware, console, syscalls e alocador. API em
 [graphics2d.h](../kernel/include/graphics2d.h), implementacao em
 [graphics2d.c](../kernel/graphics2d.c). Ainda nao ha desktop, janelas, IPC
-grafico, mouse ou comandos `gui`/`exitgui`. `VERSION` e a release continuam 0.5.
+grafico ou comandos `gui`/`exitgui`. O [driver de mouse](mouse.md) e independente
+do motor. `VERSION` e a release continuam 0.5.
 
 ## Superficies, propriedade e formatos
 

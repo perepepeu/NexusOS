@@ -37,7 +37,7 @@ enum { LINE_SIZE = 128, HISTORY_SIZE = 8 };
 static char prompt[VFS_PATH_MAX + 9];
 static char history[HISTORY_SIZE][LINE_SIZE];
 static unsigned int history_head, history_count;
-static void poll_keyboard(void) { if(inb(0x64)&1)keyboard_poll(); }
+static void poll_keyboard(void) { keyboard_poll(); }
 
 static void put(const char *text) { uint64_t flags = irq_save(); console_write(text); serial_write(text); irq_restore(flags); }
 

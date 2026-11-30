@@ -16,6 +16,9 @@ ARCH_SOURCES := \
     arch/x86_64/interrupts.c \
     arch/x86_64/asm/interrupts.asm \
     drivers/keyboard/ps2.c \
+    drivers/ps2/controller.c \
+    drivers/mouse/ps2.c \
+    drivers/mouse/ps2_decode.c \
     platform/pc/power.c \
     platform/pc/acpi_s5.c \
     arch/x86_64/mm/vmm_core.c \

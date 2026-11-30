@@ -38,6 +38,10 @@ Um controlador AHCI sem ATA PIO utilizavel nao e anunciado como disco suportado.
 
 ## Consulta no terminal
 
+No desenvolvimento da v0.6, mouse0 acrescenta entrada PS/2 com IRQ12, botoes
+e roda; o [guia de mouse](mouse.md) descreve estados, transporte compartilhado
+e testes de ausencia. Usa as mesmas classes, erros e traducoes do catalogo.
+
 `devices` mostra uma tabela com ID decimal, nome do registro, classe, barramento
 e estado atual. Inclui entradas prontas, indisponiveis, com falha ou ainda em
 inicializacao. Um catalogo vazio recebe uma mensagem propria.

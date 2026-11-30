@@ -72,14 +72,19 @@ make check-nmi
 make check-time
 ```
 
-A configuracao atual de `make check-release` inclui 28 suites, com apresentacao
-grafica por software. A release v0.5 foi aprovada nas 27 suites existentes na
+A configuracao atual de `make check-release` inclui 29 suites, com apresentacao
+grafica por software e mouse. A release v0.5 foi aprovada nas 27 suites existentes na
 publicacao; os hashes estao nas [notas da versao](docs/releases/v0.5.md).
 Resultados adicionais ficam no [CHANGELOG.md](CHANGELOG.md#em-desenvolvimento)
 e nos guias por assunto. Uma ISO de publicacao exige resultados correspondentes
 ao seu SHA256.
 
 ## Dispositivos e video
+
+O [mouse PS/2](docs/mouse.md) compartilha o transporte com o teclado, com IRQ12,
+movimento limitado a area visivel, tres botoes e roda quando suportada.
+`devices` inclui mouse0 e seus erros; US/ABNT2 continuam disponiveis. Ainda nao
+ha cursor grafico ou driver USB. Teste dedicado: `make check-mouse`.
 
 O [catalogo de dispositivos](docs/devices.md) informa inicializacao, disponibilidade
 e falhas dos drivers. Portas e MMIO passam pela HAL, e a plataforma PC cuida da

@@ -18,6 +18,7 @@ suites = [
     ("basics", ["scripts/check-basics.py"]),
     ("devices", ["scripts/check-devices.py"]),
     ("graphics-present", ["scripts/check-graphics-present.py"]),
+    ("mouse", ["scripts/check-mouse.py"]),
     ("terminal-modern", ["scripts/check-terminal-modern.py"]),
     ("terminal-settings", ["scripts/check-terminal-settings.py"]),
     ("terminal-ui", ["scripts/check-terminal-ui.py"]),
@@ -67,7 +68,7 @@ def fingerprint(args):
     paths.update(Path("build/x86_64/user").glob("*.elf"))
     paths.update(Path("mk").rglob("*.mk"))
     paths.update((Path("Makefile"),Path("toolchain.mk"),Path("scripts/check-elf-arch.py")))
-    if args[0] in ("scripts/check-nmi.py","scripts/check-time.py","scripts/check-devices.py","scripts/check-graphics-present.py"):
+    if args[0] in ("scripts/check-nmi.py","scripts/check-time.py","scripts/check-devices.py","scripts/check-graphics-present.py","scripts/check-mouse.py"):
         paths.add(Path("scripts/terminal-vm.py"))
     if args[0] in ("scripts/check-terminal-modern.py","scripts/check-terminal-settings.py"):
         paths.update((Path("scripts/terminal-vm.py"),Path("locales/commands.tsv"),Path("fonts/terminus/ter-u16n.bdf")))

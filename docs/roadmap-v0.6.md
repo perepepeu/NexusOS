@@ -96,5 +96,35 @@ ciclos; cada firmware apresentou tres frames com 24576 bytes de buffers.
 Metricas, comandos e hashes estao no
 [registro de validacao](measurements/v0.6-buffers-validation.json).
 
+## Etapa 4 — Driver de mouse
+
+Situacao: concluida, 15/15 itens; implementacao e validacoes registradas.
+
+- [x] Separar transporte PS/2 compartilhado com teclado
+- [x] Detectar disponibilidade do mouse
+- [x] Inicializar mouse PS/2 com timeouts
+- [x] Registrar interrupcao IRQ12 pela HAL
+- [x] Decodificar pacotes de movimento
+- [x] Tratar deslocamentos positivos e negativos
+- [x] Tratar overflow e perda de sincronizacao dos pacotes
+- [x] Implementar botoes esquerdo, direito e central
+- [x] Implementar rolagem quando suportada pelo dispositivo
+- [x] Criar fila de eventos do mouse
+- [x] Limitar coordenadas a area visivel
+- [x] Integrar mouse ao catalogo de dispositivos
+- [x] Preservar teclado e layouts existentes
+- [x] Preparar interface para futuros drivers USB
+- [x] Testar movimentacao, cliques e ausencia de mouse no QEMU
+
+Transporte, eventos, limites e reproducao: [mouse PS/2](mouse.md).
+Ausencia real no QEMU desativa i8042, removendo tambem o teclado; falha apenas
+de AUX com teclado preservado e coberta separadamente pelos testes de protocolo.
+Nao ha driver USB nem cursor grafico implementado nesta entrega.
+
+Validacao: quatro alvos C com ASan/UBSan, 384 vetores de layout, checker e
+auditoria de 126 objetos; 12 boots QEMU de mouse/ausencia, layouts, syscalls/read
+e apresentacao em BIOS/UEFI. Cada mouse presente gerou 12 eventos esperados,
+sem perdas ou desync. [Registro de hashes e limites](measurements/v0.6-mouse-validation.json).
+
 Nenhuma etapa seguinte foi recebida ou autorizada. Aguardar novo checklist e
 autorizacao antes de implementar outra parte do subsistema grafico.

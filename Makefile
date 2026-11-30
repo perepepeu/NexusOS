@@ -575,8 +575,17 @@ check-pci-unit:
 	build/tests/pci
 check-ps2-unit:
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -g -O2 -fsanitize=address,undefined -Ikernel/include -Ihal/include tests/ps2_test.c drivers/keyboard/ps2.c -o build/tests/ps2
+	gcc -std=c11 -Wall -Wextra -Werror -g -O2 -fsanitize=address,undefined -Ikernel/include -Ihal/include tests/ps2_test.c drivers/keyboard/ps2.c drivers/ps2/controller.c drivers/mouse/ps2.c -o build/tests/ps2
 	build/tests/ps2
+.PHONY: check-mouse-unit
+check-mouse-unit:
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -g -O2 -fsanitize=address,undefined -Ikernel/include -Ihal/include tests/mouse_test.c kernel/mouse_core.c drivers/mouse/ps2_decode.c -o build/tests/mouse
+	build/tests/mouse
+check-release: check-mouse-unit
+.PHONY: check-mouse
+check-mouse: iso check-mouse-unit check-ps2-unit
+	python3 scripts/check-mouse.py
 check-serial-unit:
 	mkdir -p build/tests
 	gcc -std=c11 -Wall -Wextra -Werror -g -O2 -fsanitize=address,undefined -Ikernel/include -Ihal/include tests/serial_test.c drivers/serial/uart16550.c kernel/hal_device.c tests/host/memory_interrupts.c tests/host/port_interrupts.c -o build/tests/serial

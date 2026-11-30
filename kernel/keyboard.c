@@ -1,6 +1,7 @@
 #include <keyboard.h>
 #include <keyboard_core.h>
 #include <ps2.h>
+#include <ps2_controller.h>
 #include <interrupts.h>
 #include <io.h>
 #include <hal/atomic.h>
@@ -21,6 +22,7 @@ static void ps2_interrupt(unsigned int line, void *context) {
 }
 bool keyboard_ready(void) { return ready; }
 static hal_device_id device;
+static void keyboard_byte(void *,uint8_t,enum hal_device_error);
 enum hal_device_error keyboard_driver_init(void) {
     uint64_t flags = irq_save();
     ready = false;
@@ -32,6 +34,7 @@ enum hal_device_error keyboard_driver_init(void) {
     scan=(struct keyboard_scan){0};
     layout=(struct keyboard_layout_state){.layout=KEYBOARD_US};
     text=(struct keyboard_text){0};
+    (void)ps2_bind(PS2_KEYBOARD,keyboard_byte,NULL);
     enum hal_device_error error=ps2_keyboard_start();
     bool ok=error==HAL_DEVICE_OK;
     if (ok && !irq_registered) {
@@ -59,17 +62,14 @@ static void decode(uint8_t byte) {
     head = next;
 }
 
-void keyboard_poll(void) {
-    for (unsigned int i = 0; i < 32; ++i) {
-        uint8_t byte;
-        enum hal_device_error error=ps2_keyboard_read(&byte);
-        if(error==HAL_DEVICE_BUSY)break;
-        if(error==HAL_DEVICE_UNSUPPORTED)continue;
-        if(error!=HAL_DEVICE_OK) { scan.extended=false;scan.pause_bytes=0;layout.dead=0;++dropped;continue; }
-        decode(byte);
-    }
+static void keyboard_byte(void *context,uint8_t byte,enum hal_device_error error) {
+    (void)context;
+    if(error!=HAL_DEVICE_OK) { scan.extended=false;scan.pause_bytes=0;layout.dead=0;++dropped;return; }
+    decode(byte);
+    if (head!=tail) process_keyboard_wake();
 }
-void keyboard_irq(void) { keyboard_poll();if(head!=tail)process_keyboard_wake(); }
+void keyboard_poll(void) { uint64_t flags=irq_save();ps2_poll();irq_restore(flags); }
+void keyboard_irq(void) { keyboard_poll(); }
 
 bool keyboard_read(struct key_event *event) {
     if (!event) return false;

@@ -20,6 +20,11 @@ Veja a [visao geral](architecture.md), os contratos HAL e o [guia de drivers](dr
 
 ## Dependências
 
+Entrada PS/2 compartilha portas e despacho em `drivers/ps2/controller.c`.
+Protocolos ficam em `drivers/keyboard/` e `drivers/mouse/`; fila e eventos
+de mouse independentes do transporte ficam em `kernel/mouse_core.c`.
+Veja o [guia de mouse](mouse.md).
+
 - O kernel e os drivers consomem interfaces públicas da HAL, do boot e da
   plataforma; não incluem `arch/*` nem recebem o diretório privado da arquitetura
   nas flags de compilação. Apenas objetos da arquitetura recebem esse include.
