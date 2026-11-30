@@ -1,5 +1,10 @@
 # Planejamento do subsistema grafico v0.6
 
+Nota de implementacao: o [compositor inicial](compositor.md) usa publicacao por
+copia validada para buffers privados, em lugar dos mapas selados propostos
+abaixo. Isso preserva o teto de mapas de usuario e permite testar vida das
+superficies e aplicativos Ring 3 sem antecipar o servidor grafico de producao.
+
 Auditoria e decisoes da primeira entrega da v0.6, em 2026-11-29. Referencia:
 tag publicada `v0.5`, commit `74153d701b4f7d6c88cbfff8005bd6ed554b864c`.
 Este documento define contratos para implementacao posterior. Nao existem ainda

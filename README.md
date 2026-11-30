@@ -50,7 +50,13 @@ O [gerenciador de janelas](docs/window-manager.md) oferece titulos Unicode,
 bordas arredondadas, arraste, resize, foco/Z-order e minimizar/maximizar/restaurar,
 com propriedade validada e associacao aos icones. Experimente o modo diagnostico
 com dois aplicativos Ring 3: `make run-windows` (F12 retorna ao terminal).
-O compositor de superficies dos aplicativos e o desktop completo ainda serao desenvolvidos.
+
+O [compositor por software](docs/compositor.md) combina pixels de aplicativos,
+transparencia, sombras e animacoes Genie em direcao aos icones reais do Dock.
+Oferece duracao configuravel, desativacao e fallback adaptativo, mantendo
+superficies vivas ate o fim das animacoes. Experimente `make run-compositor`;
+F6/F7/F8 configuram efeitos e F12 retorna ao terminal. O desktop completo e o
+servidor grafico de producao em modo usuario permanecem em desenvolvimento.
 
 ## HAL e portabilidade
 
@@ -95,8 +101,8 @@ make check-nmi
 make check-time
 ```
 
-A configuracao atual de `make check-release` inclui 33 suites, com apresentacao
-grafica, mouse, cursor, recursos de texto/imagem, IPC e janelas. A release v0.5 foi aprovada nas 27 suites existentes na
+A configuracao atual de `make check-release` inclui 34 suites, com apresentacao
+grafica, mouse, cursor, recursos de texto/imagem, IPC, janelas e compositor. A release v0.5 foi aprovada nas 27 suites existentes na
 publicacao; os hashes estao nas [notas da versao](docs/releases/v0.5.md).
 Resultados adicionais ficam no [CHANGELOG.md](CHANGELOG.md#em-desenvolvimento)
 e nos guias por assunto. Uma ISO de publicacao exige resultados correspondentes

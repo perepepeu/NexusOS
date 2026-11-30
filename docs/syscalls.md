@@ -135,3 +135,18 @@ excecoes liberam todos os FDs/cwd pelo reaper, sem I/O com IRQs desabilitadas.
 `make check-fs-syscalls` executa dois ELF de teste em Ring 3, em BIOS/UEFI,
 com RAMFS. `make check-fs-integration` repete o fluxo no FAT32, carregando os
 ELFs do disco, e cobre comandos, concorrencia, cleanup e recuperacao.
+
+## Superficies graficas
+
+INT80 22, `GUI_SURFACE(operation, request, 64)`, acrescenta superficies sem
+alterar chamadas 0..21. A requisicao possui `window, handle, offset, buffer`
+(uint64), `width, height, bytes, reserved` (uint32), `generation, reserved2`
+(uint64). Os campos reserved/generation/reserved2 devem ser zero.
+
+CREATE=0 recebe janela/dimensoes e retorna handle; WRITE=1 recebe
+handle/offset/buffer/bytes; COMMIT=2 recebe handle e retorna geracao positiva;
+DESTROY=3 recebe handle. Campos alheios a operacao devem ser zero. Buffers sao
+ARGB8888; WRITE sequencial aceita 4..4096 bytes alinhados em quatro bytes.
+COMMIT exige frame inteiro, front sem leitores e vaga no broker. Erros incluem
+EINVAL, EFAULT, EACCES, ENOMEM, ENOSPC, EBUSY e EAGAIN. PID/janela sao validados
+pelo kernel. Veja limites e coleta no [guia do compositor](compositor.md).

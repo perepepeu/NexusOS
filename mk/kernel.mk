@@ -49,6 +49,10 @@ KERNEL_SOURCES := \
     gui/window_manager.c \
     gui/window_paint.c \
     gui/window_ipc.c \
+    gui/animation.c \
+    gui/surfaces.c \
+    gui/compositor.c \
+    kernel/graphics_surfaces.c \
     kernel/cursor_selftest.c \
     kernel/graphics_present_kernel.c \
     kernel/graphics_present_selftest.c \

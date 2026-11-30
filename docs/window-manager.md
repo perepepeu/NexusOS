@@ -144,3 +144,8 @@ prazo de um segundo verifica somente a duracao maxima do diagnostico.
 [Resultados e hashes](measurements/v0.6-windows-validation.json) registram o que
 foi executado. Sem alegacao de benchmark de FPS/latencia, compositor de superficies
 compartilhadas ou desktop completo.
+
+O [compositor de superficies](compositor.md) agora integra esses contratos
+a pixels publicados por aplicativos em `make run-compositor`. O registro acima
+conserva os resultados do teste original; o novo guia documenta animacoes,
+vida das superficies e metricas correspondentes.

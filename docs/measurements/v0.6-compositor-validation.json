@@ -1,0 +1,485 @@
+{
+  "date": "2026-11-30",
+  "timezone": "America/Bahia",
+  "passed": true,
+  "scope": "v0.6 stage 9 only: portable software compositor, owned application surfaces and time-based Genie animations",
+  "version_file": "0.5",
+  "source_hash_encoding": "CRLF normalized to LF; matches staged Git text blobs",
+  "qemu_config": {
+    "machine": "q35",
+    "acceleration": "tcg",
+    "ram_mib": 128,
+    "viewport": [
+      640,
+      480
+    ],
+    "tick_hz": 100,
+    "fixed_full_quality": true
+  },
+  "sources_sha256": {
+    "Makefile": "f9bc89ff3cf8cb4709a9758f5019c8d660ff73f2676f5f84cb5685ca5269170f",
+    "gui/animation.c": "76476a05dd96ec669bbf5280a9c65d87b79550e69ceeed81add3cda85288cd8a",
+    "gui/compositor.c": "3c97cf36fe962945e9ce2ef1026f9ff5d1f59682432fab5fdcdff1f3e2894bbc",
+    "gui/include/animation.h": "a92894839df316cd762f7d87f9ad94f8644f4bebd05d2b21c33015822ebc79a6",
+    "gui/include/compositor.h": "c2bd656fb0ee63345abd35bc99ea81bdc5e43fdf97ff5500e951df0b6d61d56a",
+    "gui/include/surfaces.h": "ca4cd1a8fa0cf05a020bb129f75eabafbe620fe788a1a9a0c04f6004997ca3da",
+    "gui/surfaces.c": "a8ad686d8b8d1aa62b5d87f8800bf539db17806680eb02486a95da5f9f06ef0c",
+    "kernel/graphics_surfaces.c": "057a008b577e85c3c28f939d12d4418afcad19a28b102e257ca4032fc66bd8ce",
+    "kernel/gui_ipc.c": "f9f7d21b52b18879e40b5be2d12606816cbcf5ecf8290a6a478a525461d2e873",
+    "kernel/gui_ipc_core.c": "70c6830e66ad6ff6f3723600f102c19211c0912997c619917ecabc6c9a3588ac",
+    "kernel/include/graphics_surfaces.h": "6494039bd892b25013933263443ac32dfb9a3383d48257064d26f4106e152670",
+    "kernel/include/gui_ipc.h": "519a74cdc74ba465be6e8206354167bc4cde1f3e549afbdcfa407a887c8468f5",
+    "kernel/include/gui_ipc_abi.h": "ae5ca1a2cb9e219ac1eb85f788e7114cc59293fcce4b3713ab693caa98f86074",
+    "kernel/include/gui_ipc_core.h": "1dc476a07f6a9dde6713b0ef87e4872f7a0c65c77a4d184521bc29bb65a85860",
+    "kernel/include/gui_surface_abi.h": "4ba7c84e775d950dbfcb13e286d43914eea313b9c9f78e39cfc7da8190997110",
+    "kernel/include/syscall_abi.h": "52aae9a52c283a494f58988ab91f5ce4ce50c264807527cf7ca00838576c96aa",
+    "kernel/main.c": "7868daf477bf7bf88fc56edb2b8f4e0db9ed476953cc7eb971cb94067e92928a",
+    "kernel/process.c": "c8accb722489a2afbea9c7b1e2bdf914ad1020d110e8d23f4e9632afe9512695",
+    "kernel/syscall_dispatch.c": "f1ae848276fb7dbf7b318faea2b042fd2dc71aa0a398f0702ca8c0ef9fe899f8",
+    "kernel/window_selftest.c": "e9994eba11cf0893cec178a2b6a82c99a6637fa7a95f53cda2f80bc75fed63f2",
+    "mk/kernel.mk": "9163cadda54ef0dea030a2ce99612e500fe3ada071235a53ab061e57ab783af9",
+    "scripts/build-iso.sh": "d910ef8c91c2a74b6656d1f63550a209b486994e99b06e8bad69c753ec9e6942",
+    "scripts/check-compositor.py": "0974eba4a2464fa9ce0502deec48f345d88d08111950a74e2725555ba987cd85",
+    "scripts/check-release.py": "1567def5451922344ed5338ac5d7c0fee0f73b947470a71f305fa9036f921317",
+    "tests/compositor_test.c": "dd78d3c04401d353c146fa32f4e1a50fdcc904638ad32540fd7c0411a8f8a7d1",
+    "tests/syscall_dispatch_test.c": "3edef059847c103a0c6a13aa6f7d6f876a8c3e439de9065435a0c8c04936eaee",
+    "user/compositor_probe.c": "239d1806b3531e3c18b1a2d24b7dae6d479eb3f2654b573df906189809176c3a",
+    "user/include/graphics_surfaces.h": "1a165996b4468d1abd50720c5fa0ac319714761328a9658fc5a0bae9fd4ce941"
+  },
+  "tested_artifacts_sha256": {
+    "build/nexusos-compositor-check.iso": "57ef9f1d1978fe6c63613b916b7a47fd9e51197f1987359bec3e6e74b527b5c2",
+    "build/kernel.elf": "8bc5b414cb22ed2f599abaa33c1b6412d14834060e8db88cd3b53e518b6870cc",
+    "build/x86_64/user/compositor-probe.elf": "8808f60a28dbc74ea9650cedcb752216a65c2bcb1d52d3c722a84258c6f99187",
+    "build/nexusos-compositor-emergency.iso": "a0b8035b2537260ebbec17754bb620ff03c7fb0708e48cb90763e68a6fb988ed",
+    "build/nexusos-windows.iso": "b417f28d60a7b5573c3a976a593b81cbb287c1f624ae293efc5c2fa1cd31666b",
+    "build/x86_64/user/window-probe.elf": "b76e1fed7c8aea311da67144fe47ff5f9cf63be91cd5fd93fc36455a47c9c3c1",
+    "build/nexusos-gui-ipc.iso": "38f59b7e0fd4c29d74d0b59ca064152a8367ed7b040505817db42fd85202442e",
+    "build/x86_64/user/ipc-probe.elf": "cef24a16f8a5a5e72450158270b9002c4efe8ef6f172a800287aaabec8abdc7d"
+  },
+  "base_iso_sha256": "297884bec9965b38142adf04991825841d6eef708a2b44373608e5f079baf8db",
+  "logs_sha256": {
+    "build/v0.6-stage9/unit-final.log": "e76ba803032546a21a3eaa4e7cd64b204c6e16f12ead17dc970f3e50b6395326",
+    "build/v0.6-stage9/compositor-unit-final.log": "eba7540dc669b93bc745fb0063f070e0b1981144238799da073473176ebaa401",
+    "build/v0.6-stage9/build-final.log": "62bd89f79a932a101c363376d51c4e9a0673f18ef662df72888bbd49af42987b",
+    "build/v0.6-stage9/compositor.log": "8dcde5d585a73747052717137d0347ba5b1853e1d796cf26ee2e76247a25c525",
+    "build/v0.6-stage9/emergency.log": "8f16e3812accaddd83f7546e2c05f721c02fb8ed99a9a42243a01e0f8044d115",
+    "build/v0.6-stage9/windows.log": "dff1a701a1c40585a80f57919221d39b84afa92704a7fb774b5eb535cf5bf1e5",
+    "build/v0.6-stage9/ipc.log": "284146c4f33fac796dff5428cdb1489970c720294fbd6a1bc263058b431c9f6c",
+    "build/v0.6-stage9/syscalls.log": "fa99f745edd648899fdcb430da22ffa41e6536d3efb6976e9bb991586b264ec3",
+    "build/boot-syscalls-128-bios.log": "f71ed04bf9fdc9601cf28b6cebb48cc8223f3f99212396758ec093cb40854d12",
+    "build/boot-syscalls-128-uefi.log": "d56a75b9fd97615df970d50e2095508cdea215c01f22746f0f94f0f8305a3726",
+    "build/boot-sysread-128-bios.log": "97f98571563d28d481c9b5cbe34caa69f47c921c2adde0fa1b9e21713d4640f0",
+    "build/boot-sysread-128-uefi.log": "5fd7e6d9bb1f915993508b437b693f2e9c56f23d5a9ef32ee6d93ca64d591717"
+  },
+  "c_unit_targets_passed": [
+    "check-compositor-unit",
+    "check-windows-unit",
+    "check-gui-ipc-unit",
+    "check-graphics-text-unit",
+    "check-graphics-present-unit",
+    "check-process-event-unit",
+    "check-syscall-dispatch-unit"
+  ],
+  "host_checks": [
+    "Seven C targets with ASan/UBSan; compositor also -O2 and no sanitizer recovery",
+    "Exact alpha overlap, negative clipping, opaque occlusion, buffer guards and dirty idle",
+    "Surface owner/global/object quotas, invalid owner/handle, incomplete commit and second allocation rollback",
+    "Immutable fronts, EBUSY commit while read, dead owner/consumer and deferred collection",
+    "Monotonic samples, four easing curves and four-direction progressive mesh",
+    "Two simultaneous animations, reversed minimize, changed Dock target, cancel and disable in flight",
+    "Adaptive Genie/simple/instant fallback; ABI dispatch 0..22 and preserved register contract"
+  ],
+  "native_checks": {
+    "qemu_boots_passed": 12,
+    "compositor_bios_uefi": 2,
+    "compositor_F12": 1,
+    "windows_bios_uefi_F12": 3,
+    "ipc_bios_uefi": 2,
+    "syscalls_and_read_bios_uefi": 4,
+    "captures": 30,
+    "privileged_objects": 144,
+    "configured_release_suites": 34
+  },
+  "compositor": {
+    "passed": true,
+    "artifacts_sha256": {
+      "build/nexusos-compositor-check.iso": "57ef9f1d1978fe6c63613b916b7a47fd9e51197f1987359bec3e6e74b527b5c2",
+      "build/kernel.elf": "8bc5b414cb22ed2f599abaa33c1b6412d14834060e8db88cd3b53e518b6870cc",
+      "build/x86_64/user/compositor-probe.elf": "8808f60a28dbc74ea9650cedcb752216a65c2bcb1d52d3c722a84258c6f99187"
+    },
+    "viewport": [
+      640,
+      480
+    ],
+    "results": [
+      {
+        "mode": "bios",
+        "passed": true,
+        "captures": [
+          {
+            "label": "opening",
+            "path": "build/compositor-bios-opening.png",
+            "sha256": "de22e1a4dd60fa7a85c2945b2dde97728117f0a350526fe6e970293dde9378c0",
+            "active": 2,
+            "effect": 2
+          },
+          {
+            "label": "alpha-shadows",
+            "path": "build/compositor-bios-alpha-shadows.png",
+            "sha256": "37899b8dc5392a35af39c07d7cf48e63366b493e66ceeab4d168ba75df8995b2",
+            "active": 0,
+            "effect": 2
+          },
+          {
+            "label": "before-update",
+            "path": "build/compositor-bios-before-update.png",
+            "sha256": "66abae217734c51ffa42d194dbfd57df1573a48f4d94024642a4cf08edb31e36",
+            "active": 0,
+            "effect": 2
+          },
+          {
+            "label": "updated",
+            "path": "build/compositor-bios-updated.png",
+            "sha256": "89f0a15fd7a80908f1daef40fb36ec3a20cad2464b0f7e26124fede047055574",
+            "active": 0,
+            "effect": 2
+          },
+          {
+            "label": "minimizing",
+            "path": "build/compositor-bios-minimizing.png",
+            "sha256": "ff3a427a04b850ac04ca72a01bab44902427923e44b5384ea98277ebfdff069b",
+            "active": 0,
+            "effect": 2
+          },
+          {
+            "label": "restoring",
+            "path": "build/compositor-bios-restoring.png",
+            "sha256": "aa3f494a9df139539e1c2fc2faf2237211dcdc84437cc6a61171b95287683060",
+            "active": 1,
+            "effect": 2
+          },
+          {
+            "label": "dead-app-close",
+            "path": "build/compositor-bios-dead-app-close.png",
+            "sha256": "58ac321ecb28195d988603cfad8330efcce0fdbec0ee062f7bba31a69cc6caaf",
+            "active": 1,
+            "effect": 1
+          },
+          {
+            "label": "collected",
+            "path": "build/compositor-bios-collected.png",
+            "sha256": "f1b166c60eff7914e00b26fa8ce4a66fb45626aeed603993bc1399a9af8bfa64",
+            "active": 0,
+            "effect": 1
+          }
+        ],
+        "metrics": {
+          "wall_ticks": 3001,
+          "server_ticks": 1558,
+          "idle_ticks": 1424,
+          "frames": 28,
+          "animation_ns": 4110000000,
+          "animation_frames": 10,
+          "render_max_ns": 1750000000,
+          "latency_max_ns": 1140000000,
+          "latency_total_ns": 2290000000,
+          "input_events": 67,
+          "peak": 2,
+          "reductions": 0,
+          "session_fps_milli": 933,
+          "animation_fps_milli": 2433,
+          "server_cpu_permille": 519,
+          "busy_cpu_permille": 525
+        },
+        "pmm_before": 8,
+        "pmm_after": 8,
+        "heap_before": 0,
+        "heap_after": 0,
+        "serial_log": "build/compositor-bios.log",
+        "log_sha256": "7615d4f68e5f2237e990acc9acead5177544acc5c7b4898de2dbc0cbb16d7621"
+      },
+      {
+        "mode": "uefi",
+        "passed": true,
+        "captures": [
+          {
+            "label": "opening",
+            "path": "build/compositor-uefi-opening.png",
+            "sha256": "6ce1e050da3d5b430f3d97cdc895876f75e27891ba15533e6d8e45e20572bd80",
+            "active": 2,
+            "effect": 2
+          },
+          {
+            "label": "alpha-shadows",
+            "path": "build/compositor-uefi-alpha-shadows.png",
+            "sha256": "55608a6f0da34f5deedfef3398c8f2bd5768d20ad76a8eb140067fe5f33d0e60",
+            "active": 0,
+            "effect": 2
+          },
+          {
+            "label": "before-update",
+            "path": "build/compositor-uefi-before-update.png",
+            "sha256": "66abae217734c51ffa42d194dbfd57df1573a48f4d94024642a4cf08edb31e36",
+            "active": 0,
+            "effect": 2
+          },
+          {
+            "label": "updated",
+            "path": "build/compositor-uefi-updated.png",
+            "sha256": "89f0a15fd7a80908f1daef40fb36ec3a20cad2464b0f7e26124fede047055574",
+            "active": 0,
+            "effect": 2
+          },
+          {
+            "label": "minimizing",
+            "path": "build/compositor-uefi-minimizing.png",
+            "sha256": "3e9756a2da3d14221a4acc7202bfb48b516870a847c0282bf96f28112301f1b5",
+            "active": 1,
+            "effect": 2
+          },
+          {
+            "label": "restoring",
+            "path": "build/compositor-uefi-restoring.png",
+            "sha256": "aa3f494a9df139539e1c2fc2faf2237211dcdc84437cc6a61171b95287683060",
+            "active": 1,
+            "effect": 2
+          },
+          {
+            "label": "dead-app-close",
+            "path": "build/compositor-uefi-dead-app-close.png",
+            "sha256": "58ac321ecb28195d988603cfad8330efcce0fdbec0ee062f7bba31a69cc6caaf",
+            "active": 1,
+            "effect": 1
+          },
+          {
+            "label": "collected",
+            "path": "build/compositor-uefi-collected.png",
+            "sha256": "f1b166c60eff7914e00b26fa8ce4a66fb45626aeed603993bc1399a9af8bfa64",
+            "active": 0,
+            "effect": 1
+          }
+        ],
+        "metrics": {
+          "wall_ticks": 1880,
+          "server_ticks": 1265,
+          "idle_ticks": 597,
+          "frames": 30,
+          "animation_ns": 4630000000,
+          "animation_frames": 12,
+          "render_max_ns": 860000000,
+          "latency_max_ns": 720000000,
+          "latency_total_ns": 1190000000,
+          "input_events": 67,
+          "peak": 2,
+          "reductions": 0,
+          "session_fps_milli": 1595,
+          "animation_fps_milli": 2591,
+          "server_cpu_permille": 672,
+          "busy_cpu_permille": 682
+        },
+        "pmm_before": 8,
+        "pmm_after": 8,
+        "heap_before": 0,
+        "heap_after": 0,
+        "serial_log": "build/compositor-uefi.log",
+        "log_sha256": "2dc30e22085c6e85d5945b2db289609d845623f02903ad72e8b057ef4e0aaf93"
+      }
+    ],
+    "limits": "Fixed full quality for deterministic effect validation; manual preview defaults adaptive. Tick resolution 10ms; FPS/CPU are logical-guest diagnostic estimates, not hardware benchmarks. Compositor is portable; supervisor remains diagnostic kernel code, no automatic desktop."
+  },
+  "emergency_exit": {
+    "passed": true,
+    "artifacts_sha256": {
+      "build/nexusos-compositor-emergency.iso": "a0b8035b2537260ebbec17754bb620ff03c7fb0708e48cb90763e68a6fb988ed",
+      "build/kernel.elf": "8bc5b414cb22ed2f599abaa33c1b6412d14834060e8db88cd3b53e518b6870cc",
+      "build/x86_64/user/compositor-probe.elf": "8808f60a28dbc74ea9650cedcb752216a65c2bcb1d52d3c722a84258c6f99187"
+    },
+    "serial_log": "build/compositor-emergency-bios.log",
+    "log_sha256": "62888bb8e836cbe39973d569d4e8253af5a4847277ef75436591d1dd3233d6b3",
+    "pmm_before": 8,
+    "pmm_after": 8,
+    "heap_before": 0,
+    "heap_after": 0
+  },
+  "window_regression": {
+    "passed": true,
+    "artifacts_sha256": {
+      "build/nexusos-windows.iso": "b417f28d60a7b5573c3a976a593b81cbb287c1f624ae293efc5c2fa1cd31666b",
+      "build/kernel.elf": "8bc5b414cb22ed2f599abaa33c1b6412d14834060e8db88cd3b53e518b6870cc",
+      "build/x86_64/user/window-probe.elf": "b76e1fed7c8aea311da67144fe47ff5f9cf63be91cd5fd93fc36455a47c9c3c1"
+    },
+    "viewport": [
+      640,
+      480
+    ],
+    "results": [
+      {
+        "mode": "bios",
+        "passed": true,
+        "captures": [
+          {
+            "label": "initial",
+            "path": "build/windows-bios-initial.png",
+            "sha256": "56f6c874a3ce3917842e65f7cfabccafc8c6fe2ba401f9d22a20cf06d22f00cb",
+            "exact_interior_pixels": 897
+          },
+          {
+            "label": "dragged",
+            "path": "build/windows-bios-dragged.png",
+            "sha256": "1ecb0ba358975a7bec596fdfd6ccb893d9d18c27c243a327b079c9405ebcf83a",
+            "exact_interior_pixels": 857
+          },
+          {
+            "label": "resized",
+            "path": "build/windows-bios-resized.png",
+            "sha256": "809cc9a99b7fca360659ed916b1cea18bb015b8465819baf8082290f0eb61f44",
+            "exact_interior_pixels": 836
+          },
+          {
+            "label": "minimized",
+            "path": "build/windows-bios-minimized.png",
+            "sha256": "0f6e2b38db6c440bd0a4a854a5180c0d6399bc7b5f603134aaa6017a61748af5",
+            "exact_interior_pixels": 903
+          },
+          {
+            "label": "maximized",
+            "path": "build/windows-bios-maximized.png",
+            "sha256": "bce12d5b7cafe70ff3f589b5f37f9f0792bf76e56c24ead2aa2ced355ebff295",
+            "exact_interior_pixels": 932
+          },
+          {
+            "label": "restored",
+            "path": "build/windows-bios-restored.png",
+            "sha256": "02292a9cf2dc352c491dd83eed92226c63840c7a69f2fcc6e4ee4f4ae7cc5904",
+            "exact_interior_pixels": 839
+          },
+          {
+            "label": "process-cleanup",
+            "path": "build/windows-bios-process-cleanup.png",
+            "sha256": "1186df8846823bd03a1e9249374ff8298212076c5ce8731794ca6a99b1595264",
+            "exact_interior_pixels": 890
+          }
+        ],
+        "pmm_before": 8,
+        "pmm_after": 8,
+        "heap_before": 0,
+        "heap_after": 0,
+        "serial_log": "build/windows-bios.log",
+        "log_sha256": "f1d72216616490c7270d9c8878aa608c9b6100ef74db7a5c14c0d6ed428d4122",
+        "observed_snapshots": 54
+      },
+      {
+        "mode": "uefi",
+        "passed": true,
+        "captures": [
+          {
+            "label": "initial",
+            "path": "build/windows-uefi-initial.png",
+            "sha256": "56f6c874a3ce3917842e65f7cfabccafc8c6fe2ba401f9d22a20cf06d22f00cb",
+            "exact_interior_pixels": 897
+          },
+          {
+            "label": "dragged",
+            "path": "build/windows-uefi-dragged.png",
+            "sha256": "1ecb0ba358975a7bec596fdfd6ccb893d9d18c27c243a327b079c9405ebcf83a",
+            "exact_interior_pixels": 857
+          },
+          {
+            "label": "resized",
+            "path": "build/windows-uefi-resized.png",
+            "sha256": "809cc9a99b7fca360659ed916b1cea18bb015b8465819baf8082290f0eb61f44",
+            "exact_interior_pixels": 836
+          },
+          {
+            "label": "minimized",
+            "path": "build/windows-uefi-minimized.png",
+            "sha256": "0f6e2b38db6c440bd0a4a854a5180c0d6399bc7b5f603134aaa6017a61748af5",
+            "exact_interior_pixels": 903
+          },
+          {
+            "label": "maximized",
+            "path": "build/windows-uefi-maximized.png",
+            "sha256": "bce12d5b7cafe70ff3f589b5f37f9f0792bf76e56c24ead2aa2ced355ebff295",
+            "exact_interior_pixels": 932
+          },
+          {
+            "label": "restored",
+            "path": "build/windows-uefi-restored.png",
+            "sha256": "02292a9cf2dc352c491dd83eed92226c63840c7a69f2fcc6e4ee4f4ae7cc5904",
+            "exact_interior_pixels": 839
+          },
+          {
+            "label": "process-cleanup",
+            "path": "build/windows-uefi-process-cleanup.png",
+            "sha256": "1186df8846823bd03a1e9249374ff8298212076c5ce8731794ca6a99b1595264",
+            "exact_interior_pixels": 890
+          }
+        ],
+        "pmm_before": 8,
+        "pmm_after": 8,
+        "heap_before": 0,
+        "heap_after": 0,
+        "serial_log": "build/windows-uefi.log",
+        "log_sha256": "7ab88cdb0bfe89e089fae4ca074f8212c2a6532b653f236ee8745fb9132c22dd",
+        "observed_snapshots": 54
+      }
+    ],
+    "emergency_exit": {
+      "mode": "bios",
+      "passed": true,
+      "live_windows": 2,
+      "pmm_before": 8,
+      "pmm_after": 8,
+      "heap_before": 0,
+      "heap_after": 0,
+      "serial_log": "build/windows-exit-bios.log",
+      "log_sha256": "11cf4e060392a8527a1fc245a600b454348a578ce36fc173224c2b93969d1edb"
+    },
+    "limits": "Portable manager tested by diagnostic kernel supervisor and two independent Ring3 apps. Diagnostic icon selector, not a full Dock. No shared application surfaces/compositor or automatic GUI boot."
+  },
+  "ipc_regression": {
+    "passed": true,
+    "artifacts_sha256": {
+      "build/nexusos-gui-ipc.iso": "38f59b7e0fd4c29d74d0b59ca064152a8367ed7b040505817db42fd85202442e",
+      "build/kernel.elf": "8bc5b414cb22ed2f599abaa33c1b6412d14834060e8db88cd3b53e518b6870cc",
+      "build/x86_64/user/ipc-probe.elf": "cef24a16f8a5a5e72450158270b9002c4efe8ef6f172a800287aaabec8abdc7d"
+    },
+    "results": [
+      {
+        "mode": "bios",
+        "passed": true,
+        "ring3_clients": 2,
+        "requests": 14,
+        "offscreen_animation_frames": 15,
+        "pmm_before": 8,
+        "pmm_after": 8,
+        "heap_before": 0,
+        "heap_after": 0,
+        "serial_log": "build/gui-ipc-bios.log",
+        "log_sha256": "4c2ed531af722dfe1d8e32677dd1b4a232144a026790b032bab9dd782e816476"
+      },
+      {
+        "mode": "uefi",
+        "passed": true,
+        "ring3_clients": 2,
+        "requests": 14,
+        "offscreen_animation_frames": 15,
+        "pmm_before": 8,
+        "pmm_after": 8,
+        "heap_before": 0,
+        "heap_after": 0,
+        "serial_log": "build/gui-ipc-uefi.log",
+        "log_sha256": "e8557c22bd07e5df7ef373cb66fa9ffdd60ead15723e05b21b0fb440557050e9"
+      }
+    ],
+    "limits": "Supervisor in kernel; two independent test apps in Ring 3. Animation renders offscreen 64x48, not a desktop or window manager."
+  },
+  "limits": [
+    "Production user-mode server, complete Dock and automatic graphical boot remain future stages; current preview uses kernel diagnostic supervisor and two independent Ring3 apps drawing their own pixels.",
+    "Copy-on-commit private service buffers refine planned sealed shared maps without expanding the 64-page user mapping budget.",
+    "Fixed full-quality QEMU runs validate deformation, not hardware smoothness. FPS and CPU figures are guest estimates at 10ms timer resolution; full-quality software rendering is slow and default preview permits adaptive fallback.",
+    "Session FPS includes idle/input time; animation cadence includes rendering and event dispatch. No hardware-vblank guarantee.",
+    "The separate visible QEMU preview was preserved during tests; host resource contention can affect timing.",
+    "Full 34-suite release regression and prolonged soak were not executed. Published v0.5 history and download remain unchanged."
+  ]
+}

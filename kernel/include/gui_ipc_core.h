@@ -28,4 +28,6 @@ void gui_core_reap(struct gui_broker *,uint64_t owner);
 bool gui_core_input(struct gui_broker *,const struct gui_message *,uint64_t now);
 bool gui_core_access(const struct gui_broker *,uint64_t actor,uint64_t endpoint);
 struct gui_message gui_message_new(uint16_t opcode,uint64_t epoch,uint64_t object);
+int64_t gui_core_surface_room(struct gui_broker *,uint64_t owner,uint64_t window);
+int64_t gui_core_surface_event(struct gui_broker *,uint64_t owner,uint64_t window,uint64_t surface,uint64_t generation,uint32_t width,uint32_t height,uint64_t now);
 #endif

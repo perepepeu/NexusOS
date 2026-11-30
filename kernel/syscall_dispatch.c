@@ -2,6 +2,7 @@
 #include <syscall.h>
 #include <process.h>
 #include <gui_ipc.h>
+#include <graphics_surfaces.h>
 static int64_t dispatch(struct address_space *space, const struct syscall_request *request) {
     switch (request->number) {
         case USER_SYSCALL_EXIT: sys_exit(request->arguments[0]);
@@ -26,6 +27,7 @@ static int64_t dispatch(struct address_space *space, const struct syscall_reques
         case USER_SYSCALL_GUI_SEND: return sys_gui_send(space,request->arguments[0],request->arguments[1],request->arguments[2]);
         case USER_SYSCALL_GUI_RECEIVE: return sys_gui_receive(space,request->arguments[0],request->arguments[1],request->arguments[2]);
         case USER_SYSCALL_GUI_CLOSE: return sys_gui_close(request->arguments[0]);
+        case USER_SYSCALL_GUI_SURFACE: return sys_gui_surface(space,request->arguments[0],request->arguments[1],request->arguments[2]);
         default: return -USER_ENOSYS;
     }
 }

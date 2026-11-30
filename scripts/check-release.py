@@ -23,6 +23,7 @@ suites = [
     ("graphics-resources", ["scripts/check-graphics-resources.py"]),
     ("gui-ipc", ["scripts/check-gui-ipc.py"]),
     ("windows", ["scripts/check-windows.py"]),
+    ("compositor", ["scripts/check-compositor.py"]),
     ("terminal-modern", ["scripts/check-terminal-modern.py"]),
     ("terminal-settings", ["scripts/check-terminal-settings.py"]),
     ("terminal-ui", ["scripts/check-terminal-ui.py"]),
@@ -75,6 +76,7 @@ def fingerprint(args):
     if args[0] in ("scripts/check-nmi.py","scripts/check-time.py","scripts/check-devices.py","scripts/check-graphics-present.py","scripts/check-mouse.py","scripts/check-cursor.py","scripts/check-graphics-resources.py","scripts/check-gui-ipc.py","scripts/check-windows.py"):
         paths.add(Path("scripts/terminal-vm.py"))
     if args[0]=="scripts/check-cursor.py":paths.update((Path("tests/cursor_test.c"),Path("build/tests/cursor")))
+    if args[0]=="scripts/check-compositor.py":paths.update((Path("scripts/terminal-vm.py"),Path("scripts/check-windows.py")))
     if args[0] in ("scripts/check-terminal-modern.py","scripts/check-terminal-settings.py"):
         paths.update((Path("scripts/terminal-vm.py"),Path("locales/commands.tsv"),Path("fonts/terminus/ter-u16n.bdf")))
     digest=hashlib.sha256()

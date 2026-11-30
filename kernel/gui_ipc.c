@@ -3,6 +3,7 @@
 #include <process_resources.h>
 #include <hal/interrupts.h>
 #include <hal/time.h>
+#include <graphics_surfaces.h>
 static struct gui_broker broker;
 /* Permanent wait counter; never cleared while any thread can reference it. */
 static struct process_event changed[GUI_IPC_CLIENTS+1];
@@ -43,6 +44,7 @@ int64_t gui_ipc_send(uint64_t handle,const struct gui_message *message) {
             for (size_t i=0;i<GUI_IPC_WINDOWS;++i) if (broker.windows[i].handle==message->object) process_event_notify_irq(client_event(broker.windows[i].endpoint));
     }
     if ((focused && !broker.focus) || captured!=broker.capture_input) keyboard_cancel_composition();
+    if (!result && message && message->opcode==GUI_EVENT_CLOSED) graphics_surfaces_retire_window(message->object);
     hal_interrupt_restore(flags);return result;
 }
 int64_t gui_ipc_receive(uint64_t handle,struct gui_packet *out,uint64_t timeout_ms) {
@@ -60,7 +62,9 @@ int64_t gui_ipc_receive(uint64_t handle,struct gui_packet *out,uint64_t timeout_
 }
 int64_t gui_ipc_close(uint64_t handle) {
     hal_interrupt_state_t flags=hal_interrupt_save();uint64_t focused=broker.focus;bool captured=broker.capture_input;
+    bool server=broker.server==process_current_pid();
     int64_t result=gui_core_close(&broker,process_current_pid(),handle);
+    if (!result) { if (server) graphics_surfaces_end_session();else graphics_surfaces_retire_owner(process_current_pid()); }
     if (!result) notify_all();
     if ((focused && !broker.focus) || (captured && !broker.capture_input)) keyboard_cancel_composition();
     hal_interrupt_restore(flags);return result;
@@ -68,7 +72,7 @@ int64_t gui_ipc_close(uint64_t handle) {
 void gui_ipc_reap(uint64_t owner) {
     hal_interrupt_state_t flags=hal_interrupt_save();bool owned=broker.server==owner;uint64_t focused=broker.focus;bool captured=broker.capture_input;
     for (size_t i=0;i<GUI_IPC_CLIENTS;++i) owned|=broker.clients[i].owner==owner;
-    if (owned && owner) { gui_core_reap(&broker,owner);notify_all(); }
+    if (owned && owner) { if (broker.server==owner) graphics_surfaces_end_session();gui_core_reap(&broker,owner);notify_all(); }
     if ((focused && !broker.focus) || (captured && !broker.capture_input)) keyboard_cancel_composition();
     hal_interrupt_restore(flags);
 }
@@ -108,3 +112,9 @@ int64_t sys_gui_receive(struct address_space *space,uint64_t handle,uint64_t dat
     return result;
 }
 int64_t sys_gui_close(uint64_t handle) { return gui_ipc_close(handle); }
+int64_t gui_ipc_surface_room(uint64_t owner,uint64_t window) { return gui_core_surface_room(&broker,owner,window); }
+int64_t gui_ipc_surface_event(uint64_t owner,uint64_t window,uint64_t handle,uint64_t generation,uint32_t width,uint32_t height) {
+    int64_t result=gui_core_surface_event(&broker,owner,window,handle,generation,width,height,hal_time_monotonic_ns());
+    if (!result) process_event_notify_irq(&changed[GUI_IPC_CLIENTS]);
+    return result;
+}

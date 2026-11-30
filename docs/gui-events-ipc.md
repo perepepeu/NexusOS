@@ -207,3 +207,12 @@ teardowns, quotas, justica entre clientes, bloqueio/prazo com wraparound de tick
 kill de cliente bloqueado e morte do compositor. Ao terminar, terminal US/ABNT2,
 idiomas e integridade do heap sao exercitados. Resultados, comandos e hashes
 estao no [registro de validacao](measurements/v0.6-gui-ipc-validation.json).
+
+## Publicacao de pixels
+
+O [compositor](compositor.md) acrescenta `GUI_EVENT_SURFACE` (270), emitido
+exclusivamente pelo kernel para o servidor autorizado. `object` identifica a
+janela; data[0..1] contem handle uint64, data[2..3] geracao uint64 e data[4..5]
+largura/altura. Handle zero indica retirada explicita. Avisos antigos podem ser
+ignorados se a janela/superficie ja foi aposentada. CREATE/WRITE/COMMIT/DESTROY
+usam a syscall 22 com copia validada; nao permitem envio direto entre clientes.

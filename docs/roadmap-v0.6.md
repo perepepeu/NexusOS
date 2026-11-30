@@ -250,5 +250,46 @@ e auditoria de 140 objetos. Sete boots QEMU de janelas, F12, IPC e layouts;
 14 capturas com pixels conferidos, revisao visual e PMM 8->8/heap 0->0.
 Veja os [resultados e hashes](measurements/v0.6-windows-validation.json).
 
-Nenhuma etapa seguinte foi recebida ou autorizada. Aguardar novo checklist e
-autorizacao antes de implementar outra parte do subsistema grafico.
+## Etapa 9 — Compositor grafico e animacoes
+
+Situacao: concluida, 27/27 itens; implementacao e validacoes registradas.
+
+- [x] Implementar composicao de superficies
+- [x] Desenhar fundo do desktop
+- [x] Compor janelas em ordem de profundidade
+- [x] Tratar sobreposicao parcial e total
+- [x] Recortar janelas aos limites da tela
+- [x] Integrar transparencia e sombras
+- [x] Compor cursor por ultimo
+- [x] Redesenhar somente areas afetadas
+- [x] Sincronizar apresentacao e alteracoes de superficies
+- [x] Impedir acesso a superficies ja liberadas
+- [x] Tratar encerramento inesperado de aplicativos
+- [x] Criar motor de animacoes baseado em tempo monotono
+- [x] Implementar interpolacao de posicao, dimensao e opacidade
+- [x] Implementar curvas de aceleracao e desaceleracao
+- [x] Implementar deformacao progressiva de superficies para o efeito Genie
+- [x] Implementar efeito Genie ao abrir janelas
+- [x] Implementar efeito Genie ao fechar janelas
+- [x] Implementar efeito Genie ao minimizar janelas em direcao ao Dock
+- [x] Implementar efeito Genie inverso ao restaurar janelas
+- [x] Adaptar animacoes a posicao real dos icones do Dock
+- [x] Permitir configurar a duracao das animacoes
+- [x] Permitir desativar todas as animacoes
+- [x] Implementar fallback para animacoes simplificadas
+- [x] Tratar cancelamento e interrupcao de animacoes
+- [x] Garantir liberacao segura de superficies apos animacoes
+- [x] Medir latencia, FPS e consumo de CPU
+- [x] Testar multiplas janelas e animacoes simultaneas
+
+O [guia do compositor](compositor.md) descreve composicao portavel, publicacao
+de pixels Ring 3 por copia validada, quotas, referencias imutaveis e Genie com
+destinos reais. O supervisor diagnostico permanece no kernel; servidor de
+producao, desktop automatico e Dock completo continuam posteriores.
+
+Validacao: sete alvos C com ASan/UBSan, build/ISO e auditoria de 144 objetos;
+12 boots QEMU de compositor/F12, janelas, IPC e syscalls/read, 30 capturas
+e memoria restaurada. FPS, CPU e latencia medidos, com limites documentados.
+Veja os [resultados e hashes](measurements/v0.6-compositor-validation.json).
+
+Nenhuma etapa seguinte foi autorizada. Aguardar novo checklist e autorizacao.

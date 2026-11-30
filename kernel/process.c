@@ -17,6 +17,7 @@
 #include <programs.h>
 #include <vfs.h>
 #include <gui_ipc.h>
+#include <graphics_surfaces.h>
 
 enum { STACK_PAGES = PROCESS_STACK_PAGES, STACK_STRIDE = PROCESS_STACK_STRIDE };
 static struct process_manager manager;
@@ -46,6 +47,7 @@ static void reap_stacks(void) {
         if (manager.processes[i].used && manager.processes[i].info.state == PROCESS_TERMINATED &&
                 manager.processes[i].info.pid != process_current_pid()) {
             process_resources_reap(manager.processes[i].info.pid);
+            graphics_surfaces_reap(manager.processes[i].info.pid);
             gui_ipc_reap(manager.processes[i].info.pid);
             vfs_process_reap(manager.processes[i].info.pid);
             if (manager.processes[i].space) {
@@ -103,6 +105,7 @@ static void setup_context(struct thread_control_block *p, uintptr_t stack, void 
 static void idle_entry(void *argument) {
     (void)argument;
     for (;;) {
+        graphics_surfaces_collect();
         hal_interrupt_state_t flags = hal_interrupt_save();
         if (!process_core_has_ready(&manager)) hal_idle_wait();
         hal_interrupt_restore(flags); process_yield();

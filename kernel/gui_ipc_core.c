@@ -82,6 +82,18 @@ static bool push(struct gui_broker *b,struct gui_queue *q,uint64_t sender,const 
     if (q->count==GUI_IPC_CAPACITY) return false;
     q->items[(q->head+q->count++)%GUI_IPC_CAPACITY]=(struct gui_packet){sender,++b->sequence,now,*m};return true;
 }
+int64_t gui_core_surface_room(struct gui_broker *b,uint64_t owner,uint64_t id) {
+    struct gui_window *w=window(b,id);struct gui_endpoint *e=w ? endpoint(b,w->endpoint):NULL;
+    if (!b->server) return -USER_ENOTCONN;
+    if (!e || e->owner!=owner) return -USER_EACCES;
+    return b->notices.count==GUI_IPC_CAPACITY || b->notices.lost ? -USER_EAGAIN:0;
+}
+int64_t gui_core_surface_event(struct gui_broker *b,uint64_t owner,uint64_t id,uint64_t handle,uint64_t generation,uint32_t width,uint32_t height,uint64_t now) {
+    int64_t result=gui_core_surface_room(b,owner,id);if (result) return result;
+    struct gui_message m=gui_message_new(GUI_EVENT_SURFACE,b->epoch,id);
+    m.data[0]=(int32_t)(uint32_t)handle;m.data[1]=(int32_t)(uint32_t)(handle>>32);m.data[2]=(int32_t)(uint32_t)generation;m.data[3]=(int32_t)(uint32_t)(generation>>32);m.data[4]=(int32_t)width;m.data[5]=(int32_t)height;
+    return push(b,&b->notices,0,&m,now,false) ? 0:-USER_EAGAIN;
+}
 static int64_t control(struct gui_broker *b,uint64_t actor,const struct gui_message *m,uint64_t now) {
     if (actor!=b->server) return -USER_EACCES;
     if (!m || m->major || m->minor!=1 || m->bytes!=64 || m->reserved || m->epoch!=b->epoch || m->flags || !m->request_id) return -USER_EINVAL;
