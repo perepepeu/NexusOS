@@ -15,6 +15,29 @@ OVMF ?= /usr/share/OVMF/OVMF_CODE_4M.fd
 DISPLAY_BACKEND ?= gtk
 
 .PHONY: check-settings-unit
+.PHONY: check-graphics-text-unit check-graphics-assets-unit check-graphics-resources-unit
+.PHONY: check-graphics-assets-vfs-unit
+check-graphics-assets-vfs-unit: build/include/terminus_font.inc build/include/unicode.inc
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -O2 -g -fno-builtin -fsanitize=address,undefined -fno-sanitize-recover=all -Ikernel/include -Ihal/include -Ibuild/include tests/graphics_assets_vfs_test.c kernel/graphics_assets.c kernel/graphics_assets_vfs.c kernel/graphics2d.c kernel/font.c kernel/psf2.c kernel/utf8.c kernel/vfs_core.c kernel/ramfs.c -o build/tests/graphics-assets-vfs
+	build/tests/graphics-assets-vfs
+check-release: check-graphics-assets-vfs-unit
+check-graphics-text-unit: build/include/terminus_font.inc build/include/unicode.inc
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -O2 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Ikernel/include -Ibuild/include tests/graphics_text_test.c kernel/graphics_text.c kernel/graphics2d.c kernel/renderer.c kernel/font.c kernel/psf2.c kernel/grapheme.c kernel/utf8.c -o build/tests/graphics-text
+	build/tests/graphics-text
+check-graphics-assets-unit: build/include/terminus_font.inc build/include/unicode.inc
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -O2 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Ikernel/include -Ibuild/include tests/graphics_assets_test.c kernel/graphics_assets.c kernel/graphics2d.c kernel/font.c kernel/psf2.c kernel/utf8.c -o build/tests/graphics-assets
+	build/tests/graphics-assets
+check-graphics-resources-unit: build/include/terminus_font.inc build/include/unicode.inc build/include/messages.h
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -O2 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Ikernel/include -Ibuild/include tests/graphics_resources_test.c kernel/graphics_resources.c kernel/graphics_text.c kernel/graphics2d.c kernel/renderer.c kernel/font.c kernel/psf2.c kernel/grapheme.c kernel/utf8.c kernel/i18n.c -o build/tests/graphics-resources
+	build/tests/graphics-resources
+check-release: check-graphics-text-unit check-graphics-assets-unit check-graphics-resources-unit
+.PHONY: check-graphics-resources
+check-graphics-resources: iso check-graphics-text-unit check-graphics-assets-unit check-graphics-assets-vfs-unit check-graphics-resources-unit
+	python3 scripts/check-graphics-resources.py
 check-settings-unit: build/include/messages.h build/include/unicode.inc
 	mkdir -p build/tests
 	gcc -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined -Ikernel/include -Ihal/include -Iboot/limine/include -Iplatform/pc/include -Ibuild/include tests/settings_test.c kernel/settings_core.c kernel/table_format.c kernel/grapheme.c kernel/utf8.c -o build/tests/settings

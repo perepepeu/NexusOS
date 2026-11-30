@@ -263,5 +263,13 @@
   "DEVICES_UNKNOWN": "Desconhecido",
   "DEVICES_INVALID_ID": "ID inválido: use um inteiro decimal positivo.",
   "DEVICES_NOT_FOUND": "Dispositivo não encontrado.",
-  "DEVICES_EMPTY": "Nenhum dispositivo registrado."
+  "DEVICES_EMPTY": "Nenhum dispositivo registrado.",
+  "GUI_OK": "OK",
+  "GUI_CANCEL": "Cancelar",
+  "GUI_OPEN": "Abrir",
+  "GUI_CLOSE": "Fechar",
+  "GUI_BACK": "Voltar",
+  "GUI_NEXT": "Avançar",
+  "GUI_LOADING": "Carregando…",
+  "GUI_RESOURCES": "Recursos"
 }

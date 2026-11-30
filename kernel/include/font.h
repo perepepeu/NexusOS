@@ -14,7 +14,7 @@ struct bitmap_font {
     size_t file_bytes,unicode_bytes,alias_count;
     uint32_t width,height,count,glyph_bytes,stride;
     const struct font_alias *index;
-    bool builtin;
+    bool builtin,sequences;
 };
 struct glyph_bitmap { const uint8_t *bytes; unsigned int width,height,stride; bool present; };
 const struct bitmap_font *font_builtin(void);

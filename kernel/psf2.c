@@ -15,12 +15,13 @@ enum font_result psf2_open(struct bitmap_font *out,const void *file,size_t bytes
     uint32_t stride=(width+7)/8;
     if(size!=stride*height || header<32) return FONT_FORMAT;
     if(header>bytes || (uint64_t)count*size>bytes-header) return FONT_TRUNCATED;
-    size_t at=header+(size_t)count*size,aliases=0;
+    size_t at=header+(size_t)count*size,aliases=0;bool has_sequences=false;
     if(r32(p+12)&1) {
         for(uint32_t glyph=0;glyph<count;++glyph) {
             bool sequence=false,have_scalar=false;
             while(at<bytes && p[at]!=0xff) {
                 if(p[at]==0xfe) {
+                    has_sequences=true;
                     if(sequence && !have_scalar) return FONT_UNICODE;
                     sequence=true;have_scalar=false;++at;continue;
                 }
@@ -36,7 +37,7 @@ enum font_result psf2_open(struct bitmap_font *out,const void *file,size_t bytes
     if(at!=bytes) return FONT_FORMAT;
     size_t bitmap_end=header+(size_t)count*size;
     *out=(struct bitmap_font){.file=p,.file_bytes=bytes,.bitmaps=p+header,.width=width,.height=height,.count=count,.glyph_bytes=size,.stride=stride,
-        .unicode=(r32(p+12)&1) ? p+bitmap_end:0,.unicode_bytes=bytes-bitmap_end,.alias_count=aliases};
+        .unicode=(r32(p+12)&1) ? p+bitmap_end:0,.unicode_bytes=bytes-bitmap_end,.alias_count=aliases,.sequences=has_sequences};
     return FONT_OK;
 }
 static bool greater(struct font_alias a,struct font_alias b) { return a.codepoint>b.codepoint || (a.codepoint==b.codepoint && a.glyph>b.glyph); }
@@ -86,7 +87,7 @@ struct glyph_bitmap font_get(const struct bitmap_font *font,uint32_t c) {
     return (struct glyph_bitmap){0,font->width,font->height,font->stride,false};
 }
 struct glyph_bitmap font_sequence(const struct bitmap_font *font,const char *text,size_t bytes) {
-    if(!font || !font->unicode)return (struct glyph_bitmap){0};
+    if(!font || !font->unicode || !font->sequences)return (struct glyph_bitmap){0};
     size_t at=0;uint32_t id=0;
     while(at<font->unicode_bytes) {
         uint8_t byte=font->unicode[at];

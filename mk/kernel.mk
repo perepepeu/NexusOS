@@ -37,6 +37,11 @@ KERNEL_SOURCES := \
     kernel/graphics2d_text.c \
     kernel/graphics_present.c \
     kernel/graphics_cursor.c \
+    kernel/graphics_text.c \
+    kernel/graphics_assets.c \
+    kernel/graphics_assets_vfs.c \
+    kernel/graphics_resources.c \
+    kernel/graphics_resources_selftest.c \
     kernel/cursor_selftest.c \
     kernel/graphics_present_kernel.c \
     kernel/graphics_present_selftest.c \

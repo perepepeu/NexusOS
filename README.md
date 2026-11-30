@@ -34,6 +34,12 @@ indicadores de resize e espera animada. Fica acima da cena, preserva o fundo e
 os botoes ao mover/ocultar. Para experimentar no QEMU: `make run-cursor`;
 o terminal padrao continua sem ativar um desktop.
 
+[Texto e recursos graficos](docs/graphics-resources.md) reutilizam Terminus,
+PSF2 e grafemas Unicode em superficies, com medicao, alinhamento, quebra e
+recorte. Imagens BMP 24/32-bit sao carregadas pelo VFS com validacao de limites;
+doze icones proprios e recursos de pintura de controles usam pt-BR/en-US.
+Para validar texto, imagens e liberacao de recursos: `make check-graphics-resources`.
+
 ## HAL e portabilidade
 
 A v0.5 mantem o backend x86-64/PC, com os contratos e limites documentados. Veja
@@ -77,8 +83,8 @@ make check-nmi
 make check-time
 ```
 
-A configuracao atual de `make check-release` inclui 30 suites, com apresentacao
-grafica por software, mouse e cursor. A release v0.5 foi aprovada nas 27 suites existentes na
+A configuracao atual de `make check-release` inclui 31 suites, com apresentacao
+grafica por software, mouse, cursor e recursos de texto/imagem. A release v0.5 foi aprovada nas 27 suites existentes na
 publicacao; os hashes estao nas [notas da versao](docs/releases/v0.5.md).
 Resultados adicionais ficam no [CHANGELOG.md](CHANGELOG.md#em-desenvolvimento)
 e nos guias por assunto. Uma ISO de publicacao exige resultados correspondentes

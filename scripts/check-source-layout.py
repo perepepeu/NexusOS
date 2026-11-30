@@ -51,7 +51,8 @@ for filename,pattern in boundaries.items():
     if re.search(pattern,(root/filename).read_text()):errors.append(f"{filename}: device boundary violation")
 # Filesystem and text/UI policy must never acquire hardware transports.
 subsystems=("vfs", "ramfs", "bootfs", "fat32", "settings", "font", "psf2",
-            "renderer", "grapheme", "utf8", "completion", "shell", "table", "terminal_view", "devices")
+            "renderer", "grapheme", "utf8", "completion", "shell", "table", "terminal_view", "devices",
+            "graphics_text", "graphics_assets", "graphics_resources")
 transport=re.compile(r'\b(?:in[bwl]|out[bwl]|hal_io_\w+|hal_mmio_\w+)\s*\(')
 for path in (root/"kernel").glob("*.c"):
     if any(path.stem==name or path.stem.startswith(name+"_") for name in subsystems):

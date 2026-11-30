@@ -1,0 +1,146 @@
+{
+  "date": "2026-11-30",
+  "timezone": "America/Bahia",
+  "passed": true,
+  "scope": "v0.6 stage 6: reusable graphical text, owned PSF2/BMP VFS resources and original icons/control painting",
+  "version_file": "0.5",
+  "source_hash_encoding": "CRLF normalized to LF, matching Git text attributes",
+  "sources_sha256": {
+    "Makefile": "f6f7b411132a517ba4f16b0b9477e7d4f185b66a4fcfd9ec41002068069b8a72",
+    "kernel/graphics_assets.c": "894c0c02ed8630128956a9974c30ab6184e22d2bc9f6d809fb689ee1087aa73b",
+    "kernel/graphics_assets_vfs.c": "7dc38eab63f60b6b8eeca92e891e5a2214cbaa0cb892a92588edfd4024113eca",
+    "kernel/graphics_resources.c": "643bc9196d796a5a10ce1ce53ef0773abe5f2f9e43c9c26c7221e4b113739e61",
+    "kernel/graphics_resources_selftest.c": "72ff5625781dd057e272e0fa9fe9029d42dcbf188eb39a111ae1895416b70fd7",
+    "kernel/graphics_text.c": "a57916636d7bccc835a719487b57c18b2c49085f3593679c483243e042f60644",
+    "kernel/include/font.h": "7fff792944ac36e2da95026bf94db2fb155bda8a065b69ae6b94cf66f64ba054",
+    "kernel/include/graphics_assets.h": "5f2d182218f2b22b874c1c8a07d268be367348451d0af3cafe234c2db867ba72",
+    "kernel/include/graphics_present_kernel.h": "54ca12a1f71521e5699ce3adfc11891e8e200e240fb88b3c932c22c1194674be",
+    "kernel/include/graphics_resources.h": "a6d72160f8bed0f445b6464908a7116bcc718b3e1ff7ecca3a1047277d4b8c39",
+    "kernel/include/graphics_text.h": "5527c598cff418751c76af5992ab586859059ccef410af6aa900f63476e4a766",
+    "kernel/include/renderer.h": "92926bd399596fcd2b5eab1e38f7bdb13d66e829452bbfc6239bc2b027ebb323",
+    "kernel/main.c": "68bffa549eb41404222ef0de2c53e86f8f2e4b3c1f66d2b05a89601b9f82c48c",
+    "kernel/psf2.c": "ad71565e2570f8efd083d4e6b5a18815d61a929903752b8844a1da32d7eb92f1",
+    "kernel/renderer.c": "ad651d385d2081793b1e4822f7e8d6dafc657323101bd03931cd47d29b6cf671",
+    "locales/en-US.json": "0a575da1030446f2e1679d12f53819889182f80c63199cc8250671ed74aba603",
+    "locales/pt-BR.json": "325b6dcc040c07857710a31736ecbcfc692f7f255907976af79e159490a1c221",
+    "mk/kernel.mk": "a0342bed66d71323ea88534e9a4e604e3b71fed22246d6f09e2256dabaed4d3e",
+    "scripts/check-graphics-resources.py": "efc9f2582d964df1ca9cf930d35f2d229e20901f3f1a3049ffeeb41c32e93d66",
+    "scripts/check-release.py": "4a6287dadac068dd5d9007c2687d85bf8bd444e194813ecee5dfd537b408101d",
+    "scripts/check-source-layout.py": "4118381c9cc166404cbcec93a482bf06d38016d31f82764f3567f38595ac33fb",
+    "tests/graphics_assets_test.c": "852724c85937402c3409d4f27df254f1488aa6e7ab283432bcb88c1dbd8a3cb8",
+    "tests/graphics_assets_vfs_test.c": "0b51684ae3dd9f89f1eea488a581e39655840a5a42795b428f496313055b082e",
+    "tests/graphics_resources_test.c": "01987f9a72756b455660821664771934e7e90263f74f787e74a81a0d6b1468b0",
+    "tests/graphics_text_test.c": "d6acddec22a7701a729dc44bc8ccd24ede0409a9f829a157f82088116fbca1d4"
+  },
+  "tested_artifacts_sha256": {
+    "build/kernel.elf": "39ae191494cb49305dc7f72e27aaf782976aa2dc27a807d3c1a03ce3e77d94ee",
+    "build/nexusos-graphics-resources.iso": "d1f8b0eb4578a5a3adb9ca2c0f306c5966d1821d02fe90de19b3bd1d9ac5bac3"
+  },
+  "base_iso_sha256_after_regression": "4bee7198037533abfcafbab333bffb11d02320bd6e12b550fdcb62fb974fe6e2",
+  "logs_sha256": {
+    "build/v0.6-stage6/unit.log": "65f152a3e6fe13b11e023bc43f9cc0212b9138b5797a27c39e6609ef8646bbb6",
+    "build/v0.6-stage6/build-final.log": "6ab77b7b614258ec29f71641d13232c5e1d4a773437c307f60ba74ef9fd43dee",
+    "build/v0.6-stage6/resources.log": "da5e4b09b81c91f1c9509c40265f88984959078c8456a35100682e45184fa026",
+    "build/v0.6-stage6/settings.log": "ac251fadf24331d7a08a4bad75b6e132d88cf7ede9d898d4aa67155c77209b42",
+    "build/v0.6-stage6/layouts.log": "e18e0a234ba5131b8100bc4c13ea5608be934490e8c288b9c840bedbd26a06d6",
+    "build/modern-settings-create-bios.log": "987e02d3338f903c414167b4ecf071d9e6966653fe1ae2d9c677e4a921802ca4",
+    "build/modern-settings-reboot-bios.log": "55211345892b07c7eae210356bf719c8de74c30e80176acf8822778148dd1370",
+    "build/modern-settings-recovery-bios.log": "fcf5c54f4a45a3760beef02079cead52f84d7cd0af244bbea8a582ff046a201e",
+    "build/settings-partitions-bios.log": "fcc168c10e129b2d3fa824c5f311d86e90dc0446327d680d0505c0f2570561bd",
+    "build/settings-partitions-reboot-bios.log": "4beec5073488ecfd1bc0acc27a889039194d0de5f2100d18e3954b0185931554",
+    "build/keyboard-layouts-bios.log": "9a159059736c05a4462d967713d897455632d532ef8d8a44856dba4f88ada539",
+    "build/keyboard-layouts-uefi.log": "a44773fd469bca39f8eb40972a1ddb5a6f9fd80dd9d1a4ac8dde028b6f9e4dc2"
+  },
+  "c_unit_targets_passed": [
+    "check-graphics-text-unit",
+    "check-graphics-assets-unit",
+    "check-graphics-assets-vfs-unit",
+    "check-graphics-resources-unit",
+    "check-renderer-unit",
+    "check-console-unit",
+    "check-grapheme-unit",
+    "check-settings-unit"
+  ],
+  "new_unit_flags": "-O2 -fsanitize=address,undefined -fno-sanitize-recover=all; native VFS host target also -fno-builtin",
+  "official_unicode_grapheme_vectors": 766,
+  "bmp_mutation_cases": 2000,
+  "source_layout_passed": true,
+  "kernel_objects_audited": 133,
+  "qemu_commands": [
+    "python3 scripts/check-graphics-resources.py",
+    "python3 scripts/check-terminal-settings.py --quick",
+    "python3 scripts/check-keyboard-layouts.py"
+  ],
+  "qemu_boots": 9,
+  "graphics_resources": {
+    "passed": true,
+    "kernel_sha256": "39ae191494cb49305dc7f72e27aaf782976aa2dc27a807d3c1a03ce3e77d94ee",
+    "iso": "build/nexusos-graphics-resources.iso",
+    "iso_sha256": "d1f8b0eb4578a5a3adb9ca2c0f306c5966d1821d02fe90de19b3bd1d9ac5bac3",
+    "viewport": [
+      160,
+      160
+    ],
+    "results": [
+      {
+        "mode": "bios",
+        "hash_pt_BR": 3089964763,
+        "hash_en_US": 1844551417,
+        "pmm_before": 8,
+        "pmm_after": 8,
+        "heap_before": 0,
+        "heap_after": 0,
+        "fds_before": 0,
+        "fds_after": 0,
+        "passed": true,
+        "serial_log": "build/graphics-resources-bios.log",
+        "log_sha256": "5a121cc0112c2fbe09b395bd9bfe6a95dccaac86c10fe7bc34693b257a515b30"
+      },
+      {
+        "mode": "uefi",
+        "hash_pt_BR": 3089964763,
+        "hash_en_US": 1844551417,
+        "pmm_before": 8,
+        "pmm_after": 8,
+        "heap_before": 0,
+        "heap_after": 0,
+        "fds_before": 0,
+        "fds_after": 0,
+        "passed": true,
+        "serial_log": "build/graphics-resources-uefi.log",
+        "log_sha256": "52b1b7267ba926440f06007528c3a154fe6c0f4a2a076441227620fb10a64f59"
+      }
+    ],
+    "limits": "Dedicated boot selftest; pixel assertions in kernel, two localized frames. No window server or user GUI applications."
+  },
+  "terminal_settings": [
+    {
+      "mode": "bios",
+      "passed": true
+    },
+    {
+      "mode": "bios",
+      "partitions": 2,
+      "passed": true
+    }
+  ],
+  "keyboard_layouts": [
+    {
+      "mode": "bios",
+      "passed": true
+    },
+    {
+      "mode": "uefi",
+      "passed": true
+    }
+  ],
+  "release_suites_configured": 31,
+  "limits": [
+    "Stage 6 only; controls provide painting resources, without widget event behavior or new GUI syscalls.",
+    "BMP subset: 40-byte DIB, BI_RGB, opaque 24/32-bit, 2048 axes, 16 MiB output, 20 MiB input.",
+    "Graphical text uses fixed bitmap cells, supported composition and fallbacks; no new proportional font or complex shaping.",
+    "Resource QEMU assertions cover a restored 160x160 viewport and synthetic VFS fixtures, not a full desktop.",
+    "Settings --quick executes five BIOS boots including reboot/recovery/two-partition persistence; UEFI settings suite was not rerun.",
+    "Full 31-suite release regression and prolonged stability test were not run. Dedicated graphical ISO/kernel hashes were checked before and after its suite."
+  ]
+}

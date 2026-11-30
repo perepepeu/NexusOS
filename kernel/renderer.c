@@ -34,12 +34,10 @@ static void bitmap(const struct text_surface *s,const struct glyph_bitmap *g,con
             if(x<=SIZE_MAX-col*style->scale-dx && y<=SIZE_MAX-row*style->scale-dy)pixel(s,x+col*style->scale+dx,y+row*style->scale+dy,color);
     }
 }
-void renderer_cluster(const struct text_surface *s,const struct bitmap_font *font,const struct text_style *style,size_t x,size_t y,const char *text,size_t bytes) {
-    if(!renderer_surface_valid(s) || !font || !style_valid(style) || x>=s->width || y>=s->height)return;
-    renderer_fill(s,x,y,renderer_cell_width(font,style),renderer_cell_height(font,style),style->background);
-    if(!bytes)return;
+void renderer_cluster_glyphs(const struct bitmap_font *font,const char *text,size_t bytes,renderer_glyph_sink sink,void *context) {
+    if(!font || !text || !bytes || !sink)return;
     struct glyph_bitmap sequence=font_sequence(font,text,bytes);
-    if(sequence.present){bitmap(s,&sequence,style,x,y,false);return;}
+    if(sequence.present){sink(context,&sequence,false);return;}
     uint32_t base=0xfffd;size_t first=utf8_decode(text,bytes,&base);if(!first)first=1;
     bool leading=unicode_mark(base);if(leading)base=0x25cc;
     uint32_t composed=base;unsigned int last=0;
@@ -51,7 +49,7 @@ void renderer_cluster(const struct text_surface *s,const struct bitmap_font *fon
     }
     struct glyph_bitmap g=font_get(font,composed);bool use_composed=g.present;
     if(!use_composed)g=font_get(font,base);
-    bitmap(s,&g,style,x,y,false);
+    sink(context,&g,false);
     uint32_t current=base;last=0;
     for(size_t at=leading ? 0:first;at<bytes;) {
         uint32_t c=0xfffd;size_t n=utf8_decode(text+at,bytes-at,&c);if(!n)n=1;
@@ -60,9 +58,18 @@ void renderer_cluster(const struct text_surface *s,const struct bitmap_font *fon
         else {
             last=cc;
             if(c!=0x200c && c!=0x200d && !(c>=0xfe00 && c<=0xfe0f) && !(c>=0xe0100 && c<=0xe01ef)) {
-                g=font_get(font,c);bitmap(s,&g,style,x,y,true);
+                g=font_get(font,c);sink(context,&g,true);
             }
         }
         at+=n;
     }
+}
+struct legacy_sink { const struct text_surface *surface;const struct text_style *style;size_t x,y; };
+static void legacy_glyph(void *context,const struct glyph_bitmap *g,bool mark) {
+    struct legacy_sink *c=context;bitmap(c->surface,g,c->style,c->x,c->y,mark);
+}
+void renderer_cluster(const struct text_surface *s,const struct bitmap_font *font,const struct text_style *style,size_t x,size_t y,const char *text,size_t bytes) {
+    if(!renderer_surface_valid(s) || !font || !style_valid(style) || x>=s->width || y>=s->height)return;
+    renderer_fill(s,x,y,renderer_cell_width(font,style),renderer_cell_height(font,style),style->background);
+    struct legacy_sink context={s,style,x,y};renderer_cluster_glyphs(font,text,bytes,legacy_glyph,&context);
 }

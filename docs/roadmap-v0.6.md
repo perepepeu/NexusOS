@@ -152,5 +152,35 @@ de cursor/apresentacao em BIOS/UEFI; 38 capturas de viewport conferidas, memoria
 recuperada e terminal US/ABNT2 preservado. Veja os
 [resultados e hashes](measurements/v0.6-cursor-validation.json).
 
+## Etapa 6 — Fontes, texto e recursos graficos
+
+Situacao: concluida, 14/14 itens; implementacao e validacoes registradas.
+
+- [x] Reutilizar fontes Terminus e PSF2
+- [x] Reutilizar UTF-8 e grafemas Unicode
+- [x] Implementar renderizacao de texto em superficies
+- [x] Implementar medicao de largura e altura
+- [x] Implementar alinhamento horizontal e vertical
+- [x] Implementar quebra e recorte de texto
+- [x] Preservar marcas combinantes suportadas
+- [x] Implementar carregamento de imagens BMP pelo VFS
+- [x] Validar formatos, tamanhos e limites das imagens
+- [x] Criar biblioteca inicial de icones originais
+- [x] Criar recursos graficos para botoes e controles
+- [x] Selecionar tipografia legivel para a interface
+- [x] Preservar internacionalizacao pt-BR/en-US
+- [x] Testar textos, fontes e imagens invalidos
+
+O [guia de texto e recursos](graphics-resources.md) descreve APIs, limites,
+propriedade, Terminus 8x16, perfil BMP e controles de pintura. O console e a
+interface compartilham composicao de glifos; recursos VFS nao alteram fonte,
+idioma ou cwd do terminal. Doze icones originais e oito rotulos traduzidos.
+
+Validacao: oito alvos C com ASan/UBSan, 766 vetores Unicode, 2000 mutacoes BMP,
+checker, build/ISO e auditoria de 133 objetos. Nove boots QEMU: recursos e layouts
+em BIOS/UEFI, fontes/configuracao e recuperacao em BIOS, incluindo duas particoes.
+PMM 8->8 paginas, heap 0->0 e descritores 0->0 no autoteste grafico. Veja os
+[resultados e hashes](measurements/v0.6-graphics-resources-validation.json).
+
 Nenhuma etapa seguinte foi recebida ou autorizada. Aguardar novo checklist e
 autorizacao antes de implementar outra parte do subsistema grafico.
