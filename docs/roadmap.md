@@ -1,5 +1,8 @@
 # Roadmap NexusOS v0.5
 
+O planejamento da interface grafica esta no [roadmap v0.6](roadmap-v0.6.md).
+Este documento conserva as entregas da v0.5.
+
 A v0.5 prepara a HAL e a separacao entre kernel, arquitetura e plataforma.
 A versao publicada e v0.5; os contratos, limites e resultados estao nas notas da versao.
 

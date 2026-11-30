@@ -1,0 +1,199 @@
+{
+  "version": "0.5",
+  "source_commit": "74153d701b4f7d6c88cbfff8005bd6ed554b864c",
+  "iso": "build/release/v0.5/NexusOS-0.5-x86_64.iso",
+  "iso_sha256": "28b0de7433bd764f98328e7075a28129a1e4343377822976e8c9f2cbeddbd514",
+  "started_utc": "2026-11-30T01:30:59.978689+00:00",
+  "passed": true,
+  "qemu": "QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)",
+  "method": "Sequential q35/TCG/128MiB/one-vCPU, 3 fresh boots per firmware. Boot includes firmware/QMP. First boot per firmware: existing performance workload, 5 clear commands, and memory after cleanup. Command timing excludes typed input, includes serial/prompt and polling; clear is not a compositor/FPS benchmark. Idle CPU is host QEMU CPU seconds / 5 seconds wall time; guest memory is distinct from QEMU RSS. FAT32 16KiB copies use disposable cached disks. No physical hardware claims.",
+  "results": {
+    "bios": {
+      "boot_seconds": [
+        5.0754186080012005,
+        4.721532503999697,
+        4.728352022000763
+      ],
+      "framebuffer": {
+        "width": 1280,
+        "height": 800,
+        "pitch": 5120,
+        "bpp": 32
+      },
+      "workload": {
+        "kernel_and_modules_bytes": 2535424,
+        "pmm": {
+          "total_pages": 31340,
+          "free_pages": 31331,
+          "allocated_pages": 8,
+          "metadata_pages": 1
+        },
+        "heap_before": {
+          "allocations": 0,
+          "arenas": 0,
+          "requested_bytes": 0,
+          "mapped_bytes": 0
+        },
+        "idle_cpu_fraction": 0.027995807862936276,
+        "scheduler": [
+          {
+            "wall_seconds": 3.54338327899859,
+            "preemptions": 70,
+            "switches": 91,
+            "preemptions_per_second": 19.755130757343018,
+            "busy_cpu_percent": [
+              52.3,
+              47.6
+            ]
+          },
+          {
+            "wall_seconds": 3.574849570000879,
+            "preemptions": 64,
+            "switches": 85,
+            "preemptions_per_second": 17.902851224026264,
+            "busy_cpu_percent": [
+              52.3,
+              47.6
+            ]
+          },
+          {
+            "wall_seconds": 3.4286039540002093,
+            "preemptions": 64,
+            "switches": 85,
+            "preemptions_per_second": 18.666489585456535,
+            "busy_cpu_percent": [
+              52.3,
+              47.6
+            ]
+          }
+        ],
+        "copy_sync_seconds": [
+          3.127202131001468,
+          3.093865785001981,
+          3.1425621319995116,
+          3.1826463249999506,
+          3.1730460169983417
+        ],
+        "copy_payload_bytes": 16384,
+        "copy_payload_bytes_per_second": 5213.580292707016,
+        "heap_after": {
+          "allocations": 0,
+          "arenas": 0,
+          "requested_bytes": 0,
+          "mapped_bytes": 0
+        }
+      },
+      "clear_seconds": [
+        0.03968492400053947,
+        0.039966308999282774,
+        0.040028268998867134,
+        0.04035092999947665,
+        0.04033918999994057
+      ],
+      "heap_after_clear": {
+        "allocations": 0,
+        "arenas": 0,
+        "requested_bytes": 0,
+        "mapped_bytes": 0
+      },
+      "pmm_after_cleanup_text": "Physical allocator for 4 KiB pages\r\nTotal pages: 31340\r\nFree pages: 31331\r\nAllocated pages: 8\r\nMetadata pages: 1\r\nPhysical bitmap: 0x7a000\r\nBitmap bytes: 3918\r\nUsable ranges: 5\r\n",
+      "qemu_rss_kib": 68088,
+      "boot_median_seconds": 4.728352022000763,
+      "clear_median_seconds": 0.040028268998867134
+    },
+    "uefi": {
+      "boot_seconds": [
+        11.817799252999976,
+        12.381783589999031,
+        13.774637466000058
+      ],
+      "framebuffer": {
+        "width": 1280,
+        "height": 800,
+        "pitch": 5120,
+        "bpp": 32
+      },
+      "workload": {
+        "kernel_and_modules_bytes": 2535424,
+        "pmm": {
+          "total_pages": 18827,
+          "free_pages": 18818,
+          "allocated_pages": 8,
+          "metadata_pages": 1
+        },
+        "heap_before": {
+          "allocations": 0,
+          "arenas": 0,
+          "requested_bytes": 0,
+          "mapped_bytes": 0
+        },
+        "idle_cpu_fraction": 0.027996425797107316,
+        "scheduler": [
+          {
+            "wall_seconds": 3.8079657519992907,
+            "preemptions": 70,
+            "switches": 91,
+            "preemptions_per_second": 18.3825182679881,
+            "busy_cpu_percent": [
+              52.3,
+              47.6
+            ]
+          },
+          {
+            "wall_seconds": 3.7686347290000413,
+            "preemptions": 64,
+            "switches": 85,
+            "preemptions_per_second": 16.98227729726982,
+            "busy_cpu_percent": [
+              52.3,
+              47.6
+            ]
+          },
+          {
+            "wall_seconds": 3.478866780998942,
+            "preemptions": 64,
+            "switches": 85,
+            "preemptions_per_second": 18.39679528677516,
+            "busy_cpu_percent": [
+              52.3,
+              47.6
+            ]
+          }
+        ],
+        "copy_sync_seconds": [
+          3.114299700000629,
+          3.1344877609990363,
+          3.1679899329992622,
+          3.1898541479986307,
+          3.2032549450013903
+        ],
+        "copy_payload_bytes": 16384,
+        "copy_payload_bytes_per_second": 5171.733606012003,
+        "heap_after": {
+          "allocations": 0,
+          "arenas": 0,
+          "requested_bytes": 0,
+          "mapped_bytes": 0
+        }
+      },
+      "clear_seconds": [
+        0.039737949999107514,
+        0.04021744599958765,
+        0.03989392800031055,
+        0.04027385100016545,
+        0.0409148250000726
+      ],
+      "heap_after_clear": {
+        "allocations": 0,
+        "arenas": 0,
+        "requested_bytes": 0,
+        "mapped_bytes": 0
+      },
+      "pmm_after_cleanup_text": "Physical allocator for 4 KiB pages\r\nTotal pages: 18827\r\nFree pages: 18818\r\nAllocated pages: 8\r\nMetadata pages: 1\r\nPhysical bitmap: 0x1000\r\nBitmap bytes: 2354\r\nUsable ranges: 8\r\n",
+      "qemu_rss_kib": 201652,
+      "boot_median_seconds": 12.381783589999031,
+      "clear_median_seconds": 0.04021744599958765
+    }
+  },
+  "finished_utc": "2026-11-30T01:34:36.945126+00:00"
+}

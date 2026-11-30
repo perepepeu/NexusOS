@@ -9,6 +9,16 @@ A v0.5 separa a HAL, arquitetura, plataforma, drivers e boot, preservando arquiv
 ELF e terminal. Inclui `devices` e artefatos de build por arquitetura. Veja as
 [notas da versao](docs/releases/v0.5.md) e o [guia de uso](docs/terminal-modern.md).
 
+## Interface grafica
+
+A v0.6 esta em planejamento para um desktop proprio, com servidor grafico e
+aplicativos independentes em modo usuario, preservando o terminal e os recursos
+existentes. A [arquitetura grafica proposta](docs/graphics-plan.md) documenta
+superficies, protocolo, isolamento, limites e identidade visual. Veja a
+[referencia de desempenho da v0.5](docs/graphics-baseline.md) e o
+[roadmap v0.6](docs/roadmap-v0.6.md). A interface e os comandos `gui`/`exitgui`
+ainda nao estao implementados.
+
 ## HAL e portabilidade
 
 A v0.5 mantem o backend x86-64/PC, com os contratos e limites documentados. Veja

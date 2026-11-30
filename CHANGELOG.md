@@ -2,6 +2,9 @@
 
 ## Em desenvolvimento
 
+- Planejamento grafico da v0.6: auditoria do renderizador/framebuffer, arquitetura com broker no kernel e compositor/aplicativos em modo usuario, protocolo inicial, propriedade de superficies, quotas, seguranca, boot/retorno ao terminal e identidade visual documentados. Dependencias incluem mapas de usuario maiores e IPC; GUI e novos comandos ainda nao implementados.
+- Referencia medida na ISO publicada v0.5: seis boots BIOS/UEFI, RAM/heap, CPU ociosa, clear, escalonamento e copias FAT32; coletor reproduzivel e dados brutos publicados no guia grafico. Quatro alvos locais C com ASan/UBSan e checker de fronteiras aprovados; kernel, ABI, drivers, boot e VERSION permanecem intactos.
+
 ## 0.5 - 2026-11-29
 
 - HAL para CPU, IRQs, tempo, memoria, contexto e energia; BootInfo e mecanismos nativos separados dos consumidores genericos.
