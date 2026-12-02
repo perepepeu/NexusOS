@@ -25,6 +25,10 @@ static size_t changes(struct wm_service *s,const struct window_manager *before,c
         }
     }
     if (before->focus!=after->focus && now) { out[n]=(struct delivery){now->endpoint,message(s,GUI_EVENT_FOCUS,now->id)};out[n++].message.data[0]=1; }
+    for (unsigned int i=0;i<WM_MAX;++i) {
+        const struct wm_window *w=&after->windows[i];if (!w->id || wm_find(before,w->id)) continue;
+        out[n]=(struct delivery){w->endpoint,message(s,GUI_EVENT_MOVED,w->id)};out[n].message.data[0]=w->rect.x;out[n++].message.data[1]=w->rect.y;
+    }
     return n;
 }
 static int64_t deliver(struct wm_service *s,const struct window_manager *trial,uint64_t reaped) {
@@ -88,7 +92,7 @@ int64_t wm_service_packet(struct wm_service *s,const struct gui_packet *p) {
         struct window_manager trial=s->manager;unsigned int offset=16+(trial.count%4)*24;
         if (!wm_create(&trial,UINT64_MAX,p->sender,(uint64_t)pid,(struct gfx_rect){trial.workarea.x+(int32_t)offset,trial.workarea.y+(int32_t)offset,(uint32_t)m->data[0],(uint32_t)m->data[1]},GFX_ICON_TERMINAL,"NexusOS",7)) return -USER_ENOSPC;
         const struct wm_window *old=wm_find(&s->manager,s->manager.focus);
-        if (control(s,GUI_SERVER_CAPACITY,p->sender)<2 || (old && control(s,GUI_SERVER_CAPACITY,old->endpoint)<(old->endpoint==p->sender ? 3:1))) return -USER_EAGAIN;
+        if (control(s,GUI_SERVER_CAPACITY,p->sender)<3 || (old && control(s,GUI_SERVER_CAPACITY,old->endpoint)<(old->endpoint==p->sender ? 4:1))) return -USER_EAGAIN;
         struct gui_message allocate=message(s,GUI_SERVER_ALLOCATE,p->sender);const struct wm_window *w=wm_find(&trial,UINT64_MAX);allocate.data[0]=(int32_t)w->rect.width;allocate.data[1]=(int32_t)w->rect.height;
         int64_t id=s->send(s->context,s->server.handle,&allocate);if (id<=0) return id;
         for (unsigned int i=0;i<WM_MAX;++i) if (trial.windows[i].id==UINT64_MAX) { trial.windows[i].id=(uint64_t)id;memset(s->titles[i],0,sizeof s->titles[i]);s->title_bytes[i]=0; }

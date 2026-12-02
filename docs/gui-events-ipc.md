@@ -216,3 +216,13 @@ janela; data[0..1] contem handle uint64, data[2..3] geracao uint64 e data[4..5]
 largura/altura. Handle zero indica retirada explicita. Avisos antigos podem ser
 ignorados se a janela/superficie ja foi aposentada. CREATE/WRITE/COMMIT/DESTROY
 usam a syscall 22 com copia validada; nao permitem envio direto entre clientes.
+
+## Clientes LibGUI
+
+A [LibGUI](libgui.md) encapsula esses contratos em modo usuario. Ao criar uma
+janela, o gerenciador envia MOVED depois de CREATED/FOCUS, com a origem real;
+clientes anteriores podem ignorar o evento. O servidor verifica antecipadamente
+as tres vagas necessarias no endpoint novo (quatro ao trocar foco dentro do
+mesmo endpoint). Lifecycle identifica o handle do servidor no pacote; entrada
+fisica roteada e LOST usam remetente zero. A biblioteca valida essas origens,
+epoca e janela e preserva o frame local durante upload/publicacao pendente.

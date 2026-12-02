@@ -16,8 +16,8 @@ aplicativos independentes em modo usuario, preservando o terminal e os recursos
 existentes. A [arquitetura grafica proposta](docs/graphics-plan.md) documenta
 superficies, protocolo, isolamento, limites e identidade visual. Veja a
 [referencia de desempenho da v0.5](docs/graphics-baseline.md) e o
-[roadmap v0.6](docs/roadmap-v0.6.md). A interface e os comandos `gui`/`exitgui`
-ainda nao estao implementados.
+[roadmap v0.6](docs/roadmap-v0.6.md). O desktop automatico e os comandos
+`gui`/`exitgui` ainda nao estao implementados.
 
 O [motor grafico 2D](docs/graphics2d.md) fornece superficies validadas,
 formas, recorte, blitting, alpha, gradientes, sombras e redimensionamento.
@@ -57,6 +57,12 @@ Oferece duracao configuravel, desativacao e fallback adaptativo, mantendo
 superficies vivas ate o fim das animacoes. Experimente `make run-compositor`;
 F6/F7/F8 configuram efeitos e F12 retorna ao terminal. O desktop completo e o
 servidor grafico de producao em modo usuario permanecem em desenvolvimento.
+
+A [LibGUI](docs/libgui.md) oferece API C para janelas, eventos, publicacao de
+pixels, temas e controles com teclado/mouse. Inclui texto Unicode, botoes,
+textboxes, paineis, checkbox, progresso, scrollbar, menus, sliders e dialogos.
+Experimente os dois aplicativos Ring 3 independentes com `make run-libgui`;
+Tab/Shift+Tab navegam e F12 restaura o terminal. O guia inclui contratos e C.
 
 ## HAL e portabilidade
 
@@ -101,8 +107,9 @@ make check-nmi
 make check-time
 ```
 
-A configuracao atual de `make check-release` inclui 34 suites, com apresentacao
-grafica, mouse, cursor, recursos de texto/imagem, IPC, janelas e compositor. A release v0.5 foi aprovada nas 27 suites existentes na
+A configuracao atual de `make check-release` inclui 35 suites, com apresentacao
+grafica, mouse, cursor, texto/imagem, IPC, janelas, compositor e LibGUI.
+A release v0.5 foi aprovada nas 27 suites existentes na
 publicacao; os hashes estao nas [notas da versao](docs/releases/v0.5.md).
 Resultados adicionais ficam no [CHANGELOG.md](CHANGELOG.md#em-desenvolvimento)
 e nos guias por assunto. Uma ISO de publicacao exige resultados correspondentes

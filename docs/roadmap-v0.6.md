@@ -292,4 +292,41 @@ Validacao: sete alvos C com ASan/UBSan, build/ISO e auditoria de 144 objetos;
 e memoria restaurada. FPS, CPU e latencia medidos, com limites documentados.
 Veja os [resultados e hashes](measurements/v0.6-compositor-validation.json).
 
+## Etapa 10 — API grafica e LibGUI
+
+Situacao: concluida, 22/22 itens; implementacao e validacoes registradas.
+
+- [x] Definir ABI grafica e contratos publicos
+- [x] Implementar criacao de janelas pelo modo usuario
+- [x] Implementar encerramento de janelas
+- [x] Implementar acesso controlado as superficies
+- [x] Implementar solicitacao de redesenho
+- [x] Implementar obtencao de eventos
+- [x] Implementar biblioteca LibGUI
+- [x] Implementar componentes basicos de texto
+- [x] Implementar botoes arredondados
+- [x] Implementar caixas de texto
+- [x] Implementar paineis
+- [x] Implementar caixas de selecao
+- [x] Implementar barras de progresso
+- [x] Implementar barras de rolagem
+- [x] Implementar menus suspensos
+- [x] Implementar sliders
+- [x] Implementar caixas de dialogo basicas
+- [x] Implementar navegacao por teclado
+- [x] Implementar estados normal, hover, pressionado e desabilitado
+- [x] Implementar sistema centralizado de temas
+- [x] Documentar API e exemplos em C
+- [x] Executar pelo menos dois aplicativos graficos independentes em Ring 3
+
+O [guia da LibGUI](libgui.md) documenta a API C, ABI preservada, propriedade,
+limites, upload retomavel, controles, temas e exemplos completos. A biblioteca
+roda em Ring 3; o supervisor grafico de diagnostico continua no kernel.
+Nao ha servidor de producao ou desktop automatico nesta entrega.
+
+Validacao: seis alvos C com ASan/UBSan, exemplo C compilado, build/ISO e
+auditoria de 144 objetos. Oito boots QEMU de LibGUI/F12, janelas e compositor;
+46 capturas, dois ELFs distintos em 62/64 paginas, PMM 8->8/heap 0->0 e retorno
+ao terminal US/ABNT2. Veja os [resultados e hashes](measurements/v0.6-libgui-validation.json).
+
 Nenhuma etapa seguinte foi autorizada. Aguardar novo checklist e autorizacao.

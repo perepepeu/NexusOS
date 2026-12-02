@@ -16,6 +16,12 @@ cp fonts/terminus/OFL.txt "$staging/boot/licenses/Terminus-OFL.txt"
 cp unicode/LICENSE.txt "$staging/boot/licenses/Unicode-License.txt"
 cp "$config" "$staging/boot/limine/limine.conf"
 cp "$source_root/kernel.elf" "$staging/boot/kernel.elf"
+for program in gui-controls gui-notes; do
+    if test -f "$source_root/user/$program.elf"; then
+        python3 scripts/check-elf-arch.py x86_64 "$source_root/user/$program.elf"
+        cp "$source_root/user/$program.elf" "$staging/boot/programs/"
+    fi
+done
 cp "$source_root/user/alpha.elf" "$source_root/user/beta.elf" "$source_root/user/fault.elf" "$source_root/user/busy.elf" "$staging/boot/programs/"
 if test -f "$source_root/user/ipc-probe.elf"; then
     python3 scripts/check-elf-arch.py x86_64 "$source_root/user/ipc-probe.elf"

@@ -19,7 +19,7 @@
 /* Diagnostic supervisor only. The reusable model/IPC/painter live in gui/;
  * no manager task or policy is installed in the normal kernel boot. */
 static struct wm_service service;
-static struct compositor compositor;static bool composing;
+static struct compositor compositor;static bool composing,toolkit;
 static unsigned int dock_count;
 static uint64_t input_latency_max,input_latency_total,input_events;
 static uint64_t animation_ns,animation_frames,last_frame_ns;static bool last_active;
@@ -105,25 +105,28 @@ static void redraw(struct gfx_present_kernel *presenter,const struct window_mana
 }
 void window_selftest(const struct video_mode *mode) {
     KASSERT(mode && mode->surface.width>=640 && mode->surface.height>=480);
-    composing=boot_option("selftest=compositor");input_latency_max=input_latency_total=input_events=0;animation_ns=animation_frames=last_frame_ns=0;last_active=false;
-    const struct boot_program *program=programs_find(composing ? "compositor-probe":"window-probe");KASSERT(program && program->validation==ELF64_OK);
+    toolkit=boot_option("selftest=libgui");composing=toolkit || boot_option("selftest=compositor");input_latency_max=input_latency_total=input_events=0;animation_ns=animation_frames=last_frame_ns=0;last_active=false;dock_count=0;
+    const struct boot_program *program=programs_find(toolkit ? "gui-controls":composing ? "compositor-probe":"window-probe");KASSERT(program && program->validation==ELF64_OK);
+    const struct boot_program *second=toolkit ? programs_find("gui-notes"):program;KASSERT(second && second->validation==ELF64_OK);
     struct pmm_stats before,after;pmm_get_stats(&before);struct heap_stats hb,ha;heap_get_stats(&hb);size_t resources=process_resource_count(process_current_pid());
     struct mouse_info mouse;mouse_snapshot(&mouse);KASSERT(mouse.ready);
     struct gfx_surface display;KASSERT(gfx_surface_from_text(&display,&mode->surface));display.width=640;display.height=480;
     uint8_t *saved=process_map_pages(300,VMM_WRITE);KASSERT(saved);for (size_t y=0;y<480;++y) memcpy(saved+y*2560,display.pixels+y*display.pitch,2560);
     struct gfx_present_kernel presenter={0};KASSERT(gfx_present_kernel_init(&presenter,&display,30)==GFX_PRESENT_OK);
+    if (toolkit) KASSERT(gfx_present_configure(&presenter.presenter,30,GFX_QUALITY_LOW,false)==GFX_PRESENT_OK);
     uint8_t *scratch=NULL;
     if (composing) { scratch=process_map_pages(300,VMM_WRITE);KASSERT(scratch);KASSERT(comp_init(&compositor,640,480,scratch,300*HAL_PAGE_SIZE,*graphics_surface_provider(),NULL,(struct comp_config){true,!boot_option("compositor=fixed"),1000,ANIM_SMOOTH,COMP_GENIE})); }
+    if (toolkit) KASSERT(comp_configure(&compositor,(struct comp_config){false,false,0,ANIM_SMOOTH,COMP_INSTANT},hal_time_monotonic_ns()));
     KASSERT(!gui_ipc_start(process_current_pid()));struct gui_connection server;KASSERT(!gui_ipc_open(&server));
     KASSERT(wm_service_init(&service,server,(struct gfx_rect){0,0,640,432},send,NULL));KASSERT(mouse_set_bounds(640,480));
     struct mouse_event pending;while (mouse_read(&pending)) {}
     struct mouse_info current;mouse_snapshot(&current);struct gfx_cursor cursor;KASSERT(gfx_cursor_init(&cursor,640,480));KASSERT(gfx_cursor_move(&cursor,current.x,current.y,current.buttons) && gfx_cursor_show(&cursor,true));
     struct window_manager empty={0};redraw(&presenter,&empty,true,&cursor);uint64_t serial=1;snapshot(serial,&cursor);
-    uint64_t pids[2];process_preempt_disable();pids[0]=process_create_elf(composing ? "compositor-a":"window-a",program->image,program->bytes,NULL);pids[1]=process_create_elf(composing ? "compositor-b":"window-b",program->image,program->bytes,NULL);process_preempt_enable();KASSERT(pids[0] && pids[1]);
+    uint64_t pids[2];process_preempt_disable();pids[0]=process_create_elf(toolkit ? "gui-controls":composing ? "compositor-a":"window-a",program->image,program->bytes,NULL);pids[1]=process_create_elf(toolkit ? "gui-notes":composing ? "compositor-b":"window-b",second->image,second->bytes,NULL);process_preempt_enable();KASSERT(pids[0] && pids[1]);
     uint64_t start=hal_time_ticks();bool done=false,killed=false;unsigned int disconnected=0;
     uint64_t cpu_start=0,idle_start=0;
     if (composing) cpu_sample(&cpu_start,&idle_start);
-    while (!done && (disconnected<2 || (composing && compositor.stats.active)) && hal_time_ticks()-start<6000) {
+    while (!done && (disconnected<2 || (composing && compositor.stats.active)) && hal_time_ticks()-start<(toolkit ? 18000u:6000u)) {
         while (mouse_read(&pending)) {}
         struct gui_packet packet;int64_t result=gui_ipc_receive(server.handle,&packet,composing && compositor.stats.active ? 10:1000);
         if (result==-USER_ETIMEDOUT) { if (composing && compositor.stats.active) { struct window_manager previous=service.manager;redraw(&presenter,&previous,false,&cursor);snapshot(++serial,&cursor); }continue; }
@@ -178,7 +181,7 @@ void window_selftest(const struct video_mode *mode) {
         uint64_t flags=hal_interrupt_save();serial_write("Composite metrics:");number(" wall_ticks=",wall);number(" server_ticks=",cpu-cpu_start);number(" idle_ticks=",idle-idle_start);number(" frames=",compositor.stats.frames);number(" animation_ns=",animation_ns);number(" animation_frames=",animation_frames);number(" render_max_ns=",compositor.stats.render_max_ns);number(" latency_max_ns=",input_latency_max);number(" latency_total_ns=",input_latency_total);number(" input_events=",input_events);number(" peak=",compositor.stats.peak);number(" reductions=",compositor.stats.quality_reductions);serial_write("\n");hal_interrupt_restore(flags);
         comp_destroy(&compositor);
     }
-    for (unsigned int i=0;i<2;++i) { (void)process_kill(pids[i],-9);int status;KASSERT(process_wait(pids[i],&status) && (status==0 || status==-9)); }
+    for (unsigned int i=0;i<2;++i) { (void)process_kill(pids[i],-9);int status;KASSERT(process_wait(pids[i],&status));serial_write("Windows app result:");number(" pid=",pids[i]);number(" status=",status<0 ? (uint32_t)-(int64_t)status:(uint32_t)status);number(" negative=",status<0);serial_write("\n");KASSERT(status==0 || status==-9); }
     KASSERT(!gui_ipc_close(server.handle));KASSERT(gfx_present_kernel_destroy(&presenter)==GFX_PRESENT_OK);
     if (composing) { graphics_surfaces_collect();KASSERT(!graphics_surfaces_bytes() && process_resource_release(scratch)); }
     for (size_t y=0;y<480;++y) { memcpy(display.pixels+y*display.pitch,saved+y*2560,2560);KASSERT(!memcmp(display.pixels+y*display.pitch,saved+y*2560,2560)); }

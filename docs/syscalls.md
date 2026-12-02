@@ -150,3 +150,7 @@ ARGB8888; WRITE sequencial aceita 4..4096 bytes alinhados em quatro bytes.
 COMMIT exige frame inteiro, front sem leitores e vaga no broker. Erros incluem
 EINVAL, EFAULT, EACCES, ENOMEM, ENOSPC, EBUSY e EAGAIN. PID/janela sao validados
 pelo kernel. Veja limites e coleta no [guia do compositor](compositor.md).
+
+A [LibGUI](libgui.md) oferece wrappers de ciclo de vida, eventos e pintura para
+aplicativos C sobre as chamadas 18..22. Nao altera numeros, registros, estruturas
+de transporte ou a compatibilidade das chamadas anteriores.

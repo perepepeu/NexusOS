@@ -2,6 +2,11 @@
 
 ## Em desenvolvimento
 
+- LibGUI estatica em modo usuario com API C versionada, criacao/encerramento de janela, eventos bloqueantes, coordenadas de cliente e publicacao segura sobre a ABI 18..22 existente. Uploads limitados por chamada retomam apos backpressure sem alterar o frame em envio; callbacks desenham somente no canvas proprio. Posicao inicial MOVED fornecida pelo servidor, sem novas syscalls ou drivers.
+- Controles de texto/grafemas Unicode, botoes arredondados, textboxes, paineis, checkbox, progresso, scrollbar, menus, sliders e dialogos modais. Navegacao por teclado, quatro estados e temas centralizados; exemplos Controls e Notes ligados em ELFs distintos para Ring 3, respeitando as 64 paginas por processo. make run-libgui inicia o diagnostico e F12 restaura o terminal; guias e exemplos C documentados.
+
+- Validacao da LibGUI: seis alvos C com -O2/ASan/UBSan, exemplo C documentado compilado, build/ISO e auditoria de 144 objetos aprovados. Oito boots QEMU de LibGUI/F12, janelas e compositor em BIOS/UEFI; 46 capturas verificadas, retorno ao terminal US/ABNT2, PMM 8->8/heap 0->0. ELFs independentes usam 62/64 paginas por processo e encerram normalmente; fechamento durante upload e saida forcada validados. 35 suites configuradas, sem alegar regressao completa ou soak.
+
 - Compositor portavel por software com fundo em gradiente, Z-order, recorte, alpha, sombras suaves, descarte de areas opacas cobertas, dirty regions e cursor por ultimo. Superficies privadas com publicacao validada pela syscall 22, quotas por PID e referencias imutaveis preservam pixels durante animacoes e encerramento inesperado; coleta apos a ultima leitura, sem ampliar mapas de usuario.
 - Motor de animacoes por tempo monotono com interpolacao de posicao, dimensao e opacidade, curvas de aceleracao/desaceleracao e deformacao Genie progressiva original para abrir/fechar/minimizar/restaurar. Destinos seguem os icones reais; duracao configuravel, desativacao, cancelamento/reversao e fallback adaptativo. make run-compositor integra dois aplicativos Ring 3 que desenham seus pixels; F12 restaura o terminal. Servidor grafico de producao e desktop automatico continuam posteriores.
 

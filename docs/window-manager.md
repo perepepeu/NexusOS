@@ -149,3 +149,7 @@ O [compositor de superficies](compositor.md) agora integra esses contratos
 a pixels publicados por aplicativos em `make run-compositor`. O registro acima
 conserva os resultados do teste original; o novo guia documenta animacoes,
 vida das superficies e metricas correspondentes.
+
+Clientes [LibGUI](libgui.md) recebem a origem inicial por MOVED depois da criacao
+e foco. A reserva de capacidade inclui esse evento e preserva a entrega para
+aplicativos antigos. O modelo continua sem depender de controles ou temas.

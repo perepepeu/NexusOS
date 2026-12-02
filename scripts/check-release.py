@@ -24,6 +24,7 @@ suites = [
     ("gui-ipc", ["scripts/check-gui-ipc.py"]),
     ("windows", ["scripts/check-windows.py"]),
     ("compositor", ["scripts/check-compositor.py"]),
+    ("libgui", ["scripts/check-libgui.py"]),
     ("terminal-modern", ["scripts/check-terminal-modern.py"]),
     ("terminal-settings", ["scripts/check-terminal-settings.py"]),
     ("terminal-ui", ["scripts/check-terminal-ui.py"]),
@@ -77,6 +78,7 @@ def fingerprint(args):
         paths.add(Path("scripts/terminal-vm.py"))
     if args[0]=="scripts/check-cursor.py":paths.update((Path("tests/cursor_test.c"),Path("build/tests/cursor")))
     if args[0]=="scripts/check-compositor.py":paths.update((Path("scripts/terminal-vm.py"),Path("scripts/check-windows.py")))
+    if args[0]=="scripts/check-libgui.py":paths.update((Path("scripts/terminal-vm.py"),Path("scripts/check-windows.py"),Path("scripts/check-compositor.py"),Path("build/x86_64/user/libgui.a")))
     if args[0] in ("scripts/check-terminal-modern.py","scripts/check-terminal-settings.py"):
         paths.update((Path("scripts/terminal-vm.py"),Path("locales/commands.tsv"),Path("fonts/terminus/ter-u16n.bdf")))
     digest=hashlib.sha256()

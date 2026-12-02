@@ -5,7 +5,7 @@ KERNEL_OBJECTS := $(addprefix $(BUILD_DIR)/obj/,$(addsuffix .o,$(basename $(KERN
 
 MAKE_CONFIG := Makefile toolchain.mk mk/kernel.mk mk/toolchains/$(TOOLCHAIN).mk mk/arch/$(ARCH).mk
 BUILD_CONFIG := $(BUILD_DIR)/config.stamp
-USER_PROGRAMS := alpha beta fault busy fsio hold fsfault syscall-test read-test ipc-probe window-probe compositor-probe
+USER_PROGRAMS := alpha beta fault busy fsio hold fsfault syscall-test read-test ipc-probe window-probe compositor-probe gui-controls gui-notes
 PUBLIC_USER_ELFS := $(addprefix $(BUILD_ROOT)/user/,$(addsuffix .elf,$(USER_PROGRAMS)))
 USER_OBJECTS := $(addprefix $(BUILD_DIR)/user/,elf_alpha.o elf_beta.o elf_fault.o elf_busy.o elf_fsio.o elf_fshold.o elf_fsfault.o syscall_test.o syscall_registers.o read_test.o elf_start.o ipc_probe.o window_probe.o wm_model.o wm_utf8.o wm_runtime.o compositor_probe.o comp_graphics2d.o comp_graphics_text.o comp_renderer.o comp_font.o comp_psf2.o comp_grapheme.o)
 
@@ -15,6 +15,17 @@ OVMF ?= /usr/share/OVMF/OVMF_CODE_4M.fd
 DISPLAY_BACKEND ?= gtk
 
 .PHONY: check-settings-unit
+.PHONY: check-libgui-unit check-libgui run-libgui
+check-libgui-unit: build/include/terminus_font.inc build/include/unicode.inc
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -O2 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Igui/include -Ikernel/include -Ibuild/include tests/libgui_test.c gui/libgui.c kernel/graphics2d.c kernel/graphics_text.c kernel/renderer.c kernel/font.c kernel/psf2.c kernel/grapheme.c kernel/utf8.c -o build/tests/libgui
+	build/tests/libgui
+check-release: check-libgui-unit
+check-libgui: iso check-libgui-unit
+	python3 scripts/check-libgui.py
+run-libgui: iso
+	python3 scripts/check-libgui.py --prepare-only
+	$(QEMU) $(QEMUFLAGS) -cdrom build/nexusos-libgui.iso -display $(DISPLAY_BACKEND) -serial mon:stdio
 .PHONY: check-compositor-unit
 check-compositor-unit: build/include/terminus_font.inc build/include/unicode.inc build/include/messages.h
 	mkdir -p build/tests
@@ -200,6 +211,19 @@ $(BUILD_DIR)/user/window-probe.elf: $(BUILD_DIR)/user/window_probe.o $(BUILD_DIR
 $(BUILD_DIR)/user/comp_%.o: kernel/%.c build/include/terminus_font.inc build/include/unicode.inc
 	mkdir -p $(@D)
 	$(CC) $(USER_CFLAGS) -Ibuild/include -c $< -o $@
+$(BUILD_DIR)/user/libgui.o: gui/libgui.c
+	mkdir -p $(@D)
+	$(CC) $(USER_CFLAGS) -c $< -o $@
+LIBGUI_OBJECTS := $(BUILD_DIR)/user/libgui.o $(BUILD_DIR)/user/libgui_platform.o $(BUILD_DIR)/user/wm_utf8.o $(BUILD_DIR)/user/wm_runtime.o $(addprefix $(BUILD_DIR)/user/comp_,graphics2d.o graphics_text.o renderer.o font.o psf2.o grapheme.o)
+USER_OBJECTS += $(BUILD_DIR)/user/libgui.o $(BUILD_DIR)/user/libgui_platform.o $(BUILD_DIR)/user/gui_controls.o $(BUILD_DIR)/user/gui_notes.o
+$(BUILD_DIR)/user/libgui.a: $(LIBGUI_OBJECTS)
+	$(AR) rcs $@ $^
+$(BUILD_DIR)/user/gui-controls.elf: $(BUILD_DIR)/user/gui_controls.o $(BUILD_DIR)/user/elf_start.o $(BUILD_DIR)/user/libgui.a $(USER_ELF_LINKER) $(BUILD_CONFIG) $(MAKE_CONFIG)
+	$(LD) $(LDFLAGS) -z max-page-size=0x1000 -T $(USER_ELF_LINKER) $(filter %.o %.a,$^) -o $@
+	python3 scripts/check-elf-arch.py $(ARCH) $@
+$(BUILD_DIR)/user/gui-notes.elf: $(BUILD_DIR)/user/gui_notes.o $(BUILD_DIR)/user/elf_start.o $(BUILD_DIR)/user/libgui.a $(USER_ELF_LINKER) $(BUILD_CONFIG) $(MAKE_CONFIG)
+	$(LD) $(LDFLAGS) -z max-page-size=0x1000 -T $(USER_ELF_LINKER) $(filter %.o %.a,$^) -o $@
+	python3 scripts/check-elf-arch.py $(ARCH) $@
 $(BUILD_DIR)/user/compositor-probe.elf: $(BUILD_DIR)/user/compositor_probe.o $(BUILD_DIR)/user/elf_start.o $(BUILD_DIR)/user/wm_utf8.o $(BUILD_DIR)/user/wm_runtime.o $(addprefix $(BUILD_DIR)/user/comp_,graphics2d.o graphics_text.o renderer.o font.o psf2.o grapheme.o) $(USER_ELF_LINKER) $(BUILD_CONFIG) $(MAKE_CONFIG) scripts/check-elf-arch.py
 	python3 scripts/check-elf-arch.py $(ARCH) $(filter %.o,$^)
 	$(LD) $(LDFLAGS) -z max-page-size=0x1000 -T $(USER_ELF_LINKER) $(filter %.o,$^) -o $@
