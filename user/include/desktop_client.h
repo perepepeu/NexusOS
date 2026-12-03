@@ -38,19 +38,19 @@ static inline bool desktop_reply(const struct gui_packet *p) {
     const struct gui_message *m=&p->message;return m->opcode==GUI_EVENT_DESKTOP && p->sender==app.server && m->major==0 && m->minor==1 && m->flags==GUI_MESSAGE_EVENT && m->bytes==64 && !m->reserved && !m->request_id && m->epoch==app.connection.epoch && m->object==app.window;
 }
 static inline int run(void (*on_reply)(const struct gui_message *),void (*on_action)(const struct lg_event *),bool refresh) {
-    bool query=true;uint64_t next_query=0;
+    bool query=true,query_pending=false;uint64_t next_query=0;
     while(!app.closed) {
-        uint64_t now=refresh ? (uint64_t)nexus_syscall3(USER_SYSCALL_TICKS,0,0,0):0;
-        if(refresh && now>=next_query)query=true;
-        if(query) { int64_t r=desktop_query();if(!r){query=false;next_query=now+100;}else if(r!=-USER_EAGAIN)break; }
+        uint64_t now=(uint64_t)nexus_syscall3(USER_SYSCALL_TICKS,0,0,0);
+        if(refresh && !query_pending && now>=next_query)query=true;
+        if(query) { int64_t r=desktop_query();if(!r){query=false;query_pending=true;next_query=now+100;}else if(r!=-USER_EAGAIN)break; }
         int64_t r=lg_present(&app);if(r==-USER_EACCES || r==-USER_ENOTCONN)break;
         if(r<0 && r!=-USER_EBUSY && r!=-USER_EAGAIN) { (void)lg_shutdown(&app);return 31; }
         bool pending=app.publishing || (app.dirty && !app.hidden);struct gui_packet p;
-        r=gui_receive(app.connection.handle,&p,pending || query ? 20:refresh || awaiting_apply ? 1000:GUI_IPC_WAIT_FOREVER);
-        if(r==-USER_ETIMEDOUT || r==-USER_EAGAIN) { if(awaiting_apply && !pending) { pending_apply.request_id=++app.sequence;int64_t sent=gui_send(app.connection.handle,&pending_apply);if(sent && sent!=-USER_EAGAIN)break; }continue; }
+        r=gui_receive(app.connection.handle,&p,pending || query ? 20:refresh || awaiting_apply || query_pending ? 1000:GUI_IPC_WAIT_FOREVER);
+        if(r==-USER_ETIMEDOUT || r==-USER_EAGAIN) { if(query_pending && !pending && now>=next_query+400){query=true;query_pending=false;}if(awaiting_apply && !pending) { pending_apply.request_id=++app.sequence;int64_t sent=gui_send(app.connection.handle,&pending_apply);if(sent && sent!=-USER_EAGAIN)break; }continue; }
         if(r==-USER_ENOTCONN)break;
         if(r){(void)lg_shutdown(&app);return 32;}
-        if(p.message.opcode==GUI_EVENT_DESKTOP) { if(!desktop_reply(&p)){(void)lg_shutdown(&app);return 33;}if(p.message.data[0]==DESKTOP_RESULT)awaiting_apply=false;on_reply(&p.message); }
+        if(p.message.opcode==GUI_EVENT_DESKTOP) { if(!desktop_reply(&p)){(void)lg_shutdown(&app);return 33;}if(p.message.data[0]==DESKTOP_RESULT)awaiting_apply=false;if(p.message.data[0]==DESKTOP_CLOCK)query_pending=false;on_reply(&p.message); }
         else { struct lg_event e;r=lg_process(&app,&p,&e);if(r==-USER_ENOTCONN)break;if(r){(void)lg_shutdown(&app);return 34;}on_action(&e); }
     }
     return lg_shutdown(&app) ? 35:0;
