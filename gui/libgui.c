@@ -20,12 +20,17 @@ static bool text_valid(const char *s,size_t *bytes) {
 }
 static bool interactive(const struct lg_widget *w) { return w && w->visible && w->enabled && (w->kind==LG_BUTTON || w->kind==LG_TEXTBOX || w->kind==LG_CHECKBOX || w->kind==LG_MENU || w->kind==LG_SLIDER || w->kind==LG_SCROLLBAR || w->kind==LG_DIALOG); }
 struct lg_theme lg_theme_dark(void) { return (struct lg_theme){0xff15191f,0xff20262e,0xff303843,0xff414e5d,0xff243646,0xff25292f,0xffe8ebef,0xff8995a3,0xff80b8d9,0xff5e6b7b,0xffa2d6f5,6}; }
-bool lg_init(struct lg_app *a,uint32_t version,uint32_t bytes,struct lg_transport io,void *ctx,void *pixels,size_t n,uint32_t w,uint32_t h) {
-    if (!a || version!=LG_API_VERSION || bytes!=sizeof *a || !pixels || !w || !h || w>1918 || h>1051 || w<158 || h<71 || n<(size_t)w*h*4 ||
+static bool init(struct lg_app *a,uint32_t version,uint32_t bytes,struct lg_transport io,void *ctx,void *pixels,size_t n,uint32_t w,uint32_t h,struct lg_stripes *stripes,lg_stripe_fn paint) {
+    if (!a || version!=LG_API_VERSION || bytes!=sizeof *a || !pixels || !w || !h || w>1918 || h>1051 || w<158 || h<71 || (stripes ? (!paint || n<(size_t)w*4):n<(size_t)w*h*4) ||
         !io.open || !io.send || !io.receive || !io.close || !io.create || !io.write || !io.commit || !io.destroy) return false;
-    struct gfx_surface canvas={pixels,n,w,h,w*4,GFX_ARGB8888};if (!gfx_surface_valid(&canvas)) return false;
-    *a=(struct lg_app){.version=version,.bytes=bytes,.io=io,.io_context=ctx,.canvas=canvas,.theme=lg_theme_dark(),.dirty=true};return true;
+    uint32_t rows=stripes ? (uint32_t)(n/(w*4)):h;if(rows>h)rows=h;
+    struct gfx_surface canvas={pixels,n,w,rows,w*4,GFX_ARGB8888};if (!gfx_surface_valid(&canvas)) return false;
+    *a=(struct lg_app){.version=version,.bytes=bytes,.io=io,.io_context=ctx,.canvas=canvas,.theme=lg_theme_dark(),.dirty=true,.width=w,.height=h,.stripes=stripes};
+    if(stripes)*stripes=(struct lg_stripes){.paint=paint,.start=SIZE_MAX};
+    return true;
 }
+bool lg_init(struct lg_app *a,uint32_t version,uint32_t bytes,struct lg_transport io,void *ctx,void *pixels,size_t n,uint32_t w,uint32_t h) { return init(a,version,bytes,io,ctx,pixels,n,w,h,NULL,NULL); }
+bool lg_init_stripes(struct lg_app *a,uint32_t version,uint32_t bytes,struct lg_transport io,void *ctx,void *pixels,size_t n,uint32_t w,uint32_t h,struct lg_stripes *stripes,lg_stripe_fn paint) { return stripes && init(a,version,bytes,io,ctx,pixels,n,w,h,stripes,paint); }
 static struct gui_message message(struct lg_app *a,uint16_t op,uint64_t object) {
     return (struct gui_message){.minor=GUI_IPC_VERSION_MINOR,.opcode=op,.bytes=sizeof(struct gui_message),.request_id=++a->sequence,.epoch=a->connection.epoch,.object=object};
 }
@@ -38,7 +43,7 @@ int64_t lg_title(struct lg_app *a,const char *title) {
 int64_t lg_open(struct lg_app *a,const char *title) {
     size_t n;if (!a || a->version!=LG_API_VERSION || a->connected || !text_valid(title,&n)) return -USER_EINVAL;
     int64_t r=a->io.open(a->io_context,&a->connection);if (r) return r;a->connected=true;a->closed=false;a->origin=false;a->focused=false;a->window=0;
-    struct gui_message m=message(a,GUI_REQUEST_CREATE,0);m.data[0]=(int32_t)a->canvas.width+2;m.data[1]=(int32_t)a->canvas.height+29;
+    struct gui_message m=message(a,GUI_REQUEST_CREATE,0);m.data[0]=(int32_t)a->width+2;m.data[1]=(int32_t)a->height+29;
     r=send(a,&m);if (r) goto fail;
     for (unsigned int i=0;i<LG_EVENT_LIMIT && (!a->opened || !a->origin);++i) {
         struct gui_packet p;r=a->io.receive(a->io_context,a->connection.handle,&p,5000);if (r) goto fail;
@@ -46,7 +51,7 @@ int64_t lg_open(struct lg_app *a,const char *title) {
     }
     if (!a->opened || !a->origin) { r=-USER_ETIMEDOUT;goto fail; }
     r=lg_title(a,title);if (r) goto fail;
-    r=a->io.create(a->io_context,a->window,(uint32_t)a->canvas.width,(uint32_t)a->canvas.height);if (r<0) goto fail;
+    r=a->io.create(a->io_context,a->window,a->width,a->height);if (r<0) goto fail;
     a->surface=(uint64_t)r;a->dirty=true;return 0;
 fail:
     (void)lg_shutdown(a);return r;
@@ -72,7 +77,7 @@ bool lg_set_theme(struct lg_app *a,const struct lg_theme *t) {
 }
 bool lg_add(struct lg_app *a,uint32_t id,enum lg_kind kind,struct gfx_rect r,const char *s) {
     size_t n;if (!a || !id || widget(a,id) || a->count==LG_WIDGETS || kind<LG_LABEL || kind>LG_DIALOG || !r.width || !r.height || r.x<0 || r.y<0 ||
-        (uint64_t)r.x+r.width>a->canvas.width || (uint64_t)r.y+r.height>a->canvas.height || !text_valid(s,&n)) return false;
+        (uint64_t)r.x+r.width>a->width || (uint64_t)r.y+r.height>a->height || !text_valid(s,&n)) return false;
     if (kind==LG_TEXTBOX) for (size_t i=0;i<n;++i) if (s[i]=='\n' || s[i]=='\t') return false;
     struct lg_widget *w=&a->widgets[a->count++];*w=(struct lg_widget){.id=id,.kind=kind,.rect=r,.maximum=100,.enabled=true,.visible=kind!=LG_DIALOG};memcpy(w->text,s,n+1);w->cursor=n;lg_invalidate(a);return true;
 }
@@ -104,7 +109,7 @@ bool lg_dialog(struct lg_app *a,uint32_t id,bool show) {
 static bool inside(struct gfx_rect r,int32_t x,int32_t y) { return x>=r.x && y>=r.y && (int64_t)x<r.x+(int64_t)r.width && (int64_t)y<r.y+(int64_t)r.height; }
 static unsigned int options(const struct lg_widget *w) { unsigned int n=1;for (size_t i=0;w->text[i];++i) if (w->text[i]=='\n') ++n;return n>8 ? 8:n; }
 static struct gfx_rect menu_rect(const struct lg_app *a,const struct lg_widget *w) {
-    uint32_t height=options(w)*20;int32_t y=w->rect.y+(int32_t)w->rect.height;if ((uint64_t)y+height>a->canvas.height) y=w->rect.y-(int32_t)height;if (y<0) y=0;
+    uint32_t height=options(w)*20;int32_t y=w->rect.y+(int32_t)w->rect.height;if ((uint64_t)y+height>a->height) y=w->rect.y-(int32_t)height;if (y<0) y=0;
     return (struct gfx_rect){w->rect.x,y,w->rect.width,height};
 }
 static uint32_t hit(struct lg_app *a,int32_t x,int32_t y) {
@@ -194,8 +199,8 @@ int64_t lg_process(struct lg_app *a,const struct gui_packet *p,struct lg_event *
     if (!a->origin || !a->focused) return 0;
     if (m->data[5]&7) { reset(a);event(e,LG_LOST,NULL);return 0; }
     int64_t px=(int64_t)m->data[0]-a->x-1,py=(int64_t)m->data[1]-a->y-28;
-    int32_t x=px<0 ? -1:px>=(int64_t)a->outer_width-2 ? (int32_t)a->canvas.width:(int32_t)(px*(int64_t)a->canvas.width/(a->outer_width-2));
-    int32_t y=py<0 ? -1:py>=(int64_t)a->outer_height-29 ? (int32_t)a->canvas.height:(int32_t)(py*(int64_t)a->canvas.height/(a->outer_height-29));
+    int32_t x=px<0 ? -1:px>=(int64_t)a->outer_width-2 ? (int32_t)a->width:(int32_t)(px*(int64_t)a->width/(a->outer_width-2));
+    int32_t y=py<0 ? -1:py>=(int64_t)a->outer_height-29 ? (int32_t)a->height:(int32_t)(py*(int64_t)a->height/(a->outer_height-29));
     uint32_t under=hit(a,x,y);if (a->hover!=under) { a->hover=under;lg_invalidate(a); }
     uint8_t buttons=(uint8_t)m->data[m->opcode==GUI_EVENT_MOVE ? 4:2];bool down=(buttons&1)!=0,old=(a->buttons&1)!=0;a->buttons=buttons;
     struct lg_widget *w=widget(a,a->capture);
@@ -253,7 +258,7 @@ static void paint_widget(struct lg_app *a,struct gfx_context *c,const struct lg_
     if (a->focused && a->focus==w->id) (void)gfx_round_rect(c,r,t.radius,t.focus,false,true);
 }
 bool lg_paint(struct lg_app *a) {
-    if (!a || a->publishing) return false;
+    if (!a || a->publishing || a->stripes) return false;
     struct gfx_context c;if (!gfx_context_init(&c,&a->canvas) || !gfx_clear(&c,a->theme.background)) return false;
     for (uint32_t i=0;i<a->count;++i) if (a->widgets[i].visible && a->widgets[i].kind!=LG_DIALOG) paint_widget(a,&c,&a->widgets[i]);
     if (a->draw && !a->draw(a->draw_context,&c)) return false;
@@ -265,9 +270,19 @@ bool lg_paint(struct lg_app *a) {
 int64_t lg_present(struct lg_app *a) {
     if (!a || !a->opened || a->closed || !a->surface) return -USER_ENOTCONN;
     if (a->hidden && !a->publishing) return 0;
-    if (!a->publishing) { if (!a->dirty) return 0;if (!lg_paint(a)) return -USER_EINVAL;a->dirty=false;a->publishing=true;a->upload=0; }
-    size_t bytes=a->canvas.pitch*a->canvas.height;
-    for (unsigned int batch=0;batch<8 && a->upload<bytes;++batch) { size_t n=bytes-a->upload;if (n>4096) n=4096;int64_t r=a->io.write(a->io_context,a->surface,a->upload,a->canvas.pixels+a->upload,(uint32_t)n);if (r) return r;a->upload+=n; }
+    if (!a->publishing) { if (!a->dirty) return 0;if(a->stripes){a->stripes->frozen=*a;a->stripes->start=SIZE_MAX;}else if (!lg_paint(a)) return -USER_EINVAL;a->dirty=false;a->publishing=true;a->upload=0; }
+    size_t bytes=(size_t)a->width*a->height*4;
+    for (unsigned int batch=0;batch<8 && a->upload<bytes;++batch) {
+        size_t n=bytes-a->upload,local=a->upload;
+        if(a->stripes){struct lg_stripes *s=a->stripes;size_t capacity=a->canvas.pitch*a->canvas.height,start=a->upload/capacity*capacity;
+            if(s->start!=start){size_t amount=bytes-start;if(amount>capacity)amount=capacity;struct gfx_surface surface=a->canvas;surface.height=amount/surface.pitch;struct gfx_context c;
+                if(!gfx_context_init(&c,&surface) || !s->paint(&s->frozen,&c,(uint32_t)(start/surface.pitch)))return -USER_EINVAL;
+                s->start=start;s->bytes=amount;}
+            local=a->upload-start;if(n>s->bytes-local)n=s->bytes-local;
+        }
+        if(n>4096)n=4096;
+        int64_t r=a->io.write(a->io_context,a->surface,a->upload,a->canvas.pixels+local,(uint32_t)n);if(r)return r;a->upload+=n;
+    }
     if (a->upload<bytes) return -USER_EAGAIN;
     int64_t r=a->io.commit(a->io_context,a->surface);if (r>0) { a->generation=(uint64_t)r;a->publishing=false; }return r;
 }

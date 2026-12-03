@@ -14,6 +14,7 @@ mkdir -p "$staging/boot/limine" "$staging/boot/programs" "$staging/EFI/BOOT"
 mkdir -p "$staging/boot/licenses"
 cp fonts/terminus/OFL.txt "$staging/boot/licenses/Terminus-OFL.txt"
 cp unicode/LICENSE.txt "$staging/boot/licenses/Unicode-License.txt"
+cp assets/fonts/LICENSE-DejaVu.txt "$staging/boot/licenses/DejaVu-License.txt"
 cp "$config" "$staging/boot/limine/limine.conf"
 cp "$source_root/kernel.elf" "$staging/boot/kernel.elf"
 for program in gui-controls gui-notes sysinfo appearance; do

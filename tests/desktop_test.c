@@ -15,14 +15,14 @@ int main(void) {
     struct desktop_preferences prefs=desktop_defaults();assert(!desk_init(&desktop,639,480,&prefs,0));assert(desk_init(&desktop,640,480,&prefs,0));
     guarded[0]=guarded[sizeof guarded-1]=0xa5;assert(gfx_context_init(&canvas,&surface));
     assert(desk_background(&desktop,&canvas) && pixel(0,0)==DESK_BACKGROUND);uint32_t base=pixel(220,440);
-    desk_overlay(&desktop,&canvas);assert(pixel(610,0)==0xff292e35);assert(pixel(220,440)!=base && (pixel(220,440)>>24)==255);
-    struct gfx_rect dock=desk_dock(&desktop);assert(dock.x==212 && dock.y==418 && dock.width==216);
-    struct gfx_rect icon=desk_icon(&desktop,0);assert(icon.x+12==248 && icon.width==24);
-    (void)desk_pointer(&desktop,248,440,0,false,100,&action);assert(desk_animating(&desktop));assert(desk_tick(&desktop,120000100));assert(desk_icon(&desktop,0).width==36);
-    assert(!desk_tick(&desktop,1) && desk_icon(&desktop,0).width==36); /* rollback */
-    (void)desk_pointer(&desktop,0,30,0,true,120000100,&action);assert(desk_tick(&desktop,240000100));assert(desk_icon(&desktop,0).width==24);
-    click(248,440,false);assert(action.kind==DESK_LAUNCH && action.app==0);
-    click(36,52,false);assert(action.kind==DESK_NOTHING);click(36,52,true);assert(action.kind==DESK_LAUNCH && action.app==0);
+    desk_overlay(&desktop,&canvas);assert(pixel(610,0)==0xff191c21);assert(pixel(220,440)!=base && (pixel(220,440)>>24)==255);
+    struct gfx_rect dock=desk_dock(&desktop);assert(dock.x==176 && dock.y==394 && dock.width==288);
+    struct gfx_rect icon=desk_icon(&desktop,0);assert(icon.x+20==218 && icon.width==40);
+    (void)desk_pointer(&desktop,218,420,0,false,100,&action);assert(desk_hover(&desktop)==0);assert(desk_animating(&desktop));assert(desk_tick(&desktop,120000100));assert(desk_icon(&desktop,0).width==52);
+    assert(!desk_tick(&desktop,1) && desk_icon(&desktop,0).width==52); /* rollback */
+    (void)desk_pointer(&desktop,0,30,0,true,120000100,&action);assert(desk_hover(&desktop)==-1);assert(desk_tick(&desktop,240000100));assert(desk_icon(&desktop,0).width==40);
+    click(218,420,false);assert(action.kind==DESK_LAUNCH && action.app==0);
+    click(36,52,false);assert(action.kind==DESK_NOTHING);click(36,52,true);assert(action.kind==DESK_NOTHING);
     desk_program(&desktop,1,22);desk_program(&desktop,0,11);assert(desk_can_apply(&desktop,22) && !desk_can_apply(&desktop,11) && !desk_can_apply(&desktop,0));
     struct window_manager wm;assert(wm_init(&wm,(struct gfx_rect){0,24,640,388}));
     assert(wm_create(&wm,1,1,11,(struct gfx_rect){16,40,218,165},GFX_ICON_INFO,"Info",4));

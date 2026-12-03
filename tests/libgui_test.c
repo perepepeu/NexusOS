@@ -9,6 +9,12 @@ static uint8_t guarded[SIZE+2],other_pixels[SIZE],back[SIZE];
 static struct lg_app app,other;
 struct fake { unsigned int received,sent,closed,destroyed,committed;int fail_send;bool fail_create,block_write,block_commit;size_t written;uint64_t generation; };
 static struct fake mock;
+static uint8_t stripe_guard[W*7*4+2];static struct lg_stripes stripes;
+static bool stripe_paint(const struct lg_app *a,struct gfx_context *c,uint32_t y){
+    const struct lg_widget *w=lg_get(a,1);assert(w);
+    for(uint32_t row=0;row<c->surface.height;++row)assert(gfx_fill_rect(c,(struct gfx_rect){0,(int32_t)row,W,1},0xff000000u|((y+row)<<8)|(uint32_t)w->value));
+    return true;
+}
 static struct gui_packet packet(uint16_t op) {
     return (struct gui_packet){.sender=((op>=GUI_EVENT_KEY && op<=GUI_EVENT_SCROLL) || op==GUI_EVENT_LOST) ? 0:1,.message={.minor=1,.opcode=op,.flags=GUI_MESSAGE_EVENT,.bytes=64,.epoch=9,.object=7}};
 }
@@ -100,5 +106,15 @@ int main(void) {
     assert(!lg_request_close(&app));e=process(packet(GUI_EVENT_CLOSED));assert(e.type==LG_CLOSE && app.closed);assert(!lg_shutdown(&app) && !lg_shutdown(&app) && mock.closed==1 && mock.destroyed==1);
     memset(&mock,0,sizeof mock);mock.fail_create=true;assert(lg_init(&app,LG_API_VERSION,sizeof app,transport(),&mock,guarded+1,SIZE,W,H));assert(lg_open(&app,"OOM")==-USER_ENOMEM && mock.closed==1 && !app.connected);
     memset(&mock,0,sizeof mock);mock.fail_send=1;assert(lg_init(&app,LG_API_VERSION,sizeof app,transport(),&mock,guarded+1,SIZE,W,H));assert(lg_open(&app,"backpressure")==-USER_EAGAIN && mock.closed==1);
-    puts("OK: LibGUI lifecycle/API versions, bounded widgets and UTF-8/graphemes, keyboard/focus/modal/menu/drag, four states and exact theme pixels, isolation, invalid events, resumable immutable uploads/backpressure and failure cleanup.");
+    memset(&mock,0,sizeof mock);memset(stripe_guard,0xa5,sizeof stripe_guard);
+    assert(!lg_init_stripes(&app,LG_API_VERSION,sizeof app,transport(),&mock,stripe_guard+1,W*4-1,W,H,&stripes,stripe_paint));
+    assert(lg_init_stripes(&app,LG_API_VERSION,sizeof app,transport(),&mock,stripe_guard+1,sizeof stripe_guard-2,W,H,&stripes,stripe_paint));
+    assert(app.canvas.height==7 && app.height==H && !lg_paint(&app));
+    assert(lg_add(&app,1,LG_CHECKBOX,(struct gfx_rect){8,H-28,160,24},"Frozen"));assert(lg_value(&app,1,1,3));assert(!lg_open(&app,"Striped"));
+    mock.block_write=mock.block_commit=true;assert(lg_present(&app)==-USER_EAGAIN && app.upload==0 && app.publishing);
+    assert(lg_value(&app,1,2,3));publish();
+    for(unsigned int y=0;y<H;++y)for(unsigned int x=0;x<W;++x){uint32_t p;memcpy(&p,back+(y*W+x)*4,4);assert(p==(0xff000000u|(y<<8)|1));}
+    assert(app.dirty);publish();for(unsigned int y=0;y<H;++y){uint32_t p;memcpy(&p,back+y*W*4,4);assert(p==(0xff000000u|(y<<8)|2));}
+    assert(stripe_guard[0]==0xa5 && stripe_guard[sizeof stripe_guard-1]==0xa5);assert(!lg_shutdown(&app));
+    puts("OK: LibGUI lifecycle, controls, isolation, immutable full/striped uploads, EAGAIN/EBUSY retry, final short stripe, exact pixels and canaries.");
 }

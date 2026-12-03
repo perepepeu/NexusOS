@@ -1,30 +1,38 @@
 #include <desktop.h>
 #include <graphics_text.h>
 #include <runtime.h>
-static const enum gfx_icon icons[DESK_APPS]={GFX_ICON_INFO,GFX_ICON_SETTINGS,GFX_ICON_TERMINAL,GFX_ICON_FILE};
 const char *desk_app_name(uint32_t app,uint32_t locale) {
     static const char *const names[2][DESK_APPS]={{"Informações","Aparência","Controles","Notas"},{"System info","Appearance","Controls","Notes"}};
     return app<DESK_APPS && locale<2 ? names[locale][app]:"?";
 }
 static bool inside(struct gfx_rect r,int32_t x,int32_t y) { return x>=r.x && y>=r.y && (int64_t)x<(int64_t)r.x+r.width && (int64_t)y<(int64_t)r.y+r.height; }
 static void text(struct gfx_context *c,struct gfx_rect r,const char *s,uint32_t ink) {
-    struct gfx_text_options o=gfx_text_defaults();o.style.foreground=ink;o.vertical=GFX_TEXT_MIDDLE;
-    (void)gfx_text_draw(c,r,font_builtin(),&o,s,strlen(s),NULL);
+    ui_text(c,r,s,ink,UI_BODY,false);
+}
+static bool icon_raster(unsigned int index,struct gfx_surface *s) {
+    struct gfx_context c;if(!gfx_context_init(&c,s))return false;(void)gfx_clear(&c,0);
+    (void)gfx_round_rect(&c,(struct gfx_rect){1,1,38,38},10,0xff343a43,true,true);
+    (void)gfx_round_rect(&c,(struct gfx_rect){1,1,38,38},10,0xff6b737e,false,true);
+    if(index==0){(void)gfx_circle(&c,20,20,11,UI_TEXT,false,true);(void)gfx_circle(&c,20,14,1,UI_TEXT,true,true);(void)gfx_fill_rect(&c,(struct gfx_rect){19,18,2,9},UI_TEXT);}
+    else if(index==1){for(int i=0;i<3;++i){int y=12+i*8;(void)gfx_fill_rect(&c,(struct gfx_rect){10,y,20,1},UI_TEXT);(void)gfx_round_rect(&c,(struct gfx_rect){i==1 ? 23:14,y-3,4,7},2,UI_TEXT,true,true);}}
+    else if(index==2){(void)gfx_round_rect(&c,(struct gfx_rect){8,10,24,20},4,UI_TEXT,false,true);(void)gfx_line(&c,13,16,17,20,UI_TEXT);(void)gfx_line(&c,17,20,13,24,UI_TEXT);(void)gfx_fill_rect(&c,(struct gfx_rect){21,24,6,1},UI_TEXT);}
+    else{(void)gfx_round_rect(&c,(struct gfx_rect){12,8,17,24},3,UI_TEXT,false,true);for(int i=0;i<3;++i)(void)gfx_fill_rect(&c,(struct gfx_rect){16,16+i*5,9,1},UI_TEXT);}
+    return true;
 }
 bool desk_init(struct desktop *d,uint32_t w,uint32_t h,const struct desktop_preferences *p,uint32_t locale) {
     if(!d || w<640 || h<480 || w>1920 || h>1080 || !desktop_preferences_valid(p) || locale>1)return false;
     *d=(struct desktop){.width=w,.height=h,.locale=locale,.preferences=*p,.x=-1,.y=-1};
     for(unsigned int i=0;i<DESK_APPS;++i) {
-        d->icon_size[i]=24;d->magnify[i].to=(struct anim_pose){{0,0,24,24},255};
-        struct gfx_surface s={d->originals[i],sizeof d->originals[i],24,24,96,GFX_ARGB8888};
-        if(!gfx_icon_raster(icons[i],DESK_TEXT,&s))return false;
+        d->icon_size[i]=40;d->magnify[i].to=(struct anim_pose){{0,0,40,40},255};
+        struct gfx_surface s={d->originals[i],sizeof d->originals[i],40,40,160,GFX_ARGB8888};
+        if(!icon_raster(i,&s))return false;
     }
     return true;
 }
 bool desk_preferences(struct desktop *d,const struct desktop_preferences *p,uint32_t locale) {
     if(!d || !desktop_preferences_valid(p) || locale>1)return false;
     d->preferences=*p;d->locale=locale;
-    if(!p->magnify) for(unsigned int i=0;i<DESK_APPS;++i) { anim_finish(&d->magnify[i]);d->magnify[i].to=(struct anim_pose){{0,0,24,24},255};d->icon_size[i]=24; }
+    if(!p->magnify) for(unsigned int i=0;i<DESK_APPS;++i) { anim_finish(&d->magnify[i]);d->magnify[i].to=(struct anim_pose){{0,0,40,40},255};d->icon_size[i]=40; }
     return true;
 }
 void desk_program(struct desktop *d,uint32_t app,uint64_t pid) { if(d && app<DESK_APPS)d->pids[app]=pid; }
@@ -40,11 +48,12 @@ void desk_refresh(struct desktop *d,const struct window_manager *m) {
     }
     if(d->selection>=d->count && d->menu==DESK_WINDOWS)d->selection=0;
 }
-struct gfx_rect desk_dock(const struct desktop *d) { return d ? (struct gfx_rect){((int32_t)d->width-216)/2,(int32_t)d->height-62,216,52}:(struct gfx_rect){0}; }
+struct gfx_rect desk_dock(const struct desktop *d) { return d ? (struct gfx_rect){((int32_t)d->width-288)/2,(int32_t)d->height-86,288,72}:(struct gfx_rect){0}; }
+int desk_hover(const struct desktop *d) { if(!d)return -1;struct gfx_rect dock=desk_dock(d);if(!inside(dock,d->x,d->y) || d->x<dock.x+8)return -1;int index=(d->x-dock.x-8)/68;return index<4 ? index:-1; }
 struct gfx_rect desk_icon(const struct desktop *d,uint32_t app) {
     if(!d || app>=DESK_APPS)return (struct gfx_rect){0};
     struct gfx_rect dock=desk_dock(d);uint32_t size=d->icon_size[app];
-    return (struct gfx_rect){dock.x+12+(int32_t)app*48+24-(int32_t)size/2,(int32_t)d->height-26-(int32_t)size,size,size};
+    return (struct gfx_rect){dock.x+42+(int32_t)app*68-(int32_t)size/2,(int32_t)d->height-32-(int32_t)size,size,size};
 }
 bool desk_tick(struct desktop *d,uint64_t now) {
     if(!d)return false;
@@ -57,8 +66,8 @@ bool desk_animating(const struct desktop *d) { if(d)for(unsigned int i=0;i<DESK_
 static void magnify(struct desktop *d,uint64_t now) {
     (void)desk_tick(d,now);struct gfx_rect dock=desk_dock(d);
     for(unsigned int i=0;i<DESK_APPS;++i) {
-        int64_t distance=(int64_t)d->x-(dock.x+36+(int32_t)i*48);if(distance<0)distance=-distance;
-        uint32_t target=d->preferences.magnify && d->y>=dock.y-12 && d->y<(int32_t)d->height-8 && distance<48 ? 24+(uint32_t)((48-distance)*12/48):24;
+        int64_t distance=(int64_t)d->x-(dock.x+42+(int32_t)i*68);if(distance<0)distance=-distance;
+        uint32_t target=d->preferences.magnify && d->y>=dock.y-12 && d->y<(int32_t)d->height-8 && distance<64 ? 40+(uint32_t)((64-distance)*12/64):40;
         if(d->magnify[i].to.rect.width!=target) (void)anim_start(&d->magnify[i],ANIM_GEOMETRY,(struct anim_pose){{0,0,d->icon_size[i],d->icon_size[i]},255},(struct anim_pose){{0,0,target,target},255},d->last_time,120,ANIM_SMOOTH);
     }
 }
@@ -108,8 +117,8 @@ bool desk_pointer(struct desktop *d,int32_t x,int32_t y,uint8_t buttons,bool bac
         d->selection=0;d->captured=true;return true;
     }
     struct gfx_rect dock=desk_dock(d);
-    if(inside(dock,x,y)) { int32_t index=(x-dock.x-12)/48;if(x>=dock.x+12 && index>=0 && index<4)*a=(struct desk_action){DESK_LAUNCH,(uint32_t)index,0};d->captured=true;return true; }
-    if(background && x>=12 && x<124 && y>=44 && y<44+DESK_APPS*64) { *a=(struct desk_action){DESK_LAUNCH,(uint32_t)(y-44)/64,0};d->captured=true;return true; }
+    if(inside(dock,x,y)) { int32_t index=(x-dock.x-8)/68;if(x>=dock.x+8 && index>=0 && index<4)*a=(struct desk_action){DESK_LAUNCH,(uint32_t)index,0};d->captured=true;return true; }
+    (void)background;
     return false;
 }
 bool desk_key(struct desktop *d,uint32_t code,uint32_t modifiers,bool pressed,struct desk_action *a) {
@@ -136,18 +145,19 @@ void desk_clock(struct desktop *d,bool valid,uint32_t hour,uint32_t minute) { if
 bool desk_background(void *ctx,struct gfx_context *c) {
     struct desktop *d=ctx;if(!d || !c)return false;
     uint32_t color=d->preferences.wallpaper==1 ? 0xff171b22:d->preferences.wallpaper==2 ? 0xff12191d:DESK_BACKGROUND;
-    if(!gfx_gradient(c,(struct gfx_rect){0,0,d->width,d->height},color,0xff30343b,true))return false;
+    if(!gfx_gradient(c,(struct gfx_rect){0,0,d->width,d->height},color,d->preferences.wallpaper ? 0xff30343b:0xff181b20,true))return false;
     int32_t end=c->clip.y+(int32_t)c->clip.height;
     for(int32_t y=c->clip.y;y<end;++y) {
         int32_t x=(int32_t)d->width/3+y/3;uint32_t width=d->width/3;
-        if(d->preferences.wallpaper==0) { int64_t distance=(int64_t)y-(int32_t)d->height/2;x=(int32_t)d->width/2+(int32_t)(distance*distance/(d->height*2))-90;width=128; }
+        if(d->preferences.wallpaper==0) {
+            /* Quiet metallic horizon: a thin curved seam, not a broad stripe. */
+            int64_t distance=(int64_t)y-(int32_t)d->height/2;x=(int32_t)d->width*3/4+(int32_t)(distance*distance/(d->height*2));
+            (void)gfx_fill_rect(c,(struct gfx_rect){x-12,y,24,1},0x034b5563);
+            (void)gfx_fill_rect(c,(struct gfx_rect){x,y,1,1},0x165d6672);continue;
+        }
         if(d->preferences.wallpaper==1) { int64_t v=(int64_t)y*2-d->height;x=(int32_t)d->width/2+(int32_t)(v*v/(d->height*3))-180;width=96; }
         (void)gfx_fill_rect(c,(struct gfx_rect){x,y,width,1},d->preferences.wallpaper==2 ? 0x102f414b:0x144e5967);
         if((y&7)==0)(void)gfx_fill_rect(c,(struct gfx_rect){x,y,width,1},0x06d6dce3);
-    }
-    for(unsigned int i=0;i<DESK_APPS;++i) {
-        int32_t y=44+(int32_t)i*64;(void)gfx_icon_draw(c,icons[i],32,y,DESK_ACCENT);
-        text(c,(struct gfx_rect){12,y+24,112,20},desk_app_name(i,d->locale),DESK_TEXT);
     }
     return true;
 }
@@ -176,7 +186,7 @@ static void paint_menu(struct desktop *d,struct gfx_context *c) {
 }
 void desk_overlay(void *ctx,struct gfx_context *c) {
     struct desktop *d=ctx;if(!d || !c)return;
-    (void)gfx_gradient(c,(struct gfx_rect){0,0,d->width,DESK_TOP},0xff292e35,0xff171b21,true);
+    (void)gfx_gradient(c,(struct gfx_rect){0,0,d->width,DESK_TOP},0xff191c21,0xff121418,true);
     (void)gfx_line(c,0,DESK_TOP-1,(int32_t)d->width-1,DESK_TOP-1,DESK_BORDER);
     text(c,(struct gfx_rect){12,0,80,24},"Nexus",DESK_TEXT);text(c,(struct gfx_rect){100,0,132,24},d->locale ? "Windows":"Janelas",DESK_TEXT);
     text(c,(struct gfx_rect){(int32_t)d->width-200,0,100,24},d->locale ? (d->layout ? "EN | ABNT2":"EN | US"):(d->layout ? "PT | ABNT2":"PT | US"),DESK_MUTED);
@@ -185,14 +195,15 @@ void desk_overlay(void *ctx,struct gfx_context *c) {
     (void)gfx_circle(c,(int32_t)d->width-20,12,7,DESK_MUTED,false,true);(void)gfx_line(c,(int32_t)d->width-20,3,(int32_t)d->width-20,10,DESK_TEXT);
     struct gfx_rect dock=desk_dock(d);size_t bytes=gfx_shadow_scratch(c,dock,DESK_RADIUS,6,0,3);
     if(bytes && bytes<=sizeof d->shadow)(void)gfx_shadow(c,dock,DESK_RADIUS,6,0,3,0x70000000,d->shadow,sizeof d->shadow);
-    (void)gfx_round_rect(c,dock,DESK_RADIUS,0xd8232931,true,true);(void)gfx_round_rect(c,dock,DESK_RADIUS,0x805e6a78,false,true);
+    (void)gfx_round_rect(c,dock,DESK_RADIUS,0xe6191c21,true,true);(void)gfx_round_rect(c,dock,DESK_RADIUS,0x80545c67,false,true);
     for(unsigned int i=0;i<DESK_APPS;++i) {
         struct gfx_rect icon=desk_icon(d,i);bool active=d->pids[i] && d->pids[i]==d->focus_pid;
-        if(active)(void)gfx_round_rect(c,(struct gfx_rect){dock.x+12+(int32_t)i*48,dock.y+4,48,40},9,0x70586370,true,true);
-        struct gfx_surface source={d->originals[i],sizeof d->originals[i],24,24,96,GFX_ARGB8888};
+        bool hovered=desk_hover(d)==(int)i;
+        if(active || hovered)(void)gfx_round_rect(c,(struct gfx_rect){dock.x+14+(int32_t)i*68,dock.y+6,56,52},12,active ? 0x80586270:0x403f4753,true,true);
+        struct gfx_surface source={d->originals[i],sizeof d->originals[i],40,40,160,GFX_ARGB8888};
         struct gfx_surface scaled={d->scaled,sizeof d->scaled,icon.width,icon.height,icon.width*4,GFX_ARGB8888};struct gfx_context target;
         if(gfx_context_init(&target,&scaled) && gfx_resize(&target,&source))(void)gfx_blit(c,icon.x,icon.y,&scaled,(struct gfx_rect){0,0,icon.width,icon.height},GFX_SOURCE_OVER);
-        if(d->pids[i])(void)gfx_circle(c,dock.x+36+(int32_t)i*48,(int32_t)d->height-18,2,active ? DESK_TEXT:DESK_MUTED,true,true);
+        if(d->pids[i])(void)gfx_circle(c,dock.x+42+(int32_t)i*68,(int32_t)d->height-24,2,active ? DESK_TEXT:DESK_MUTED,true,true);
     }
     paint_menu(d,c);
 }

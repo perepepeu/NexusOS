@@ -1,7 +1,7 @@
 # Desktop NexusOS
 
 O ambiente de desktop possui processo proprio, barra superior, papel de parede,
-atalhos, menu Nexus e Dock centralizado. Reutiliza o gerenciador de janelas,
+menu Nexus e Dock centralizado. Reutiliza o gerenciador de janelas,
 compositor, cursor, renderizador, fontes, HAL e LibGUI existentes. Informacoes do
 sistema e Aparencia sao aplicativos independentes em Ring 3.
 
@@ -13,7 +13,7 @@ No WSL, na raiz do projeto:
 make run-desktop
 ```
 
-Clique em um atalho, no Dock ou no menu Nexus para abrir Informacoes, Aparencia,
+Clique no Dock ou no menu Nexus para abrir Informacoes, Aparencia,
 Controles ou Notas. Uma nova ativacao de um aplicativo em execucao traz sua janela
 para frente; se minimizada, restaura seu tamanho e estado. Indicadores no Dock
 mostram os processos em execucao e o aplicativo ativo.
@@ -50,15 +50,18 @@ PIDs reais sao verificados pelo gerenciador/broker.
 ## Identidade visual
 
 A paleta usa preto, cinza-escuro e tons metalicos, com destaque cinza claro.
-Terminus 8x16, medidas em multiplos de quatro pixels, bordas arredondadas e
-espacamento regular mantem a linguagem dos componentes existentes. Menus e
+O desktop e Aparência usam um [atlas proporcional suavizado](gui-typography.md),
+medidas em múltiplos de quatro pixels e tokens compartilhados. Os demais
+aplicativos e as decorações de janela conservam a tipografia anterior neste
+[checkpoint de avaliação](visual-refinement.md). Menus e
 Dock possuem sombras suaves; o Dock usa alpha fixo controlado, sem copiar
 recursos graficos proprietarios.
 
-Os tres papeis de parede originais, Nexus, Orbit e Strata, sao gerados por
-gradientes e faixas geometricas em software. Nao carregam imagens externas.
-Icones originais existentes identificam os aplicativos tanto nos atalhos como
-no Dock. A ampliacao de 24 ate 36 pixels usa interpolacao monotona de 120 ms,
+Nexus usa fundo grafite com uma curva metálica discreta. Orbit e Strata ainda
+conservam seus gradientes e faixas originais, até aprovação da direção visual.
+O Dock é o lançador principal; os mesmos aplicativos continuam no menu Nexus,
+sem atalhos repetidos no desktop. Ícones originais de 40 px têm estados de
+hover e foco distintos. A ampliação de 40 até 52 pixels usa interpolação de 120 ms,
 com vizinhos reagindo a proximidade do ponteiro. Pode ser desativada.
 
 O compositor recebe o fundo antes das janelas e a barra/Dock/menus como overlay;
@@ -78,7 +81,9 @@ gerenciada pelo PMM, memoria livre, quantidade de processos, uptime, PID do
 desktop e relogio RTC. Consulta dados aproximadamente uma vez por segundo,
 usando o contador monotono existente e espera bloqueante.
 
-Aparencia permite escolher papel de parede, idioma, animacoes, duracao e
+Aparência usa área cliente de 448×400, com grupos identificados, Aplicar no
+rodapé e feedback legível de alterações pendentes, gravação e resultado.
+Renderização em faixas mantém pixels locais limitados a 28 KiB. Permite escolher papel de parede, idioma, animacoes, duracao e
 ampliacao do Dock. Duracoes predefinidas sao 100/250/500/1000 ms; um valor ja
 configurado diferente e preservado pela opcao Atual. Aplicar informa se a
 gravacao foi concluida. Durante a operacao os controles ficam desabilitados;

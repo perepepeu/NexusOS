@@ -2,6 +2,9 @@
 
 ## Em desenvolvimento
 
+- Primeira versão do refinamento visual do desktop e Aparência, aguardando aprovação visual: fundo grafite discreto, Dock com ícones originais de 40 px, hover e indicação de foco, sem atalhos duplicados. Aparência com área de 448×400, grupos separados, controles funcionais, Aplicar e feedback de gravação em português e inglês.
+- Atlas proporcional suavizado DejaVu Sans 14/20 px, com licença incluída na ISO e tokens visuais compartilhados. Publicação opcional em faixas na LibGUI congela o estado durante o upload e mantém as quotas, a ABI e o teto de 64 páginas; o terminal conserva Terminus/PSF2 e suas configurações.
+
 - Ambiente de desktop em processo proprio, com papeis de parede geometricos originais, atalhos, barra superior, relogio pela HAL, indicador de idioma/layout e menu Nexus. Dock centralizado, arredondado e transparente, com icones, indicadores de execucao/foco, ampliacao suave, restauracao de minimizadas, lista de janelas e Alt+Tab. Paleta escura e metalica, sombras/gradientes, fontes e textos pt-BR/en-US reutilizam a infraestrutura existente.
 - Informacoes e Aparencia executam em Ring 3. Preferencias de fundo, animacoes/duracao, ampliacao e idioma usam o mecanismo NEXUS.CFG/NEXUS.BAK com checksum, geracao e leitura de registros legados. Extensao IPC limitada, com aplicacao autorizada somente ao PID de Aparencia; sem novos drivers/syscalls. Menus de energia exigem confirmacao e chamam a HAL apos encerrar a sessao. Tela preservada pelo pai permite retorno seguro apos termino abrupto da tarefa; console continua mantendo historico durante a GUI.
 

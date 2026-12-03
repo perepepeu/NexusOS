@@ -33,6 +33,7 @@ struct lg_transport {
     int64_t (*destroy)(void *,uint64_t);
 };
 typedef bool (*lg_draw_fn)(void *,struct gfx_context *);
+struct lg_stripes;
 struct lg_app {
     uint32_t version,bytes;struct lg_transport io;void *io_context;
     struct gui_connection connection;uint64_t server,window,surface,sequence,generation;
@@ -41,9 +42,16 @@ struct lg_app {
     int32_t x,y;uint32_t outer_width,outer_height;uint8_t buttons;
     size_t upload;bool connected,opened,origin,focused,closed,dirty,publishing,hidden;
     lg_draw_fn draw;void *draw_context;
+    uint32_t width,height;struct lg_stripes *stripes;
 };
+/* Opt-in bounded renderer. Snapshot and scratch are caller-owned. The callback
+ * paints local pixels for [y,y+canvas.height), using immutable widget state.
+ * It must be deterministic and must not send messages or mutate the snapshot. */
+typedef bool (*lg_stripe_fn)(const struct lg_app *,struct gfx_context *,uint32_t y);
+struct lg_stripes { struct lg_app frozen;lg_stripe_fn paint;size_t start,bytes; };
 struct lg_theme lg_theme_dark(void);
 bool lg_init(struct lg_app *,uint32_t version,uint32_t bytes,struct lg_transport,void *,void *pixels,size_t bytes_pixels,uint32_t width,uint32_t height);
+bool lg_init_stripes(struct lg_app *,uint32_t version,uint32_t bytes,struct lg_transport,void *,void *scratch,size_t bytes_scratch,uint32_t width,uint32_t height,struct lg_stripes *,lg_stripe_fn);
 int64_t lg_open(struct lg_app *,const char *title); /* Blocking create + initial geometry. */
 int64_t lg_title(struct lg_app *,const char *);
 int64_t lg_request_close(struct lg_app *); /* Asynchronous; wait for LG_CLOSE. */

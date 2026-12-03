@@ -7,12 +7,23 @@
 #include <gui_ipc.h>
 #include <runtime.h>
 static struct lg_app app;
+#ifdef DESKTOP_APPEARANCE
+static uint8_t pixels[448*16*4];
+static struct lg_stripes stripes;
+static bool appearance_paint(const struct lg_app *,struct gfx_context *,uint32_t);
+#else
 static uint8_t pixels[216*136*4];
+#endif
 static uint32_t locale;
 static bool awaiting_apply;static struct gui_message pending_apply;
 static inline int64_t desktop_apply(const struct gui_message *m) { int64_t r=gui_send(app.connection.handle,m);if(!r){pending_apply=*m;awaiting_apply=true;}return r; }
 static inline bool initialize(const uint64_t *stack,const char *name) {
-    if(!elf_start_valid(stack,name) || !lg_init(&app,LG_API_VERSION,sizeof app,lg_native_transport(),NULL,pixels,sizeof pixels,216,136))return false;
+    if(!elf_start_valid(stack,name))return false;
+#ifdef DESKTOP_APPEARANCE
+    if(!lg_init_stripes(&app,LG_API_VERSION,sizeof app,lg_native_transport(),NULL,pixels,sizeof pixels,448,400,&stripes,appearance_paint))return false;
+#else
+    if(!lg_init(&app,LG_API_VERSION,sizeof app,lg_native_transport(),NULL,pixels,sizeof pixels,216,136))return false;
+#endif
     struct lg_theme t=lg_theme_dark();t.accent=DESK_ACCENT;t.focus=DESK_TEXT;return lg_set_theme(&app,&t);
 }
 static inline bool add(uint32_t id,enum lg_kind kind,int x,int y,unsigned int w,unsigned int h,const char *s) { return lg_add(&app,id,kind,(struct gfx_rect){x,y,w,h},s); }

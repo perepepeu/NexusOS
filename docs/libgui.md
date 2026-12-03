@@ -58,6 +58,20 @@ Uma aplicacao nao envia eventos diretamente a outra.
 
 ## Memoria e ciclo de vida
 
+`lg_init_stripes` é uma extensão opcional para clientes maiores. O chamador
+fornece scratch de linhas completas, um `lg_stripes` e um callback local
+determinístico. A biblioteca guarda um snapshot do contexto ao iniciar cada
+frame e publica faixas sequenciais pela mesma API de superfície. Mudanças de
+entrada durante o upload ficam para o próximo frame. EAGAIN/EBUSY preservam
+faixa, offset e snapshot; a última faixa pode ter menos linhas.
+
+Nesse modo `width/height` representam a área lógica; `canvas` descreve somente
+o scratch realmente disponível. `lg_paint` recusa esse contexto; o callback
+recebe o clip local e a coordenada Y da faixa. `lg_on_draw` pertence ao modo
+de canvas completo. Não se deve guardar ponteiros para o snapshot. Aplicativos
+anteriores continuam usando `lg_init`, sem modificar o protocolo NGP 0.1.
+A biblioteca e seus clientes devem ser recompilados juntos, como antes.
+
 Inicialize um contexto e uma janela por processo neste perfil inicial. O
 chamador fornece contexto e canvas ARGB8888; mantenha ambos vivos ate shutdown.
 A biblioteca nao aloca heap. Sao ate 32 controles com ids locais nao nulos,

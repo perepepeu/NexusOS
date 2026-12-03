@@ -70,6 +70,11 @@ Inclui lista de janelas, Alt+Tab e os aplicativos Ring 3 Informacoes e Aparencia
 com idioma e preferencias visuais persistidos pelo mecanismo de configuracao.
 Experimente `make run-desktop`; F12 ou Nexus > Terminal encerram a sessao.
 
+O desktop e Aparência possuem um [refinamento visual em avaliação](docs/visual-refinement.md),
+com Dock como lançador principal, paleta grafite e texto proporcional suavizado.
+Aparência separa papel de parede, Dock e animações e informa alterações pendentes
+ou salvas. A [tipografia gráfica](docs/gui-typography.md) preserva as fontes do terminal.
+
 ## HAL e portabilidade
 
 A v0.5 mantem o backend x86-64/PC, com os contratos e limites documentados. Veja

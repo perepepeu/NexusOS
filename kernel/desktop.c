@@ -37,12 +37,13 @@ static const char *const programs[4]={"sysinfo","appearance","gui-controls","gui
 static void number(const char *s,uint64_t n) { char b[21];text_u64(b,n);serial_write(s);serial_write(b); }
 static int64_t send_message(void *unused,uint64_t handle,const struct gui_message *m) { (void)unused;return gui_ipc_send(handle,m); }
 static void damage(struct gfx_rect r) { comp_damage(&session.compositor,r); }
-static struct gfx_rect dock_damage(void) { struct gfx_rect r=desk_dock(&session.ui);return (struct gfx_rect){r.x-10,(int32_t)session.ui.height-84,r.width+20,84}; }
+static struct gfx_rect dock_damage(void) { struct gfx_rect r=desk_dock(&session.ui);return (struct gfx_rect){r.x-10,(int32_t)session.ui.height-108,r.width+20,108}; }
 static void menu_damage(struct gfx_rect r) { if(r.width && r.height)damage((struct gfx_rect){r.x-12,r.y-12,r.width+24,r.height+28}); }
 static void snapshot(void) {
     if(!boot_option("selftest=desktop"))return;
+    struct pmm_stats pmm;struct heap_stats heap;pmm_get_stats(&pmm);heap_get_stats(&heap);
     size_t process_count=process_snapshot(session.processes,PROCESS_MAX);uint64_t flags=hal_interrupt_save();struct desktop *d=&session.ui;
-    serial_write("Desktop:");number(" serial=",++session.serial);number(" pid=",process_current_pid());number(" width=",d->width);number(" height=",d->height);number(" x=",(uint32_t)session.cursor.x);number(" y=",(uint32_t)session.cursor.y);
+    serial_write("Desktop:");number(" serial=",++session.serial);number(" pid=",process_current_pid());number(" width=",d->width);number(" height=",d->height);number(" x=",(uint32_t)session.cursor.x);number(" y=",(uint32_t)session.cursor.y);number(" buttons=",session.cursor.buttons);number(" pmm_allocated=",pmm.allocated_pages);number(" heap_requested=",heap.requested_bytes);
     number(" menu=",d->menu);number(" focus=",d->focus);number(" count=",d->count);number(" wallpaper=",d->preferences.wallpaper);number(" animations=",d->preferences.animations);number(" duration=",d->preferences.duration_ms);number(" magnify=",d->preferences.magnify);number(" locale=",d->locale);number(" clock=",d->clock_valid);number(" hour=",d->hour);number(" minute=",d->minute);number(" frames=",session.compositor.stats.frames);serial_write("\n");
     for(unsigned int i=0;i<DESK_APPS;++i) { struct gfx_rect r=desk_icon(d,i);bool user=false;for(size_t j=0;j<process_count;++j)if(session.processes[j].pid==d->pids[i])user=session.processes[j].user_mode;serial_write("Desktop app:");number(" app=",i);number(" pid=",d->pids[i]);number(" user=",user);number(" x=",r.x);number(" y=",r.y);number(" size=",r.width);serial_write("\n"); }
     for(unsigned int i=0;i<d->count;++i) { const struct wm_window *w=wm_find(&session.service.manager,d->windows[i].id);if(!w)continue;
@@ -146,7 +147,7 @@ static void entry(void *unused) {
         if(boot_option("selftest=desktop") && hal_time_ticks()-session.start>30000){session.failed=true;break;}
         if(result==-USER_ETIMEDOUT || result==-USER_EAGAIN) { if(!render())goto fail;if(moving)snapshot();continue; }
         if(result)goto fail;
-        enum desk_menu menu=session.ui.menu;struct gfx_rect previous_popup=desk_popup(&session.ui);uint32_t selection=session.ui.selection;bool consumed=false;struct desk_action a={0};
+        enum desk_menu menu=session.ui.menu;struct gfx_rect previous_popup=desk_popup(&session.ui);uint32_t selection=session.ui.selection;int hovered=desk_hover(&session.ui);bool consumed=false;struct desk_action a={0};
         if(!packet.sender && packet.message.opcode==GUI_EVENT_KEY) {
             if(packet.message.data[0]==0x57 && packet.message.data[5] && boot_option("selftest=desktop"))process_exit(-11);
             consumed=desk_key(&session.ui,(uint32_t)packet.message.data[0],(uint32_t)packet.message.data[2],packet.message.data[5]!=0,&a);
@@ -157,6 +158,7 @@ static void entry(void *unused) {
             else consumed=desk_pointer(&session.ui,m->data[0],m->data[1],buttons,!wm_hit_test(&session.service.manager,m->data[0],m->data[1]).id,hal_time_monotonic_ns(),&a);
         }
         if(!packet.sender && packet.message.opcode==GUI_EVENT_LOST)desk_cancel_input(&session.ui);
+        if(hovered!=desk_hover(&session.ui))damage(dock_damage());
         if(menu!=session.ui.menu || selection!=session.ui.selection) { menu_damage(previous_popup);menu_damage(desk_popup(&session.ui)); }
         if(consumed) { wm_cancel_pointer(&session.service.manager);action(a); }
         else if(packet.sender && packet.message.opcode==GUI_REQUEST_DESKTOP)request(&packet);

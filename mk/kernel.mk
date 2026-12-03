@@ -54,6 +54,7 @@ KERNEL_SOURCES := \
     gui/surfaces.c \
     gui/compositor.c \
     gui/desktop.c \
+    gui/ui_style.c \
     kernel/graphics_surfaces.c \
     kernel/cursor_selftest.c \
     kernel/graphics_present_kernel.c \

@@ -14,11 +14,23 @@ USER_OBJECTS := $(addprefix $(BUILD_DIR)/user/,elf_alpha.o elf_beta.o elf_fault.
 OVMF ?= /usr/share/OVMF/OVMF_CODE_4M.fd
 DISPLAY_BACKEND ?= gtk
 
+build/include/ui_atlas.inc: scripts/build-ui-font.py assets/fonts/ui-atlas.json assets/fonts/DejaVuSans.ttf
+	python3 scripts/build-ui-font.py
+$(BUILD_DIR)/obj/gui/ui_style.o: build/include/ui_atlas.inc
+$(BUILD_DIR)/user/ui_style.o: gui/ui_style.c build/include/ui_atlas.inc
+	mkdir -p $(@D)
+	$(CC) $(USER_CFLAGS) -Ibuild/include -c $< -o $@
 .PHONY: check-settings-unit
-.PHONY: check-desktop-unit check-desktop run-desktop
-check-desktop-unit: build/include/terminus_font.inc build/include/unicode.inc build/include/messages.h
+.PHONY: check-ui-style-unit
+check-ui-style-unit: build/include/ui_atlas.inc build/include/terminus_font.inc build/include/unicode.inc
 	mkdir -p build/tests
-	gcc -std=c11 -Wall -Wextra -Werror -O2 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Igui/include -Ikernel/include -Ihal/include -Ibuild/include tests/desktop_test.c gui/desktop.c gui/animation.c gui/window_manager.c kernel/graphics_resources.c kernel/graphics_text.c kernel/graphics2d.c kernel/renderer.c kernel/font.c kernel/psf2.c kernel/grapheme.c kernel/utf8.c kernel/i18n.c kernel/settings_core.c kernel/table_format.c -o build/tests/desktop
+	gcc -std=c11 -Wall -Wextra -Werror -O2 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Igui/include -Ikernel/include -Ibuild/include tests/ui_style_test.c gui/ui_style.c kernel/graphics2d.c kernel/font.c kernel/psf2.c kernel/grapheme.c kernel/utf8.c -o build/tests/ui-style
+	build/tests/ui-style
+check-release: check-ui-style-unit
+.PHONY: check-desktop-unit check-desktop run-desktop
+check-desktop-unit: build/include/terminus_font.inc build/include/unicode.inc build/include/messages.h build/include/ui_atlas.inc
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -O2 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Igui/include -Ikernel/include -Ihal/include -Ibuild/include tests/desktop_test.c gui/desktop.c gui/ui_style.c gui/animation.c gui/window_manager.c kernel/graphics_resources.c kernel/graphics_text.c kernel/graphics2d.c kernel/renderer.c kernel/font.c kernel/psf2.c kernel/grapheme.c kernel/utf8.c kernel/i18n.c kernel/settings_core.c kernel/table_format.c -o build/tests/desktop
 	build/tests/desktop
 check-release: check-desktop-unit
 check-desktop: iso check-desktop-unit
@@ -225,9 +237,9 @@ $(BUILD_DIR)/user/comp_%.o: kernel/%.c build/include/terminus_font.inc build/inc
 $(BUILD_DIR)/user/libgui.o: gui/libgui.c
 	mkdir -p $(@D)
 	$(CC) $(USER_CFLAGS) -c $< -o $@
-LIBGUI_OBJECTS := $(BUILD_DIR)/user/libgui.o $(BUILD_DIR)/user/libgui_platform.o $(BUILD_DIR)/user/wm_utf8.o $(BUILD_DIR)/user/wm_runtime.o $(addprefix $(BUILD_DIR)/user/comp_,graphics2d.o graphics_text.o renderer.o font.o psf2.o grapheme.o)
+LIBGUI_OBJECTS := $(BUILD_DIR)/user/libgui.o $(BUILD_DIR)/user/ui_style.o $(BUILD_DIR)/user/libgui_platform.o $(BUILD_DIR)/user/wm_utf8.o $(BUILD_DIR)/user/wm_runtime.o $(addprefix $(BUILD_DIR)/user/comp_,graphics2d.o graphics_text.o renderer.o font.o psf2.o grapheme.o)
 USER_OBJECTS += $(BUILD_DIR)/user/libgui.o $(BUILD_DIR)/user/libgui_platform.o $(BUILD_DIR)/user/gui_controls.o $(BUILD_DIR)/user/gui_notes.o
-USER_OBJECTS += $(BUILD_DIR)/user/sysinfo.o $(BUILD_DIR)/user/appearance.o
+USER_OBJECTS += $(BUILD_DIR)/user/sysinfo.o $(BUILD_DIR)/user/appearance.o $(BUILD_DIR)/user/ui_style.o
 $(BUILD_DIR)/user/libgui.a: $(LIBGUI_OBJECTS)
 	$(AR) rcs $@ $^
 $(BUILD_DIR)/user/gui-controls.elf: $(BUILD_DIR)/user/gui_controls.o $(BUILD_DIR)/user/elf_start.o $(BUILD_DIR)/user/libgui.a $(USER_ELF_LINKER) $(BUILD_CONFIG) $(MAKE_CONFIG)
