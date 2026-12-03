@@ -329,4 +329,46 @@ auditoria de 144 objetos. Oito boots QEMU de LibGUI/F12, janelas e compositor;
 46 capturas, dois ELFs distintos em 62/64 paginas, PMM 8->8/heap 0->0 e retorno
 ao terminal US/ABNT2. Veja os [resultados e hashes](measurements/v0.6-libgui-validation.json).
 
+## Etapa 11 — Ambiente de desktop e identidade visual
+
+Situacao: concluida, 27/27 itens; implementacao e validacoes registradas.
+
+- [x] Criar processo responsavel pelo desktop
+- [x] Implementar papel de parede original
+- [x] Implementar icones de aplicativos
+- [x] Implementar barra superior
+- [x] Implementar relogio integrado a HAL
+- [x] Implementar indicador de idioma
+- [x] Implementar menu principal Nexus
+- [x] Implementar menu de desligamento e reinicializacao
+- [x] Implementar Dock inferior centralizado
+- [x] Implementar bordas arredondadas no Dock
+- [x] Implementar transparencia controlada do Dock
+- [x] Implementar icones de aplicativos no Dock
+- [x] Implementar indicador de aplicativos em execucao
+- [x] Implementar destaque do aplicativo ativo
+- [x] Implementar ampliacao suave dos icones ao passar o mouse
+- [x] Implementar acesso as janelas minimizadas pelo Dock
+- [x] Implementar lista de janelas abertas
+- [x] Implementar alternancia de aplicativos
+- [x] Implementar atalhos de teclado para alternar janelas
+- [x] Implementar tema predominantemente preto e cinza metalico
+- [x] Implementar sombras suaves e gradientes discretos
+- [x] Padronizar cores, tipografia, espacamentos e bordas
+- [x] Integrar textos em portugues e ingles
+- [x] Implementar aplicativo de informacoes do sistema
+- [x] Implementar configuracoes graficas basicas
+- [x] Permitir configurar papel de parede e animacoes
+- [x] Persistir preferencias visuais utilizando o sistema existente
+
+O [guia do desktop](desktop.md) descreve o processo, identidade, aplicativos
+Ring 3, preferencias e retorno ao terminal. O processo compositor permanece
+privilegiado; boot grafico automatico e servidor de producao em modo usuario
+nao sao antecipados por este perfil explicito.
+
+Validacao: oito alvos C com ASan/UBSan, build/ISO e auditoria de 146 objetos.
+Treze boots QEMU de desktop/persistencia/recuperacao, energia, LibGUI e
+configuracoes legadas; 36 capturas PNG, recursos recuperados e clientes
+Ring 3 dentro das 64 paginas. Veja os [resultados e hashes](measurements/v0.6-desktop-validation.json).
+
 Nenhuma etapa seguinte foi autorizada. Aguardar novo checklist e autorizacao.

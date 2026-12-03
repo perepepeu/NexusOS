@@ -3,6 +3,7 @@
 #include <table.h>
 void settings_defaults(struct terminal_settings *s) {
     *s=(struct terminal_settings){.layout=KEYBOARD_US,.locale=LOCALE_PT_BR,.style={0xdcebf5,0x101820,1,0,0}};
+    s->desktop=desktop_defaults();
 }
 uint32_t settings_hash(const void *data,size_t bytes) {
     const unsigned char *p=data;uint32_t h=2166136261u;
@@ -39,8 +40,12 @@ bool settings_decode(struct terminal_settings *out,const char *text,size_t bytes
         else if(!strcmp(line,"generation")) { bit=128;if(!number(value,&s.generation,10))return false; }
         else if(!strcmp(line,"font")) { bit=256;if(strlen(value)>=sizeof s.font_path)return false;strcpy(s.font_path,value); }
         else if(!strcmp(line,"font_hash")) { bit=512;if(strlen(value)!=8 || !number(value,&n,16))return false;s.font_hash=(uint32_t)n; }
+        else if(!strcmp(line,"desktop_wallpaper")) { bit=1024;if(!number(value,&n,10) || n>2)return false;s.desktop.wallpaper=(uint32_t)n; }
+        else if(!strcmp(line,"desktop_animations")) { bit=2048;if(!number(value,&n,10) || n>1)return false;s.desktop.animations=(uint32_t)n; }
+        else if(!strcmp(line,"desktop_duration")) { bit=4096;if(!number(value,&n,10) || n>5000)return false;s.desktop.duration_ms=(uint32_t)n; }
+        else if(!strcmp(line,"desktop_magnify")) { bit=8192;if(!number(value,&n,10) || n>1)return false;s.desktop.magnify=(uint32_t)n; }
         else if(!strcmp(line,"checksum")) {
-            if(seen!=1023 || *end || strlen(value)!=8 || !number(value,&n,16))return false;
+            if((seen&1023)!=1023 || ((seen&15360)!=0 && (seen&15360)!=15360) || *end || strlen(value)!=8 || !number(value,&n,16))return false;
             if(settings_hash(text,(size_t)(line-copy))!=(uint32_t)n)return false;
             if(s.style.foreground==s.style.background)return false;
             *out=s;return true;
@@ -62,6 +67,7 @@ static void hex(struct writer *w,uint32_t value,unsigned int digits) {
 size_t settings_encode(const struct terminal_settings *s,char *out,size_t capacity) {
     if(!s || !out || !capacity)return 0;
     out[0]=0;
+    if(!desktop_preferences_valid(&s->desktop))return 0;
     if((unsigned int)s->layout>KEYBOARD_ABNT2 || (unsigned int)s->locale>LOCALE_EN_US || !s->style.scale || s->style.scale>4 || s->style.hspace>16 || s->style.vspace>16 || s->style.foreground>0xffffff || s->style.background>0xffffff || s->style.foreground==s->style.background)return 0;
     for(size_t i=0;s->font_path[i];++i)if(i>=sizeof s->font_path-1 || (unsigned char)s->font_path[i]<32)return 0;
     struct writer w={out,0,capacity,false};add(&w,"NEXUS-CONFIG 1\nlayout=");add(&w,s->layout==KEYBOARD_US ? "us\n":"abnt2\n");
@@ -69,6 +75,13 @@ size_t settings_encode(const struct terminal_settings *s,char *out,size_t capaci
     add(&w,"foreground=");hex(&w,s->style.foreground,6);add(&w,"background=");hex(&w,s->style.background,6);
     add(&w,"scale=");decimal(&w,s->style.scale);add(&w,"hspace=");decimal(&w,s->style.hspace);add(&w,"vspace=");decimal(&w,s->style.vspace);
     add(&w,"generation=");decimal(&w,s->generation);add(&w,"font=");add(&w,s->font_path);add(&w,"\nfont_hash=");hex(&w,s->font_hash,8);
+    struct desktop_preferences defaults=desktop_defaults();
+    if(memcmp(&s->desktop,&defaults,sizeof defaults)) {
+        add(&w,"desktop_wallpaper=");decimal(&w,s->desktop.wallpaper);
+        add(&w,"desktop_animations=");decimal(&w,s->desktop.animations);
+        add(&w,"desktop_duration=");decimal(&w,s->desktop.duration_ms);
+        add(&w,"desktop_magnify=");decimal(&w,s->desktop.magnify);
+    }
     uint32_t hash=settings_hash(out,w.n);add(&w,"checksum=");hex(&w,hash,8);
     if(w.failed){out[0]=0;return 0;}return w.n;
 }

@@ -2,6 +2,11 @@
 
 ## Em desenvolvimento
 
+- Ambiente de desktop em processo proprio, com papeis de parede geometricos originais, atalhos, barra superior, relogio pela HAL, indicador de idioma/layout e menu Nexus. Dock centralizado, arredondado e transparente, com icones, indicadores de execucao/foco, ampliacao suave, restauracao de minimizadas, lista de janelas e Alt+Tab. Paleta escura e metalica, sombras/gradientes, fontes e textos pt-BR/en-US reutilizam a infraestrutura existente.
+- Informacoes e Aparencia executam em Ring 3. Preferencias de fundo, animacoes/duracao, ampliacao e idioma usam o mecanismo NEXUS.CFG/NEXUS.BAK com checksum, geracao e leitura de registros legados. Extensao IPC limitada, com aplicacao autorizada somente ao PID de Aparencia; sem novos drivers/syscalls. Menus de energia exigem confirmacao e chamam a HAL apos encerrar a sessao. Tela preservada pelo pai permite retorno seguro apos termino abrupto da tarefa; console continua mantendo historico durante a GUI.
+
+- Validacao do desktop: oito alvos C com ASan/UBSan, build/ISO e auditoria de 146 objetos aprovados. Treze boots QEMU cobrem desktop/persistencia/termino abrupto em BIOS/UEFI, confirmacao/cancelamento de energia com eventos reais do guest, LibGUI e regressao de fontes/configuracoes/recuperacao/particoes. 36 capturas PNG conferidas, tela e mouse restaurados, RAM/heap/FDs recuperados; clientes Info/Aparencia usam 61/64 e 62/64 paginas. Resultados e hashes registrados; 36 suites configuradas, sem alegar regressao completa ou soak.
+
 - LibGUI estatica em modo usuario com API C versionada, criacao/encerramento de janela, eventos bloqueantes, coordenadas de cliente e publicacao segura sobre a ABI 18..22 existente. Uploads limitados por chamada retomam apos backpressure sem alterar o frame em envio; callbacks desenham somente no canvas proprio. Posicao inicial MOVED fornecida pelo servidor, sem novas syscalls ou drivers.
 - Controles de texto/grafemas Unicode, botoes arredondados, textboxes, paineis, checkbox, progresso, scrollbar, menus, sliders e dialogos modais. Navegacao por teclado, quatro estados e temas centralizados; exemplos Controls e Notes ligados em ELFs distintos para Ring 3, respeitando as 64 paginas por processo. make run-libgui inicia o diagnostico e F12 restaura o terminal; guias e exemplos C documentados.
 

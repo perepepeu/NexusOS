@@ -1,5 +1,9 @@
 # Compositor e animacoes
 
+O [desktop](desktop.md) reutiliza este motor em um processo proprio, com
+callback de fundo portavel e overlay de barra/Dock/menus. O comportamento
+padrao do compositor e dos diagnosticos anteriores permanece disponivel.
+
 O compositor portavel em `gui/` combina fundo, janelas e pixels de aplicativos
 por software, reutilizando motor 2D, fontes, gerenciador e apresentador.
 O cursor e a ultima camada. O boot permanece no terminal; desktop automatico,

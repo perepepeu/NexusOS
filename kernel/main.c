@@ -9,6 +9,7 @@
 #include <framebuffer.h>
 #include <graphics_present_kernel.h>
 #include <gui_ipc.h>
+#include <desktop_kernel.h>
 #include <log.h>
 #include <panic.h>
 #include <interrupts.h>
@@ -235,6 +236,7 @@ void kmain(void) {
         log_info("device","Driver %s: %s erro=%u",device.name,hal_device_state_name(device.state),(unsigned int)device.error);
     }
     if (input_ready) {
+        if (boot_option("desktop=on") || boot_option("selftest=desktop")) desktop_run(video_error==HAL_DEVICE_OK ? &mode:NULL);
         if (boot_option("selftest=windows") || boot_option("selftest=compositor") || boot_option("selftest=libgui")) window_selftest(video_error==HAL_DEVICE_OK ? &mode:NULL);
         if (boot_option("selftest=gui-ipc")) gui_ipc_selftest();
         if (boot_option("selftest=graphics-resources")) graphics_resources_selftest(video_error==HAL_DEVICE_OK ? &mode:NULL);

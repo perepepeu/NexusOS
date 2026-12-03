@@ -226,3 +226,8 @@ as tres vagas necessarias no endpoint novo (quatro ao trocar foco dentro do
 mesmo endpoint). Lifecycle identifica o handle do servidor no pacote; entrada
 fisica roteada e LOST usam remetente zero. A biblioteca valida essas origens,
 epoca e janela e preserva o frame local durante upload/publicacao pendente.
+
+O [desktop](desktop.md) acrescenta REQUEST_DESKTOP (40) e EVENT_DESKTOP (271)
+para preferencias e dados resumidos da HAL/sistema. O broker valida formato,
+janela e origem; o desktop concede APPLY apenas ao PID de Aparencia criado
+por ele. Nenhuma mensagem confere capacidade de energia a um aplicativo.

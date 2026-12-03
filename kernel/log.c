@@ -46,6 +46,7 @@ void log_write(enum log_level level, const char *module, const char *format, ...
     static const char *const names[] = {"DEBUG", "INFO", "WARN", "ERROR", "FATAL"};
     if (level < LOG_DEBUG || level > LOG_FATAL || level < minimum_level) return;
     uint64_t flags = irq_save();
+    if(level==LOG_FATAL)console_set_graphics(false);
     write("["); number(++sequence, 10); write("] [");
     write(names[level]); write("] ["); write(module ? module : "kernel"); write("] ");
     va_list arguments;

@@ -53,6 +53,9 @@ int main(void) {
     assert(ink);
     console_clear();console_write("e\xcc\x81");memcpy(snapshot,memory+32,bytes);
     console_clear();console_write("\xc3\xa9");assert(!memcmp(snapshot,memory+32,bytes));
+    console_set_graphics(true);console_write("GUI\n");assert(!memcmp(snapshot,memory+32,bytes));
+    char deferred[512];assert(console_scrollback_copy(deferred,sizeof deferred)>0 && strstr(deferred,"GUI"));
+    console_set_graphics(false);assert(memcmp(snapshot,memory+32,bytes));
     free(snapshot);
     for(unsigned int i=0;i<200;++i) { console_write("NexusOS: rolagem e limites\n"); console_input("nexus> ","abcdefghijklmnopqrstuv",UINT32_MAX); }
     console_input("nexus:/tmp/diretorio/profundo/mais/um/nivel> ","editar",3);

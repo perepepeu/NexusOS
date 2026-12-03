@@ -149,6 +149,7 @@ void comp_feedback(struct compositor *c,uint64_t ns) {
     }
 }
 void comp_damage(struct compositor *c,struct gfx_rect r) { if (c) damage(c,r); }
+void comp_background(struct compositor *c,bool (*paint)(void *,struct gfx_context *),void *ctx) { if(c) { c->background=paint;c->background_context=ctx;damage(c,(struct gfx_rect){0,0,c->width,c->height}); } }
 static uint32_t read_argb(const uint8_t *p) { return (uint32_t)p[0]|(uint32_t)p[1]<<8|(uint32_t)p[2]<<16|(uint32_t)p[3]<<24; }
 static void blend(struct gfx_surface *s,int x,int y,uint32_t color,uint32_t opacity) {
     uint8_t *p=s->pixels+(size_t)y*s->pitch+(size_t)x*4;unsigned int a=(color>>24)*opacity/255;if (!a) return;
@@ -222,7 +223,9 @@ bool comp_render(struct compositor *c,struct gfx_frame *frame,void (*overlay)(vo
     for (unsigned int d=0;d<count && ok;++d) {
         struct gfx_rect dirty=c->damage[d];if (!gfx_frame_region(frame,dirty)) { ok=false;break; }
         c->stats.damage_pixels+=(uint64_t)dirty.width*dirty.height;
-        struct gfx_context *canvas=&frame->canvas;(void)gfx_gradient(canvas,(struct gfx_rect){0,0,c->width,c->height},0xff111820,0xff292d34,true);
+        struct gfx_context *canvas=&frame->canvas;
+        if(c->background) { if(!c->background(c->background_context,canvas)) { ok=false;break; } }
+        else (void)gfx_gradient(canvas,(struct gfx_rect){0,0,c->width,c->height},0xff111820,0xff292d34,true);
         for (unsigned int z=0;z<c->count && ok;++z) {
             unsigned int index=c->order[z];struct comp_node *n=&c->nodes[index];if (!n->used || n->hidden || !intersects(bounds(n),dirty)) continue;
             bool covered=false;

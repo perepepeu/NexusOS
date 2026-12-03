@@ -27,6 +27,7 @@ struct comp_stats {
     unsigned int active,peak,quality_reductions;
 };
 struct compositor {
+    bool (*background)(void *,struct gfx_context *);void *background_context;
     struct comp_node nodes[COMP_NODES];unsigned int order[COMP_NODES],count;
     struct gfx_rect damage[32];unsigned int damage_count;
     uint32_t width,height;uint64_t focus,last_time;
@@ -36,6 +37,7 @@ struct compositor {
 };
 bool comp_init(struct compositor *,uint32_t width,uint32_t height,void *scratch,size_t bytes,struct comp_surfaces,void *,struct comp_config);
 bool comp_configure(struct compositor *,struct comp_config,uint64_t now);
+void comp_background(struct compositor *,bool (*)(void *,struct gfx_context *),void *);
 bool comp_sync(struct compositor *,const struct window_manager *,uint64_t now);
 bool comp_bind(struct compositor *,uint64_t window,uint64_t surface,uint64_t now);
 void comp_unbind(struct compositor *,uint64_t window);

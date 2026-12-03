@@ -55,14 +55,20 @@ O [compositor por software](docs/compositor.md) combina pixels de aplicativos,
 transparencia, sombras e animacoes Genie em direcao aos icones reais do Dock.
 Oferece duracao configuravel, desativacao e fallback adaptativo, mantendo
 superficies vivas ate o fim das animacoes. Experimente `make run-compositor`;
-F6/F7/F8 configuram efeitos e F12 retorna ao terminal. O desktop completo e o
-servidor grafico de producao em modo usuario permanecem em desenvolvimento.
+F6/F7/F8 configuram efeitos e F12 retorna ao terminal. O servidor grafico de
+producao em modo usuario permanece em desenvolvimento.
 
 A [LibGUI](docs/libgui.md) oferece API C para janelas, eventos, publicacao de
 pixels, temas e controles com teclado/mouse. Inclui texto Unicode, botoes,
 textboxes, paineis, checkbox, progresso, scrollbar, menus, sliders e dialogos.
 Experimente os dois aplicativos Ring 3 independentes com `make run-libgui`;
 Tab/Shift+Tab navegam e F12 restaura o terminal. O guia inclui contratos e C.
+
+O [desktop Nexus](docs/desktop.md) possui processo proprio, papeis de parede
+originais, barra com relogio da HAL, menus e Dock centralizado com ampliacao.
+Inclui lista de janelas, Alt+Tab e os aplicativos Ring 3 Informacoes e Aparencia,
+com idioma e preferencias visuais persistidos pelo mecanismo de configuracao.
+Experimente `make run-desktop`; F12 ou Nexus > Terminal encerram a sessao.
 
 ## HAL e portabilidade
 
@@ -107,8 +113,8 @@ make check-nmi
 make check-time
 ```
 
-A configuracao atual de `make check-release` inclui 35 suites, com apresentacao
-grafica, mouse, cursor, texto/imagem, IPC, janelas, compositor e LibGUI.
+A configuracao atual de `make check-release` inclui 36 suites, com apresentacao
+grafica, mouse, cursor, texto/imagem, IPC, janelas, compositor, LibGUI e desktop.
 A release v0.5 foi aprovada nas 27 suites existentes na
 publicacao; os hashes estao nas [notas da versao](docs/releases/v0.5.md).
 Resultados adicionais ficam no [CHANGELOG.md](CHANGELOG.md#em-desenvolvimento)

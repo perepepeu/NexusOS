@@ -117,6 +117,15 @@ enum vfs_error settings_changed(void) {
     init();current.layout=keyboard_get_layout();current.locale=i18n_locale();current.style=console_style();dirty=true;
     return bound ? settings_save(0):VFS_OK;
 }
+enum vfs_error settings_desktop_update(const struct desktop_preferences *preferences,enum locale_id locale) {
+    if(!desktop_preferences_valid(preferences) || (unsigned int)locale>LOCALE_EN_US)return VFS_INVALID;
+    init();
+    if(!memcmp(&current.desktop,preferences,sizeof *preferences) && locale==i18n_locale() && !dirty)return bound ? VFS_OK:VFS_NOT_FOUND;
+    current.desktop=*preferences;
+    (void)i18n_set(locale==LOCALE_PT_BR ? "pt-BR":"en-US");
+    enum vfs_error result=settings_changed();
+    return !result && !bound ? VFS_NOT_FOUND:result;
+}
 enum vfs_error settings_load(const char *path) {
     init();process_preempt_disable();char root[VFS_PATH_MAX];const struct block_device *target;uint64_t start,length;
     enum vfs_error e=root_for_path(path,root,&target,false,&start,&length);

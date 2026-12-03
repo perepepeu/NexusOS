@@ -20,10 +20,12 @@ static char pending[4];static size_t pending_bytes;
 static bool input_wanted,input_visible;
 static char input_prompt[INPUT_BYTES],input_line[INPUT_BYTES];static size_t input_cursor;
 static void (*input_poll)(void);
+static bool graphics,deferred;
 static void poll_input(void) { if(input_poll)input_poll(); }
 /* IRQs remain masked to protect the console, but the small PS/2 hardware FIFO
  * must be drained while bulk drawing/copying. The hook never renders or yields. */
 static void fill_area(size_t x,size_t y,size_t width,size_t height,uint32_t color) {
+    if(graphics)return;
     while(height){size_t part=height>8 ? 8:height;renderer_fill(&surface,x,y,width,part,color);poll_input();y+=part;height-=part;}
 }
 static uint32_t event_at(size_t n) { return events[(head+n)%HISTORY_EVENTS]; }
@@ -46,13 +48,14 @@ static unsigned int position(struct cursor *c,uint32_t scalar) {
     return 0;
 }
 static void cluster_at(size_t row,size_t col,size_t top,const char *text,size_t bytes) {
+    if(graphics)return;
     if(row>=top && row-top<rows)renderer_cluster(&surface,active_font,&style,MARGIN+col*cell_width,MARGIN+(row-top)*cell_height,text,bytes);
 }
 static void erase_at(size_t row,size_t col,size_t top) {
     if(row>=top && row-top<rows)fill_area(MARGIN+col*cell_width,MARGIN+(row-top)*cell_height,cell_width,cell_height,style.background);
 }
 static void draw_input(void) {
-    if(!screen || !input_wanted || scroll_offset)return;
+    if(!screen || graphics || !input_wanted || scroll_offset)return;
     size_t y=MARGIN+(output.row-live_top(&output))*cell_height;
     fill_area(MARGIN,y,columns*cell_width,cell_height,style.background);
     size_t pbytes=strlen(input_prompt),lbytes=strlen(input_line),prefix=grapheme_columns(input_prompt,pbytes),skip=0;
@@ -68,7 +71,7 @@ static void draw_input(void) {
     fill_area(MARGIN+view.caret_column*cell_width,y+cell_height-2,cell_width,2,style.foreground);input_visible=true;
 }
 static void repaint(void) {
-    if(!screen)return;
+    if(!screen || graphics)return;
     struct cursor final={0};for(size_t i=0;i<count;++i){(void)position(&final,event_at(i));if(!(i&63))poll_input();}
     size_t maximum=live_top(&final);if(scroll_offset>maximum)scroll_offset=maximum;
     size_t top=maximum-scroll_offset;
@@ -87,6 +90,7 @@ static void repaint(void) {
     input_visible=false;draw_input();
 }
 static void scroll_pixels(size_t distance) {
+    if(graphics)return;
     if(distance>=rows){fill_area(MARGIN,MARGIN,columns*cell_width,rows*cell_height,style.background);return;}
     size_t pixels=distance*cell_height,bottom=MARGIN+rows*cell_height;
     for(size_t y=MARGIN;y+pixels<bottom;++y){memmove(surface.pixels+y*surface.pitch+MARGIN*4,surface.pixels+(y+pixels)*surface.pitch+MARGIN*4,columns*cell_width*4);if(!(y&7))poll_input();}
@@ -101,7 +105,7 @@ static void scalar(uint32_t cp) {
         evicted=true;
     }
     events[(head+count++)%HISTORY_EVENTS]=cp;
-    if(evicted){repaint();return;}
+    if(evicted && !graphics){repaint();return;}
     size_t old_top=live_top(&output);
     if(input_visible){fill_area(MARGIN,MARGIN+(output.row-old_top)*cell_height,columns*cell_width,cell_height,style.background);input_visible=false;}
     unsigned int action=position(&output,cp);size_t new_top=live_top(&output);
@@ -123,6 +127,7 @@ static void write_bytes(const char *text,size_t bytes) {
     if(!output.col)draw_input();
 }
 bool console_init(const struct video_mode *mode) {
+    graphics=deferred=false;
     uint64_t flags=irq_save();screen=0;input_poll=0;active_font=font_builtin();style=(struct text_style){0xdcebf5,0x101820,1,0,0};
     cell_width=8;cell_height=16;columns=80;rows=25;
     head=count=scroll_offset=live_bytes=pending_bytes=0;output=(struct cursor){0};input_wanted=input_visible=false;
@@ -138,7 +143,7 @@ bool console_info(struct console_info *out) {
     irq_restore(flags);return ok;
 }
 void console_clear(void) {
-    uint64_t flags=irq_save();head=count=scroll_offset=live_bytes=pending_bytes=0;output=(struct cursor){0};input_wanted=input_visible=false;repaint();irq_restore(flags);
+    uint64_t flags=irq_save();if(graphics)deferred=true;head=count=scroll_offset=live_bytes=pending_bytes=0;output=(struct cursor){0};input_wanted=input_visible=false;repaint();irq_restore(flags);
 }
 size_t console_columns(void) { return screen ? columns:80; }
 void console_set_input_poll(void (*hook)(void)) { uint64_t flags=irq_save();input_poll=hook;irq_restore(flags); }
@@ -156,13 +161,14 @@ void console_commit_input(const char *prompt,const char *line) {
     irq_restore(flags);
 }
 void console_write(const char *text) { console_write_n(text,strlen(text)); }
-void console_write_n(const char *text,size_t bytes) { uint64_t flags=irq_save();write_bytes(text,bytes);irq_restore(flags); }
+void console_write_n(const char *text,size_t bytes) { uint64_t flags=irq_save();if(graphics && bytes)deferred=true;write_bytes(text,bytes);irq_restore(flags); }
+void console_set_graphics(bool active) { uint64_t flags=irq_save();graphics=active;if(!active && deferred){deferred=false;repaint();}irq_restore(flags); }
 const struct bitmap_font *console_font(void) { return active_font ? active_font:font_builtin(); }
 struct text_style console_style(void) { return style; }
 bool console_configure(const struct bitmap_font *font,const struct text_style *selected) {
     size_t w=renderer_cell_width(font,selected),h=renderer_cell_height(font,selected);
     if(!w || !h || selected->foreground>0xffffff || selected->background>0xffffff || selected->foreground==selected->background || (screen && (w>screen->surface.width-2*MARGIN || h>screen->surface.height-2*MARGIN)))return false;
-    uint64_t flags=irq_save();active_font=font;style=*selected;cell_width=w;cell_height=h;if(screen){columns=(screen->surface.width-2*MARGIN)/w;rows=(screen->surface.height-2*MARGIN)/h;}repaint();irq_restore(flags);return true;
+    uint64_t flags=irq_save();if(graphics)deferred=true;active_font=font;style=*selected;cell_width=w;cell_height=h;if(screen){columns=(screen->surface.width-2*MARGIN)/w;rows=(screen->surface.height-2*MARGIN)/h;}repaint();irq_restore(flags);return true;
 }
 void console_scrollback(int lines) {
     uint64_t flags=irq_save();size_t maximum=live_top(&output);

@@ -1,0 +1,936 @@
+{
+  "date": "2026-12-02",
+  "timezone": "America/Bahia",
+  "passed": true,
+  "parent_commit": "d8c3984d7acd72823040c9bd3bc3091e9bd61e8e",
+  "scope": "v0.6 stage 11 only: separate desktop process, original shell visuals, Ring3 system information/appearance, persistent preferences and confirmed guest power",
+  "version_file": "0.5",
+  "source_hash_encoding": "CRLF normalized to LF, matching staged Git text blobs",
+  "sources_sha256": {
+    "Makefile": "ae99f1a6a7a9e8bae29a3aefffee8f2a7c19e0ac4046db55226f8592b1ea06f2",
+    "gui/compositor.c": "b1fb3edf35ff4b54a47dcc05e03f96ad2398bee3b6ff8a5c8302e0e589f0dfac",
+    "gui/desktop.c": "835eeb815b504b968ee1766e0053d25d99fd781c9d1b90a69a64e1b0c1f94e15",
+    "gui/include/compositor.h": "c24a1f5cf5a1e07a1b84881c9a4e0aaf1fe90add0e5d0f6833d5a2a3712ca66d",
+    "gui/include/desktop.h": "3f017298d552251f478ee054c32f2c0a95e33e6fdea082c822610064b88a2eb7",
+    "kernel/console.c": "9b2ec622d78032c78ed01e583215b04ca9f59fdbedfb9f00b9708f280bc6319c",
+    "kernel/desktop.c": "7e2d883a6be15ad64e4657a41134c34fd04d7bda4c99288c92ba27fb05bc70a0",
+    "kernel/gui_ipc_core.c": "663f6a1492e1e14f7c038bb5854643b4849805f34bc97b07f17ab86737ff4adb",
+    "kernel/include/console.h": "32455b52cf26d6372d03fd67b9e407a9f5f73892c9b23534203a120fde0f1b46",
+    "kernel/include/desktop_abi.h": "bf804152f3822a1347d287a38c28bed786f8b2aae99f56e1a1b8412193a8e5e9",
+    "kernel/include/desktop_kernel.h": "d5d5ebe277c8096c41fc673dd1c88ae2c501f2042b83889f1c6d22c3a7a7d071",
+    "kernel/include/gui_ipc_abi.h": "b175cda943adb452bc8fdc2d84bab025e3f448074144d6c3f3a2ab5a5b019956",
+    "kernel/include/settings.h": "fb8585e46eedb2839ee813a85eca8ab5007b98e6d72896705bc6546272aec4aa",
+    "kernel/log.c": "1384a536a4f52c5b9ba494a9957b970668f196861728663af83c71d894d47ec4",
+    "kernel/main.c": "5b2a1f8aac45470bc9a02668bff7eb8ea65d4ab23eb0b8d88cee81dec3881686",
+    "kernel/settings_core.c": "c57392e6208f4a2c2f7ec0f0ca9a6df7c1c83389108aee6c49050f5510989a2c",
+    "kernel/settings_runtime.c": "fb6da47e11904a9287416254be9c0db2e47cd7e2fe1618368b7ff59973843f20",
+    "mk/kernel.mk": "e4037de7254f9bc4e93e46d56319595af657f9140818ecd1435de84c52093c30",
+    "scripts/build-iso.sh": "883e7db6d79c02735e95b78b93ab0cd3ce676ad5e51a3a3daddd0d9949c53868",
+    "scripts/check-desktop.py": "72c07e31fdced320ae113ca7e5fa5a723a1174d7d855c4c1484c4bb136320d0b",
+    "scripts/check-release.py": "d871abd2c599d80eeacd1d3d02d23c0ddc539755669cbaef7bb29eb2857b42ab",
+    "tests/compositor_test.c": "0b5dd34c51218e94bd570e2654906b2de5595d29a3f38b100e9ea5b32bfaac5c",
+    "tests/console_test.c": "6124f5370f7a811661659838c823421ad45990789cbc19af9ebfbad36a79ef13",
+    "tests/desktop_test.c": "e19e6bae538bb40cdd30583b433b0e33079d87937dfaccb25a7601a6a4c02569",
+    "tests/gui_ipc_test.c": "00dc45a08dc8cf08e22a5d2427d04e12761ee1cd91eef9b851d4d6d5a6843123",
+    "user/appearance.c": "4a307734f3d38163ba67aeac4187efde071e310265c26a2c0a0c1426d0f9e45e",
+    "user/include/desktop_client.h": "16fb1bd9cf0f5a672e6b98b331e63dcce729cb60dc11fd2111c82f1920f3eb3b",
+    "user/sysinfo.c": "9971a3a91ef95dd2c92c04772c96e8c58d1aa6c97ce851cc1c0bd82003a746b8"
+  },
+  "tested_artifacts_sha256": {
+    "build/nexusos-desktop-check.iso": "f1227ee11a4ba3b306440423fba4ad98cd8921f34c860eef9a4a9507b082c9fb",
+    "build/kernel.elf": "f4b18555506d5a4ce413b39ec293c93a82dec821c0cf108b37af8ad452a582f6",
+    "build/x86_64/user/sysinfo.elf": "c018f4951d8c8976f8dabb90a8c27c5c174fd0aa5a08eaf8ec33a8f1a30d76df",
+    "build/x86_64/user/appearance.elf": "6acba055f2cef15f17be7e8d736ca28dc41909d2e4d11ac3035046bd1ffa8bae",
+    "build/nexusos-desktop-power.iso": "23b4c2c18a5cb50a4a5923a6f922e06bde208c24827f8d9605d3ea62366be075",
+    "build/nexusos-libgui-check.iso": "319a5c587abb9a48d985c8a83d3e1a882913eaea450eccb7898f8e43e1de637f",
+    "build/x86_64/user/libgui.a": "702b77b689148ad20d62818dda160996fbf8b2053d13e64b41b448f90d7c9453",
+    "build/x86_64/user/gui-controls.elf": "0e519178c364760f65b89aba0d6c0784f906d510ebe4c3134070d6e145fb5b80",
+    "build/x86_64/user/gui-notes.elf": "c95a164ec7c6e13757c86f5a3bd34b84a0f8825b1986f2f31d61e90a74e57216"
+  },
+  "base_iso_sha256": "dfa87361c7db7b097bac2a01d64b71348eea486444db385ade2098a911813b8e",
+  "logs_sha256": {
+    "build/v0.6-stage11/unit-final.log": "b4ee3bf7133a60ff234bf2527b77953a14e3a3f0c6d1e58ab4e673f70df276e7",
+    "build/v0.6-stage11/build-final.log": "c8fc033b8dac24fb6673d053f7b39c09a72d9742169ca45de648aaa39137a957",
+    "build/v0.6-stage11/desktop.log": "07b089b69f7fe671ce7d0782df729bc460a6ab6ea3bc31df2478f496f65586e1",
+    "build/v0.6-stage11/power.log": "a6f8ea4c1c8b689326e772ca7ddb455ecca7f7260170068c11179eabdf6300a9",
+    "build/v0.6-stage11/libgui.log": "1114a178723ed57f7e96931d73088a9f5bb5f4e335286ba8cea62113826291c0",
+    "build/v0.6-stage11/settings.log": "ac251fadf24331d7a08a4bad75b6e132d88cf7ede9d898d4aa67155c77209b42",
+    "build/modern-settings-create-bios.log": "12741ab781e824528f9f55966cf0b4d474782c2c1aadeff643fbe80832b2c42f",
+    "build/modern-settings-reboot-bios.log": "9c10c760a5824a999a1e956d7f99168d4637a949308ee7b4a112c7977b2d2aef",
+    "build/modern-settings-recovery-bios.log": "001552c2b246923edce8d50e19c72fe2ce7ac03dd406e428e7233fe4b4f6ef61",
+    "build/settings-partitions-bios.log": "2f51880f73cc2b5e600ccfc7a8d47b472d63d262e09eb71caab8e44d6dfb37b1",
+    "build/settings-partitions-reboot-bios.log": "0e02d5f9ae495d28dd29275246ea82d6978bf862e05aea463928db20400dc4fc"
+  },
+  "raw_reports_sha256": {
+    "build/desktop-check.json": "8859b7695e8fb92a4a821b93fad920db4d4a02a3139eae51d727484505356c42",
+    "build/desktop-power-check.json": "720c048be7b8b7db156708ef7cfc3b8f1fd8d43298be5c09c1f535eab3498691",
+    "build/libgui-check.json": "ba4233ec290dda2b29c869ec46196aaabd9e8756973701bcda92d4e8c3e4746c"
+  },
+  "c_unit_targets_passed": [
+    "check-desktop-unit",
+    "check-settings-unit",
+    "check-gui-ipc-unit",
+    "check-console-unit",
+    "check-compositor-unit",
+    "check-libgui-unit",
+    "check-windows-unit",
+    "check-syscall-dispatch-unit"
+  ],
+  "host_checks": [
+    "Eight C targets with ASan/UBSan; new desktop target also -O2 and no sanitizer recovery",
+    "Exact wallpaper/palette/alpha pixels and screen guards, centered Dock, magnification and monotonic rollback",
+    "Desktop shortcuts, live/minimized window identifiers, Alt-Tab cycling, menu navigation and two-step power confirmation",
+    "Settings PID authorization and broker rejection of foreign/malformed desktop requests/events",
+    "Legacy config bytes preserved for default visuals; complete optional visual group, bounds, checksum flips and partial-group rejection",
+    "Console pixels remain untouched while graphics owns the display, logical output retained and replayed on resume",
+    "Compositor custom background callback plus unchanged default composition/alpha/lifetime behavior",
+    "Existing LibGUI, window manager, input/IPC and syscall ABI regression targets"
+  ],
+  "qemu_config": {
+    "machine": "q35",
+    "acceleration": "tcg",
+    "ram_mib": 128,
+    "desktop_viewport": [
+      800,
+      600
+    ],
+    "clock_source": "HAL RTC, firmware timezone; no timezone conversion"
+  },
+  "native_checks": {
+    "qemu_boots_passed": 13,
+    "desktop_interaction_and_persist_crash_bios_uefi": 4,
+    "desktop_power_shutdown_bios_reboot_uefi": 2,
+    "libgui_bios_uefi": 2,
+    "legacy_settings_fonts_recovery_partition_bios": 5,
+    "gui_png_captures": 36,
+    "cursor_only_moves_without_scene_redraw_observed": 4,
+    "privileged_objects": 146,
+    "configured_release_suites": 36
+  },
+  "desktop": {
+    "passed": true,
+    "artifacts_sha256": {
+      "build/nexusos-desktop-check.iso": "f1227ee11a4ba3b306440423fba4ad98cd8921f34c860eef9a4a9507b082c9fb",
+      "build/kernel.elf": "f4b18555506d5a4ce413b39ec293c93a82dec821c0cf108b37af8ad452a582f6",
+      "build/x86_64/user/sysinfo.elf": "c018f4951d8c8976f8dabb90a8c27c5c174fd0aa5a08eaf8ec33a8f1a30d76df",
+      "build/x86_64/user/appearance.elf": "6acba055f2cef15f17be7e8d736ca28dc41909d2e4d11ac3035046bd1ffa8bae"
+    },
+    "user_pages_including_stack": {
+      "build/x86_64/user/sysinfo.elf": 61,
+      "build/x86_64/user/appearance.elf": 62
+    },
+    "results": [
+      {
+        "mode": "bios",
+        "phase": "interaction",
+        "passed": true,
+        "desktop_pid": 2,
+        "ring3_pids": [
+          3,
+          4
+        ],
+        "metrics": {
+          "restored": 1,
+          "pid": 2,
+          "status": 0,
+          "negative": 0,
+          "failed": 0,
+          "pmm_before": 8,
+          "pmm_after": 8,
+          "heap_before": 0,
+          "heap_after": 0,
+          "fds_before": 0,
+          "fds_after": 0,
+          "surfaces": 0
+        },
+        "captures": [
+          {
+            "label": "initial",
+            "path": "build/desktop-bios-initial.png",
+            "sha256": "c5a1492e00e3921cea2b69e6df92c8919e580e735394a7b383849aaf81cdc747",
+            "width": 800,
+            "height": 600,
+            "state": {
+              "menu": 0,
+              "focus": 0,
+              "count": 0,
+              "wallpaper": 0,
+              "animations": 1,
+              "duration": 250,
+              "magnify": 1,
+              "locale": 0
+            }
+          },
+          {
+            "label": "dock-magnified",
+            "path": "build/desktop-bios-dock-magnified.png",
+            "sha256": "475a8b64c2a8f1ea26daa18ee9f42b3e6274af7db0d7800ad380e856256ee1ee",
+            "width": 800,
+            "height": 600,
+            "state": {
+              "menu": 0,
+              "focus": 0,
+              "count": 0,
+              "wallpaper": 0,
+              "animations": 1,
+              "duration": 250,
+              "magnify": 1,
+              "locale": 0
+            }
+          },
+          {
+            "label": "nexus-menu",
+            "path": "build/desktop-bios-nexus-menu.png",
+            "sha256": "f573f67d2f64932133e5393a8348ee82b4d00727c45c9c30701c8ae2288a44ce",
+            "width": 800,
+            "height": 600,
+            "state": {
+              "menu": 1,
+              "focus": 3,
+              "count": 1,
+              "wallpaper": 0,
+              "animations": 1,
+              "duration": 250,
+              "magnify": 1,
+              "locale": 0
+            }
+          },
+          {
+            "label": "english-strata",
+            "path": "build/desktop-bios-english-strata.png",
+            "sha256": "dfdf3261679a2a743f53a7c774f39802103dbd7e004bd386ec627fab82daa01b",
+            "width": 800,
+            "height": 600,
+            "state": {
+              "menu": 0,
+              "focus": 5,
+              "count": 2,
+              "wallpaper": 2,
+              "animations": 0,
+              "duration": 500,
+              "magnify": 0,
+              "locale": 1
+            }
+          },
+          {
+            "label": "appearance",
+            "path": "build/desktop-bios-appearance.png",
+            "sha256": "dfdf3261679a2a743f53a7c774f39802103dbd7e004bd386ec627fab82daa01b",
+            "width": 800,
+            "height": 600,
+            "state": {
+              "menu": 0,
+              "focus": 5,
+              "count": 2,
+              "wallpaper": 2,
+              "animations": 0,
+              "duration": 500,
+              "magnify": 0,
+              "locale": 1
+            }
+          },
+          {
+            "label": "window-list",
+            "path": "build/desktop-bios-window-list.png",
+            "sha256": "08c57fda90fd28e4eeba60846ce642039dabc7410d9371e981da4cd1fe898856",
+            "width": 800,
+            "height": 600,
+            "state": {
+              "menu": 2,
+              "focus": 3,
+              "count": 2,
+              "wallpaper": 2,
+              "animations": 0,
+              "duration": 500,
+              "magnify": 0,
+              "locale": 1
+            }
+          },
+          {
+            "label": "active-dock",
+            "path": "build/desktop-bios-active-dock.png",
+            "sha256": "8bb0e76673d69c06f82842350c55c912d1c8c94509e39f58030d62cb24153e79",
+            "width": 800,
+            "height": 600,
+            "state": {
+              "menu": 0,
+              "focus": 5,
+              "count": 2,
+              "wallpaper": 2,
+              "animations": 0,
+              "duration": 500,
+              "magnify": 0,
+              "locale": 1
+            }
+          }
+        ],
+        "serial_log": "build/desktop-bios.log",
+        "log_sha256": "4be1265b6b0f06b3b29c5c13af4129a58bf7da1eb1a06da55e64756f5820ec01"
+      },
+      {
+        "mode": "bios",
+        "phase": "persist-crash",
+        "passed": true,
+        "metrics": {
+          "restored": 1,
+          "pid": 2,
+          "status": 11,
+          "negative": 1,
+          "failed": 0,
+          "pmm_before": 8,
+          "pmm_after": 8,
+          "heap_before": 0,
+          "heap_after": 0,
+          "fds_before": 0,
+          "fds_after": 0,
+          "surfaces": 0
+        },
+        "configuration_records": [
+          {
+            "name": "NEXUS.BAK",
+            "fields": {
+              "layout": "abnt2",
+              "language": "en-US",
+              "foreground": "dcebf5",
+              "background": "101820",
+              "scale": "1",
+              "hspace": "0",
+              "vspace": "0",
+              "generation": "4",
+              "font": "",
+              "font_hash": "00000000",
+              "desktop_wallpaper": "2",
+              "desktop_animations": "0",
+              "desktop_duration": "500",
+              "desktop_magnify": "0",
+              "checksum": "95a085f0"
+            },
+            "sha256": "4b52505512f492227400c85971ef95eb0541d2586f4916f156d13fef61168a84"
+          },
+          {
+            "name": "NEXUS.CFG",
+            "fields": {
+              "layout": "us",
+              "language": "en-US",
+              "foreground": "dcebf5",
+              "background": "101820",
+              "scale": "1",
+              "hspace": "0",
+              "vspace": "0",
+              "generation": "5",
+              "font": "",
+              "font_hash": "00000000",
+              "desktop_wallpaper": "2",
+              "desktop_animations": "0",
+              "desktop_duration": "500",
+              "desktop_magnify": "0",
+              "checksum": "a7ed073c"
+            },
+            "sha256": "7644a9c037de42aa2c4b4e0f4ff5d206f868802067cd320de50fed9ab9349a2c"
+          }
+        ],
+        "captures": [
+          {
+            "label": "restored",
+            "path": "build/desktop-bios-persist-restored.png",
+            "sha256": "cfda0bc6e7715bb73d4a42b406ae7a521564ba876629978abc11fefac644916b",
+            "width": 800,
+            "height": 600,
+            "state": {
+              "menu": 0,
+              "focus": 0,
+              "count": 0,
+              "wallpaper": 2,
+              "animations": 0,
+              "duration": 500,
+              "magnify": 0,
+              "locale": 1
+            }
+          }
+        ],
+        "serial_log": "build/desktop-persist-bios.log",
+        "log_sha256": "eb7fe9f74a7b503d6d21e83184611f09fedfb124d4c685fc97d283517f73d7f9"
+      },
+      {
+        "mode": "uefi",
+        "phase": "interaction",
+        "passed": true,
+        "desktop_pid": 2,
+        "ring3_pids": [
+          3,
+          4
+        ],
+        "metrics": {
+          "restored": 1,
+          "pid": 2,
+          "status": 0,
+          "negative": 0,
+          "failed": 0,
+          "pmm_before": 8,
+          "pmm_after": 8,
+          "heap_before": 0,
+          "heap_after": 0,
+          "fds_before": 0,
+          "fds_after": 0,
+          "surfaces": 0
+        },
+        "captures": [
+          {
+            "label": "initial",
+            "path": "build/desktop-uefi-initial.png",
+            "sha256": "89b2fe05c538a4bb02b382d89fcf17a2890e93b9f01b8e1a57e5ebb796e9a791",
+            "width": 800,
+            "height": 600,
+            "state": {
+              "menu": 0,
+              "focus": 0,
+              "count": 0,
+              "wallpaper": 0,
+              "animations": 1,
+              "duration": 250,
+              "magnify": 1,
+              "locale": 0
+            }
+          },
+          {
+            "label": "dock-magnified",
+            "path": "build/desktop-uefi-dock-magnified.png",
+            "sha256": "241c73e02ff0c5a8f8ff799eaf66ef8d4e2f22111738cdb63e1884e3ea566f85",
+            "width": 800,
+            "height": 600,
+            "state": {
+              "menu": 0,
+              "focus": 0,
+              "count": 0,
+              "wallpaper": 0,
+              "animations": 1,
+              "duration": 250,
+              "magnify": 1,
+              "locale": 0
+            }
+          },
+          {
+            "label": "nexus-menu",
+            "path": "build/desktop-uefi-nexus-menu.png",
+            "sha256": "7e98eddbb39fe67cce494b90de061e82ff1fe9c7cac62a70dc4cea87701cbf91",
+            "width": 800,
+            "height": 600,
+            "state": {
+              "menu": 1,
+              "focus": 3,
+              "count": 1,
+              "wallpaper": 0,
+              "animations": 1,
+              "duration": 250,
+              "magnify": 1,
+              "locale": 0
+            }
+          },
+          {
+            "label": "english-strata",
+            "path": "build/desktop-uefi-english-strata.png",
+            "sha256": "7657f536711078abb6378c5e9a6c0bfdb3557fd672d4659375872271f0952000",
+            "width": 800,
+            "height": 600,
+            "state": {
+              "menu": 0,
+              "focus": 5,
+              "count": 2,
+              "wallpaper": 2,
+              "animations": 0,
+              "duration": 500,
+              "magnify": 0,
+              "locale": 1
+            }
+          },
+          {
+            "label": "appearance",
+            "path": "build/desktop-uefi-appearance.png",
+            "sha256": "7657f536711078abb6378c5e9a6c0bfdb3557fd672d4659375872271f0952000",
+            "width": 800,
+            "height": 600,
+            "state": {
+              "menu": 0,
+              "focus": 5,
+              "count": 2,
+              "wallpaper": 2,
+              "animations": 0,
+              "duration": 500,
+              "magnify": 0,
+              "locale": 1
+            }
+          },
+          {
+            "label": "window-list",
+            "path": "build/desktop-uefi-window-list.png",
+            "sha256": "7f76ce0866abfc3db481873c4f52071fdb90d3cf17ef1c6360b67598095ef31d",
+            "width": 800,
+            "height": 600,
+            "state": {
+              "menu": 2,
+              "focus": 3,
+              "count": 2,
+              "wallpaper": 2,
+              "animations": 0,
+              "duration": 500,
+              "magnify": 0,
+              "locale": 1
+            }
+          },
+          {
+            "label": "active-dock",
+            "path": "build/desktop-uefi-active-dock.png",
+            "sha256": "fe00a0197889f403077e88bbf49e2b0153fda5c666ccccf225c212b8e7b12a5b",
+            "width": 800,
+            "height": 600,
+            "state": {
+              "menu": 0,
+              "focus": 5,
+              "count": 2,
+              "wallpaper": 2,
+              "animations": 0,
+              "duration": 500,
+              "magnify": 0,
+              "locale": 1
+            }
+          }
+        ],
+        "serial_log": "build/desktop-uefi.log",
+        "log_sha256": "79704c2c14b8cfc56b965f60aef0f6b4f86d38d1dcbbe8b28ea3df13a9e14af0"
+      },
+      {
+        "mode": "uefi",
+        "phase": "persist-crash",
+        "passed": true,
+        "metrics": {
+          "restored": 1,
+          "pid": 2,
+          "status": 11,
+          "negative": 1,
+          "failed": 0,
+          "pmm_before": 8,
+          "pmm_after": 8,
+          "heap_before": 0,
+          "heap_after": 0,
+          "fds_before": 0,
+          "fds_after": 0,
+          "surfaces": 0
+        },
+        "configuration_records": [
+          {
+            "name": "NEXUS.BAK",
+            "fields": {
+              "layout": "abnt2",
+              "language": "en-US",
+              "foreground": "dcebf5",
+              "background": "101820",
+              "scale": "1",
+              "hspace": "0",
+              "vspace": "0",
+              "generation": "4",
+              "font": "",
+              "font_hash": "00000000",
+              "desktop_wallpaper": "2",
+              "desktop_animations": "0",
+              "desktop_duration": "500",
+              "desktop_magnify": "0",
+              "checksum": "95a085f0"
+            },
+            "sha256": "4b52505512f492227400c85971ef95eb0541d2586f4916f156d13fef61168a84"
+          },
+          {
+            "name": "NEXUS.CFG",
+            "fields": {
+              "layout": "us",
+              "language": "en-US",
+              "foreground": "dcebf5",
+              "background": "101820",
+              "scale": "1",
+              "hspace": "0",
+              "vspace": "0",
+              "generation": "5",
+              "font": "",
+              "font_hash": "00000000",
+              "desktop_wallpaper": "2",
+              "desktop_animations": "0",
+              "desktop_duration": "500",
+              "desktop_magnify": "0",
+              "checksum": "a7ed073c"
+            },
+            "sha256": "7644a9c037de42aa2c4b4e0f4ff5d206f868802067cd320de50fed9ab9349a2c"
+          }
+        ],
+        "captures": [
+          {
+            "label": "restored",
+            "path": "build/desktop-uefi-persist-restored.png",
+            "sha256": "83dc70b955ddf15f8a0f0fffcb894952d4a837012ed48d5b1bfc9080c702f947",
+            "width": 800,
+            "height": 600,
+            "state": {
+              "menu": 0,
+              "focus": 0,
+              "count": 0,
+              "wallpaper": 2,
+              "animations": 0,
+              "duration": 500,
+              "magnify": 0,
+              "locale": 1
+            }
+          }
+        ],
+        "serial_log": "build/desktop-persist-uefi.log",
+        "log_sha256": "b0014042158f07728c3ff768c8a57aa8e54455fe884d8fa31360afc1d6d15e16"
+      }
+    ],
+    "limits": "Desktop compositor task is privileged kernel code; applications run in Ring3. Explicit desktop profile only, no automatic default boot or gui/exitgui commands. Power tests use only disposable guests. User pages remain bounded."
+  },
+  "guest_power": {
+    "passed": true,
+    "artifacts_sha256": {
+      "build/nexusos-desktop-power.iso": "23b4c2c18a5cb50a4a5923a6f922e06bde208c24827f8d9605d3ea62366be075",
+      "build/kernel.elf": "f4b18555506d5a4ce413b39ec293c93a82dec821c0cf108b37af8ad452a582f6",
+      "build/x86_64/user/sysinfo.elf": "c018f4951d8c8976f8dabb90a8c27c5c174fd0aa5a08eaf8ec33a8f1a30d76df",
+      "build/x86_64/user/appearance.elf": "6acba055f2cef15f17be7e8d736ca28dc41909d2e4d11ac3035046bd1ffa8bae"
+    },
+    "user_pages_including_stack": {
+      "build/x86_64/user/sysinfo.elf": 61,
+      "build/x86_64/user/appearance.elf": 62
+    },
+    "results": [
+      {
+        "mode": "bios",
+        "operation": "shutdown",
+        "passed": true,
+        "qmp_events": [
+          {
+            "timestamp": {
+              "seconds": 1796257227,
+              "microseconds": 925216
+            },
+            "event": "SHUTDOWN",
+            "data": {
+              "guest": true,
+              "reason": "guest-shutdown"
+            }
+          }
+        ],
+        "captures": [
+          {
+            "label": "menu",
+            "path": "build/desktop-bios-shutdown-menu.png",
+            "sha256": "b64a23f6e215c03f74c919f50b4615f8f408e88758368a4fbc748d29a9e92f89",
+            "width": 800,
+            "height": 600,
+            "state": {
+              "menu": 3,
+              "focus": 0,
+              "count": 0,
+              "wallpaper": 0,
+              "animations": 1,
+              "duration": 250,
+              "magnify": 1,
+              "locale": 0
+            }
+          },
+          {
+            "label": "confirm",
+            "path": "build/desktop-bios-shutdown-confirm.png",
+            "sha256": "1a4617117264dd5486e8801c6f4049d01639a01fb2297a7727f3bba59fc24aaa",
+            "width": 800,
+            "height": 600,
+            "state": {
+              "menu": 4,
+              "focus": 0,
+              "count": 0,
+              "wallpaper": 0,
+              "animations": 1,
+              "duration": 250,
+              "magnify": 1,
+              "locale": 0
+            }
+          }
+        ],
+        "serial_log": "build/desktop-shutdown-bios.log",
+        "log_sha256": "a0910c871f000a02a047220c79a51be26766e21a4540b7a110d07cb97b168dca"
+      },
+      {
+        "mode": "uefi",
+        "operation": "reboot",
+        "passed": true,
+        "qmp_events": [
+          {
+            "timestamp": {
+              "seconds": 1796257230,
+              "microseconds": 704403
+            },
+            "event": "RTC_CHANGE",
+            "data": {
+              "offset": 0,
+              "qom-path": "/machine/unattached/device[2]/rtc"
+            }
+          },
+          {
+            "timestamp": {
+              "seconds": 1796257234,
+              "microseconds": 504712
+            },
+            "event": "RTC_CHANGE",
+            "data": {
+              "offset": 0,
+              "qom-path": "/machine/unattached/device[2]/rtc"
+            }
+          },
+          {
+            "timestamp": {
+              "seconds": 1796257261,
+              "microseconds": 899567
+            },
+            "event": "SHUTDOWN",
+            "data": {
+              "guest": true,
+              "reason": "guest-reset"
+            }
+          }
+        ],
+        "captures": [
+          {
+            "label": "menu",
+            "path": "build/desktop-uefi-reboot-menu.png",
+            "sha256": "b64a23f6e215c03f74c919f50b4615f8f408e88758368a4fbc748d29a9e92f89",
+            "width": 800,
+            "height": 600,
+            "state": {
+              "menu": 3,
+              "focus": 0,
+              "count": 0,
+              "wallpaper": 0,
+              "animations": 1,
+              "duration": 250,
+              "magnify": 1,
+              "locale": 0
+            }
+          },
+          {
+            "label": "confirm",
+            "path": "build/desktop-uefi-reboot-confirm.png",
+            "sha256": "1a4617117264dd5486e8801c6f4049d01639a01fb2297a7727f3bba59fc24aaa",
+            "width": 800,
+            "height": 600,
+            "state": {
+              "menu": 4,
+              "focus": 0,
+              "count": 0,
+              "wallpaper": 0,
+              "animations": 1,
+              "duration": 250,
+              "magnify": 1,
+              "locale": 0
+            }
+          }
+        ],
+        "serial_log": "build/desktop-reboot-uefi.log",
+        "log_sha256": "6f5b2974cda894697bbf94fd31e5b052b590920ab536be6448628558584c4cae"
+      }
+    ],
+    "limits": "Desktop compositor task is privileged kernel code; applications run in Ring3. Explicit desktop profile only, no automatic default boot or gui/exitgui commands. Power tests use only disposable guests. User pages remain bounded."
+  },
+  "libgui_regression": {
+    "passed": true,
+    "artifacts_sha256": {
+      "build/nexusos-libgui-check.iso": "319a5c587abb9a48d985c8a83d3e1a882913eaea450eccb7898f8e43e1de637f",
+      "build/kernel.elf": "f4b18555506d5a4ce413b39ec293c93a82dec821c0cf108b37af8ad452a582f6",
+      "build/x86_64/user/libgui.a": "702b77b689148ad20d62818dda160996fbf8b2053d13e64b41b448f90d7c9453",
+      "build/x86_64/user/gui-controls.elf": "0e519178c364760f65b89aba0d6c0784f906d510ebe4c3134070d6e145fb5b80",
+      "build/x86_64/user/gui-notes.elf": "c95a164ec7c6e13757c86f5a3bd34b84a0f8825b1986f2f31d61e90a74e57216"
+    },
+    "user_pages_including_stack": {
+      "build/x86_64/user/gui-controls.elf": 62,
+      "build/x86_64/user/gui-notes.elf": 62
+    },
+    "results": [
+      {
+        "mode": "bios",
+        "passed": true,
+        "owners": [
+          {
+            "id": 4,
+            "pid": 2,
+            "endpoint": 2,
+            "title": "Controls: ready"
+          },
+          {
+            "id": 5,
+            "pid": 3,
+            "endpoint": 3,
+            "title": "Notes: ready"
+          }
+        ],
+        "exits": [
+          {
+            "pid": 2,
+            "status": 0,
+            "negative": false
+          },
+          {
+            "pid": 3,
+            "status": 0,
+            "negative": false
+          }
+        ],
+        "captures": [
+          {
+            "label": "initial",
+            "path": "build/libgui-bios-initial.png",
+            "sha256": "d0155a1df39138dc922bae7920f11a3741542fbb46df57c4d571c4c3564527f0"
+          },
+          {
+            "label": "applied",
+            "path": "build/libgui-bios-applied.png",
+            "sha256": "8e5b82903fb1a0e9d9dcdf1210b4797808151fac23cdfb33321ef2a47712f539"
+          },
+          {
+            "label": "checked",
+            "path": "build/libgui-bios-checked.png",
+            "sha256": "853dc5019c8f782e468aaee817a2a098e6c1ee714e77ebba60cd09a26e20e085"
+          },
+          {
+            "label": "menu",
+            "path": "build/libgui-bios-menu.png",
+            "sha256": "2444f01db2a66f898068561c6d585d73c99f55c5b2dd68d5a35780d6956179ac"
+          },
+          {
+            "label": "dialog",
+            "path": "build/libgui-bios-dialog.png",
+            "sha256": "4be8e3c86e9465d3bfd662fa9b5009b889013c333681ce18d4ad7ce81114dd7c"
+          },
+          {
+            "label": "notes-saved",
+            "path": "build/libgui-bios-notes-saved.png",
+            "sha256": "568a11d9b0419226d0b2a407565e7a21778e3d8bd92e563eec88e97115ff1c24"
+          },
+          {
+            "label": "locked",
+            "path": "build/libgui-bios-locked.png",
+            "sha256": "c1c057f255c9488cde1fa19c4a2eeae32f1a5482c4b8145b5b5498c04d260423"
+          },
+          {
+            "label": "cleared",
+            "path": "build/libgui-bios-cleared.png",
+            "sha256": "542df3ee434d0b7007f4af3d9f5537f18e55cb55636922a38460b18c788fd30b"
+          }
+        ],
+        "pmm_before": 8,
+        "pmm_after": 8,
+        "heap_before": 0,
+        "heap_after": 0,
+        "serial_log": "build/libgui-bios.log",
+        "log_sha256": "ee09f7a16923e1a4fc6f28bb21a6cbdfbeba0dec849d1c68416d8632f5c0edcd"
+      },
+      {
+        "mode": "uefi",
+        "passed": true,
+        "owners": [
+          {
+            "id": 4,
+            "pid": 2,
+            "endpoint": 2,
+            "title": "Controls: ready"
+          },
+          {
+            "id": 5,
+            "pid": 3,
+            "endpoint": 3,
+            "title": "Notes: ready"
+          }
+        ],
+        "exits": [
+          {
+            "pid": 2,
+            "status": 0,
+            "negative": false
+          },
+          {
+            "pid": 3,
+            "status": 0,
+            "negative": false
+          }
+        ],
+        "captures": [
+          {
+            "label": "initial",
+            "path": "build/libgui-uefi-initial.png",
+            "sha256": "d0155a1df39138dc922bae7920f11a3741542fbb46df57c4d571c4c3564527f0"
+          },
+          {
+            "label": "applied",
+            "path": "build/libgui-uefi-applied.png",
+            "sha256": "8e5b82903fb1a0e9d9dcdf1210b4797808151fac23cdfb33321ef2a47712f539"
+          },
+          {
+            "label": "checked",
+            "path": "build/libgui-uefi-checked.png",
+            "sha256": "853dc5019c8f782e468aaee817a2a098e6c1ee714e77ebba60cd09a26e20e085"
+          },
+          {
+            "label": "menu",
+            "path": "build/libgui-uefi-menu.png",
+            "sha256": "2444f01db2a66f898068561c6d585d73c99f55c5b2dd68d5a35780d6956179ac"
+          },
+          {
+            "label": "dialog",
+            "path": "build/libgui-uefi-dialog.png",
+            "sha256": "4be8e3c86e9465d3bfd662fa9b5009b889013c333681ce18d4ad7ce81114dd7c"
+          },
+          {
+            "label": "notes-saved",
+            "path": "build/libgui-uefi-notes-saved.png",
+            "sha256": "568a11d9b0419226d0b2a407565e7a21778e3d8bd92e563eec88e97115ff1c24"
+          },
+          {
+            "label": "locked",
+            "path": "build/libgui-uefi-locked.png",
+            "sha256": "c1c057f255c9488cde1fa19c4a2eeae32f1a5482c4b8145b5b5498c04d260423"
+          },
+          {
+            "label": "cleared",
+            "path": "build/libgui-uefi-cleared.png",
+            "sha256": "542df3ee434d0b7007f4af3d9f5537f18e55cb55636922a38460b18c788fd30b"
+          }
+        ],
+        "pmm_before": 8,
+        "pmm_after": 8,
+        "heap_before": 0,
+        "heap_after": 0,
+        "serial_log": "build/libgui-uefi.log",
+        "log_sha256": "b48d7b16e23285abaad97ffa24d2fcf58603594daa6d81565c1ff5c33fea495e"
+      }
+    ],
+    "limits": "Fixed-size client canvases scaled by existing compositor on resize; portable LibGUI in user mode, diagnostic supervisor in kernel. Static library, no new syscalls/drivers, no automatic graphical boot."
+  },
+  "legacy_settings_regression": [
+    {
+      "mode": "bios",
+      "passed": true
+    },
+    {
+      "mode": "bios",
+      "partitions": 2,
+      "passed": true
+    }
+  ],
+  "legacy_font_capture_sha256": "bc78358012951e19a680ecba1f3dc0914f3ec3b9d4799a07cad96ab64047976b",
+  "visual_review": [
+    "800x600 initial desktop: original metallic ribbon wallpaper, top bar/RTC/language, original shortcuts and centered rounded Dock",
+    "Appearance after English/Strata configuration: shared dark metallic palette, readable controls, active/running Dock indicators"
+  ],
+  "limits": [
+    "The desktop task is privileged kernel code in this profile; system information, appearance and other launchers are independent Ring3 ELFs. This is not the planned production user-mode graphics server.",
+    "Explicit desktop entry only: default boot remains terminal and gui/exitgui were not implemented.",
+    "Normal exit and injected abrupt task termination restored screen/mouse and freed session resources. Injection is process_exit(-11), not a real kernel page fault; kernel panic remains fatal.",
+    "Desktop supports 640x480..1920x1080, with four screen buffers and a 32MiB RAM reserve. User-space page limit remains 64; new apps use 61 and 62 pages including stack.",
+    "Visual preferences persist only to the already-associated FAT32 configuration volume; absent storage is reported as not saved. Current decoder reads legacy records; old decoders may reject extended visual keys.",
+    "Clock displays RTC/firmware time. Software rendering, timer quantization and adaptive simplification do not guarantee hardware smoothness or vblank.",
+    "Full 36-suite release regression and prolonged soak were not executed. Published v0.5 history and download remain unchanged."
+  ]
+}

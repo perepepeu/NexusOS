@@ -28,6 +28,10 @@ int main(void) {
     assert(!gui_core_send(&b,1,a,&m,0) && !gui_core_receive(&b,2,a,&p));uint64_t w=p.message.object;assert(w);
     m=message(GUI_REQUEST_CLOSE,w);assert(gui_core_send(&b,3,c,&m,0)==-USER_EACCES);
     m=message(GUI_EVENT_FOCUS,w);m.data[0]=1;assert(!gui_core_send(&b,1,a,&m,0));assert(!gui_core_receive(&b,2,a,&p));
+    m=message(GUI_REQUEST_DESKTOP,w);assert(!gui_core_send(&b,2,a,&m,10));assert(!gui_core_receive(&b,1,server,&p) && p.sender==a);
+    m=message(GUI_REQUEST_DESKTOP,w);m.data[0]=1;m.data[1]=2;m.data[2]=1;m.data[3]=500;m.data[4]=1;m.data[5]=1;assert(!gui_core_send(&b,2,a,&m,11));assert(!gui_core_receive(&b,1,server,&p));
+    m.request_id=++request_id;m.data[3]=5001;assert(gui_core_send(&b,2,a,&m,12)==-USER_EINVAL);m.data[3]=500;assert(gui_core_send(&b,3,c,&m,12)==-USER_EACCES);
+    m=message(GUI_EVENT_DESKTOP,w);assert(gui_core_send(&b,2,a,&m,12)==-USER_EACCES);assert(!gui_core_send(&b,1,a,&m,12));assert(!gui_core_receive(&b,2,a,&p) && p.sender==server);m.data[1]=3;assert(gui_core_send(&b,1,a,&m,12)==-USER_EINVAL);
     struct gui_message input=message(GUI_EVENT_MOVE,0);input.data[0]=42;
     for (unsigned int i=0;i<10000;++i) { input.data[0]=(int32_t)i;assert(gui_core_input(&b,&input,i)); }
     assert(!gui_core_receive(&b,2,a,&p) && p.message.data[0]==9999 && p.message.object==w && p.sender==0);

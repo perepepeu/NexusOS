@@ -16,6 +16,7 @@ static bool release_view(void *ctx,struct surface_view *v) { return surface_rele
 static uint64_t fake_now=1000000000;
 static uint64_t now(void *ctx) { (void)ctx;return fake_now; }
 static uint64_t identity(void *ctx) { (void)ctx;return 1; }
+static bool background(void *ctx,struct gfx_context *c) { assert(ctx==&pool);return gfx_clear(c,0xff121416); }
 static uint8_t output[320*240*4+2],scratch[320*240*4];
 static struct compositor compositor;
 static uint64_t make_surface(uint64_t owner,uint64_t window,uint32_t color) {
@@ -65,6 +66,8 @@ int main(void) {
     assert(comp_sync(&compositor,&wm,0));uint64_t red=make_surface(11,1,0xffff0000),blue=make_surface(22,2,0x800000ff);
     assert(!comp_bind(&compositor,1,blue,0));assert(comp_bind(&compositor,1,red,0) && comp_bind(&compositor,2,blue,0));render(&presenter);
     uint32_t color;assert(gfx_get_pixel(&out,20,40,&color) && color==0xffff0000);assert(gfx_get_pixel(&out,100,95,&color) && color==0xff7f0080);
+    comp_background(&compositor,background,&pool);render(&presenter);assert(gfx_get_pixel(&out,300,230,&color) && color==0xff121416);assert(gfx_get_pixel(&out,100,95,&color) && color==0xff7f0080);
+    comp_background(&compositor,NULL,NULL);render(&presenter);
     struct window_manager clipped=wm;clipped.windows[0].rect.x=-80;
     assert(comp_sync(&compositor,&clipped,0));render(&presenter);
     assert(gfx_get_pixel(&out,0,40,&color) && color==0xffff0000);

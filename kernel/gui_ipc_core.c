@@ -53,6 +53,11 @@ static bool valid(const struct gui_message *m,uint64_t epoch) {
         return true;
     }
     if (m->opcode==GUI_REQUEST_ICON) return !m->flags && m->request_id && m->data[0]>=0 && m->data[0]<12 && zeros(m,1);
+    if (m->opcode==GUI_REQUEST_DESKTOP) {
+        if(m->flags || !m->request_id)return false;
+        if(!m->data[0])return zeros(m,1);
+        return m->data[0]==1 && m->data[1]>=0 && m->data[1]<=2 && m->data[2]>=0 && m->data[2]<=1 && m->data[3]>=0 && m->data[3]<=5000 && m->data[4]>=0 && m->data[4]<=1 && m->data[5]>=0 && m->data[5]<=1;
+    }
     if (m->opcode>=GUI_REQUEST_CREATE && m->opcode<=GUI_REQUEST_RESTORE) {
         if (m->flags!=GUI_MESSAGE_REQUEST || !m->request_id) return false;
         return m->opcode==GUI_REQUEST_CREATE || m->opcode==GUI_REQUEST_RESIZE ? dimensions(m):zeros(m,0);
@@ -62,6 +67,11 @@ static bool valid(const struct gui_message *m,uint64_t epoch) {
     case GUI_EVENT_CREATED:case GUI_EVENT_RESIZED:return dimensions(m);
     case GUI_EVENT_FOCUS:return (m->data[0]==0 || m->data[0]==1) && zeros(m,1);
     case GUI_EVENT_MOVED:return m->data[0]>=0 && m->data[0]<1920 && m->data[1]>=0 && m->data[1]<1080 && zeros(m,2);
+    case GUI_EVENT_DESKTOP:
+        if(m->data[0]==0)return m->data[1]>=0 && m->data[1]<=2 && m->data[2]>=0 && m->data[2]<=1 && m->data[3]>=0 && m->data[3]<=5000 && m->data[4]>=0 && m->data[4]<=1 && m->data[5]>=0 && m->data[5]<=1;
+        if(m->data[0]==1)return m->data[1]>=0 && m->data[2]>=0 && m->data[3]>=0 && m->data[4]>=0 && m->data[5]>0;
+        if(m->data[0]==2)return m->data[1]>=0 && m->data[1]<24 && m->data[2]>=0 && m->data[2]<60 && m->data[3]>=0 && m->data[3]<60 && m->data[4]>=0 && m->data[4]<=1 && m->data[5]>=0 && m->data[5]<=1;
+        return m->data[0]==3 && m->data[1]>=-4095 && m->data[1]<=4095 && m->data[2]>=0 && m->data[2]<=1 && zeros(m,3);
     case GUI_EVENT_CLOSED:case GUI_EVENT_MINIMIZED:case GUI_EVENT_MAXIMIZED:case GUI_EVENT_RESTORED:return zeros(m,0);
     default:return false; /* Hardware and loss events are kernel-only. */
     }

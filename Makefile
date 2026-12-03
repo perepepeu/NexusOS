@@ -5,7 +5,7 @@ KERNEL_OBJECTS := $(addprefix $(BUILD_DIR)/obj/,$(addsuffix .o,$(basename $(KERN
 
 MAKE_CONFIG := Makefile toolchain.mk mk/kernel.mk mk/toolchains/$(TOOLCHAIN).mk mk/arch/$(ARCH).mk
 BUILD_CONFIG := $(BUILD_DIR)/config.stamp
-USER_PROGRAMS := alpha beta fault busy fsio hold fsfault syscall-test read-test ipc-probe window-probe compositor-probe gui-controls gui-notes
+USER_PROGRAMS := alpha beta fault busy fsio hold fsfault syscall-test read-test ipc-probe window-probe compositor-probe gui-controls gui-notes sysinfo appearance
 PUBLIC_USER_ELFS := $(addprefix $(BUILD_ROOT)/user/,$(addsuffix .elf,$(USER_PROGRAMS)))
 USER_OBJECTS := $(addprefix $(BUILD_DIR)/user/,elf_alpha.o elf_beta.o elf_fault.o elf_busy.o elf_fsio.o elf_fshold.o elf_fsfault.o syscall_test.o syscall_registers.o read_test.o elf_start.o ipc_probe.o window_probe.o wm_model.o wm_utf8.o wm_runtime.o compositor_probe.o comp_graphics2d.o comp_graphics_text.o comp_renderer.o comp_font.o comp_psf2.o comp_grapheme.o)
 
@@ -15,6 +15,17 @@ OVMF ?= /usr/share/OVMF/OVMF_CODE_4M.fd
 DISPLAY_BACKEND ?= gtk
 
 .PHONY: check-settings-unit
+.PHONY: check-desktop-unit check-desktop run-desktop
+check-desktop-unit: build/include/terminus_font.inc build/include/unicode.inc build/include/messages.h
+	mkdir -p build/tests
+	gcc -std=c11 -Wall -Wextra -Werror -O2 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Igui/include -Ikernel/include -Ihal/include -Ibuild/include tests/desktop_test.c gui/desktop.c gui/animation.c gui/window_manager.c kernel/graphics_resources.c kernel/graphics_text.c kernel/graphics2d.c kernel/renderer.c kernel/font.c kernel/psf2.c kernel/grapheme.c kernel/utf8.c kernel/i18n.c kernel/settings_core.c kernel/table_format.c -o build/tests/desktop
+	build/tests/desktop
+check-release: check-desktop-unit
+check-desktop: iso check-desktop-unit
+	python3 scripts/check-desktop.py
+run-desktop: iso
+	python3 scripts/check-desktop.py --prepare-only
+	$(QEMU) $(QEMUFLAGS) -cdrom build/nexusos-desktop.iso -display $(DISPLAY_BACKEND) -serial mon:stdio
 .PHONY: check-libgui-unit check-libgui run-libgui
 check-libgui-unit: build/include/terminus_font.inc build/include/unicode.inc
 	mkdir -p build/tests
@@ -216,12 +227,19 @@ $(BUILD_DIR)/user/libgui.o: gui/libgui.c
 	$(CC) $(USER_CFLAGS) -c $< -o $@
 LIBGUI_OBJECTS := $(BUILD_DIR)/user/libgui.o $(BUILD_DIR)/user/libgui_platform.o $(BUILD_DIR)/user/wm_utf8.o $(BUILD_DIR)/user/wm_runtime.o $(addprefix $(BUILD_DIR)/user/comp_,graphics2d.o graphics_text.o renderer.o font.o psf2.o grapheme.o)
 USER_OBJECTS += $(BUILD_DIR)/user/libgui.o $(BUILD_DIR)/user/libgui_platform.o $(BUILD_DIR)/user/gui_controls.o $(BUILD_DIR)/user/gui_notes.o
+USER_OBJECTS += $(BUILD_DIR)/user/sysinfo.o $(BUILD_DIR)/user/appearance.o
 $(BUILD_DIR)/user/libgui.a: $(LIBGUI_OBJECTS)
 	$(AR) rcs $@ $^
 $(BUILD_DIR)/user/gui-controls.elf: $(BUILD_DIR)/user/gui_controls.o $(BUILD_DIR)/user/elf_start.o $(BUILD_DIR)/user/libgui.a $(USER_ELF_LINKER) $(BUILD_CONFIG) $(MAKE_CONFIG)
 	$(LD) $(LDFLAGS) -z max-page-size=0x1000 -T $(USER_ELF_LINKER) $(filter %.o %.a,$^) -o $@
 	python3 scripts/check-elf-arch.py $(ARCH) $@
 $(BUILD_DIR)/user/gui-notes.elf: $(BUILD_DIR)/user/gui_notes.o $(BUILD_DIR)/user/elf_start.o $(BUILD_DIR)/user/libgui.a $(USER_ELF_LINKER) $(BUILD_CONFIG) $(MAKE_CONFIG)
+	$(LD) $(LDFLAGS) -z max-page-size=0x1000 -T $(USER_ELF_LINKER) $(filter %.o %.a,$^) -o $@
+	python3 scripts/check-elf-arch.py $(ARCH) $@
+$(BUILD_DIR)/user/sysinfo.elf: $(BUILD_DIR)/user/sysinfo.o $(BUILD_DIR)/user/elf_start.o $(BUILD_DIR)/user/libgui.a $(USER_ELF_LINKER) $(BUILD_CONFIG) $(MAKE_CONFIG)
+	$(LD) $(LDFLAGS) -z max-page-size=0x1000 -T $(USER_ELF_LINKER) $(filter %.o %.a,$^) -o $@
+	python3 scripts/check-elf-arch.py $(ARCH) $@
+$(BUILD_DIR)/user/appearance.elf: $(BUILD_DIR)/user/appearance.o $(BUILD_DIR)/user/elf_start.o $(BUILD_DIR)/user/libgui.a $(USER_ELF_LINKER) $(BUILD_CONFIG) $(MAKE_CONFIG)
 	$(LD) $(LDFLAGS) -z max-page-size=0x1000 -T $(USER_ELF_LINKER) $(filter %.o %.a,$^) -o $@
 	python3 scripts/check-elf-arch.py $(ARCH) $@
 $(BUILD_DIR)/user/compositor-probe.elf: $(BUILD_DIR)/user/compositor_probe.o $(BUILD_DIR)/user/elf_start.o $(BUILD_DIR)/user/wm_utf8.o $(BUILD_DIR)/user/wm_runtime.o $(addprefix $(BUILD_DIR)/user/comp_,graphics2d.o graphics_text.o renderer.o font.o psf2.o grapheme.o) $(USER_ELF_LINKER) $(BUILD_CONFIG) $(MAKE_CONFIG) scripts/check-elf-arch.py
